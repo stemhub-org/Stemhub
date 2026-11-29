@@ -38,6 +38,20 @@ describe("ProjectBreadcrumb", () => {
         expect(screen.queryByRole("link", { name: "Night Bus" })).toBeNull();
     });
 
+    it("shows a neutral placeholder, not a fake name, while the project loads", () => {
+        location.pathname = "/projects";
+        vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+        const client = new QueryClient();
+        render(<ProjectBreadcrumb />, {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={client}>{children}</QueryClientProvider>
+            ),
+        });
+
+        expect(screen.getByRole("status", { name: "Loading project" })).toBeTruthy();
+        expect(screen.queryByText("Project")).toBeNull();
+    });
+
     it("shows nothing outside the project pages", () => {
         location.pathname = "/dashboard";
         const { container } = renderBreadcrumb();
