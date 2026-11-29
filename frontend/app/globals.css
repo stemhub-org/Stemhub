@@ -28,6 +28,11 @@
   --accent-blue: #3E63DD;
   --border-subtle: var(--line);
   --border-hover: #A3A3A3;
+  /* relief: hard shadows and recessed displays */
+  --key-shadow: #0A0A0A;
+  --panel-shadow: #0A0A0A;
+  --well: #EDEDED;
+  --well-edge: #D4D4D4;
   /* no more glow, remove once the pages stop using it */
   --shadow-glow-accent: none;
 }
@@ -51,6 +56,10 @@
   --accent-blue: #3E63DD;
   --border-subtle: var(--line);
   --border-hover: #4A4A4A;
+  --key-shadow: #F5F5F5;
+  --panel-shadow: #2A2A2A;
+  --well: #050505;
+  --well-edge: #000000;
   --shadow-glow-accent: none;
 }
 
@@ -72,6 +81,7 @@
   --color-foreground-muted: var(--foreground-muted);
   --color-border-subtle: var(--border-subtle);
   --color-border-hover: var(--border-hover);
+  --color-well: var(--well);
   --font-display: var(--font-syne);
   --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
 }

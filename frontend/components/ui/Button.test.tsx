@@ -12,11 +12,19 @@ describe("Button", () => {
         expect(button.className).not.toContain("text-white");
     });
 
-    it("has square corners and no glow", () => {
+    it("makes the primary button a key that presses onto its hard shadow", () => {
+        render(<Button>New project</Button>);
+
+        const className = screen.getByRole("button", { name: "New project" }).className;
+        expect(className).toContain("shadow-[4px_4px_0_var(--key-shadow)]");
+        expect(className).toContain("active:shadow-none");
+    });
+
+    it("keeps the other buttons flat, with square corners", () => {
         render(<Button variant="secondary">Import</Button>);
 
         const className = screen.getByRole("button", { name: "Import" }).className;
-        expect(className).not.toMatch(/rounded|shadow/);
+        expect(className).not.toMatch(/rounded|shadow-\[/);
     });
 
     it("is busy and disabled while loading", () => {

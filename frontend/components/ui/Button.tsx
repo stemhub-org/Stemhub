@@ -16,11 +16,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: "bg-primary text-primary-foreground hover:bg-primary/85",
+    primary: "border-[1.5px] border-ink bg-primary text-primary-foreground hover:bg-primary/85",
     secondary: "border border-foreground text-foreground hover:bg-foreground hover:text-background",
     ghost: "text-foreground hover:bg-foreground/5",
     danger: "text-signal-text hover:bg-signal hover:text-ink",
     icon: "text-foreground-muted hover:text-foreground hover:bg-foreground/5",
+};
+
+// primary is a key: it presses down onto its hard shadow
+const pressClasses = {
+    key: "shadow-[4px_4px_0_var(--key-shadow)] active:translate-x-1 active:translate-y-1 active:shadow-none disabled:shadow-none",
+    flat: "active:translate-y-px",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -44,9 +50,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 aria-busy={loading || undefined}
                 className={cn(
                     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap caps-label",
-                    "transition-colors duration-150 active:translate-y-px",
+                    "transition-[color,background-color,translate,box-shadow] duration-100",
+                    variant === "primary" ? pressClasses.key : pressClasses.flat,
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
-                    "disabled:cursor-not-allowed disabled:active:translate-y-0",
+                    "disabled:cursor-not-allowed",
                     !loading && "disabled:opacity-40",
                     variantClasses[variant],
                     variant === "icon" ? iconSizeClasses[size] : sizeClasses[size],

@@ -10,15 +10,26 @@ export interface Stat {
 
 export interface StatGridProps {
     stats: Stat[];
+    /** flat for dense pages, display for headline figures */
+    variant?: "flat" | "display";
     className?: string;
 }
 
-export function StatGrid({ stats, className }: StatGridProps) {
+const variantClasses = {
+    // borders on the cells, so a half-filled last row doesn't leave an empty box
+    flat: { grid: "border-l border-t border-line", cell: "border-b border-r border-line" },
+    display: {
+        grid: "gap-2 border border-line bg-background-secondary p-2",
+        cell: "bg-well shadow-[inset_0_2px_0_var(--well-edge)]",
+    },
+};
+
+export function StatGrid({ stats, variant = "flat", className }: StatGridProps) {
+    const classes = variantClasses[variant];
     return (
-        // borders on the cells, so a half-filled last row doesn't leave an empty box
-        <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] border-l border-t border-line", className)}>
+        <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", classes.grid, className)}>
             {stats.map((stat) => (
-                <div key={stat.label} className="flex min-w-0 flex-col gap-3 border-b border-r border-line p-5 [container-type:inline-size]">
+                <div key={stat.label} className={cn("flex min-w-0 flex-col gap-3 p-5 [container-type:inline-size]", classes.cell)}>
                     <dt className="caps-label truncate text-foreground-muted">{stat.label}</dt>
                     <dd className="flex min-w-0 items-baseline gap-1.5">
                         <span className="whitespace-nowrap font-display font-extrabold lining-nums leading-none tracking-[-0.02em] text-[min(var(--text-figure),20cqi)]">

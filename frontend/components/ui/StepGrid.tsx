@@ -5,12 +5,14 @@ export interface StepGridProps {
     steps: number[];
     label: string;
     columns?: number;
+    /** square for activity grids, bar for thin meters */
+    shape?: "square" | "bar";
     className?: string;
 }
 
 const levelClasses = ["bg-foreground/[0.06]", "bg-accent/35", "bg-accent/65", "bg-accent"] as const;
 
-export function StepGrid({ steps, label, columns, className }: StepGridProps) {
+export function StepGrid({ steps, label, columns, shape = "square", className }: StepGridProps) {
     const perRow = columns ?? steps.length;
     return (
         <div
@@ -21,7 +23,8 @@ export function StepGrid({ steps, label, columns, className }: StepGridProps) {
         >
             {steps.map((value, index) => {
                 const level = Math.max(0, Math.min(3, Math.round(value)));
-                return <span key={index} data-level={level} className={cn("aspect-square", levelClasses[level])} />;
+                const shapeClass = shape === "bar" ? "h-2" : "aspect-square";
+                return <span key={index} data-level={level} className={cn(shapeClass, levelClasses[level])} />;
             })}
         </div>
     );

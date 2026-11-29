@@ -19,4 +19,11 @@ describe("StatGrid", () => {
         expect(screen.getByText("2 public · 4 private")).toBeTruthy();
         expect(screen.getByText("GB")).toBeTruthy();
     });
+
+    it("puts each figure in a recessed display in the display variant", () => {
+        const { container } = render(<StatGrid variant="display" stats={[{ label: "BPM", value: 128 }]} />);
+
+        const cell = container.querySelector("dl > div");
+        expect(cell?.className).toContain("bg-well");
+    });
 });

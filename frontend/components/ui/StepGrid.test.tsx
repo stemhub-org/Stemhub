@@ -15,4 +15,10 @@ describe("StepGrid", () => {
         const levels = [...container.querySelectorAll("[data-level]")].map((cell) => cell.getAttribute("data-level"));
         expect(levels).toEqual(["0", "0", "1", "3"]);
     });
+
+    it("draws thin bars for meters", () => {
+        const { container } = render(<StepGrid shape="bar" steps={[1, 2]} label="Saves" />);
+
+        expect(container.querySelector("[data-level]")?.className).toContain("h-2");
+    });
 });
