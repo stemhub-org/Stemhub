@@ -1,12 +1,10 @@
 "use client";
 
 import type React from "react";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Loader2, Settings, FileText, GitPullRequest } from "lucide-react";
-import Sidebar from "@/components/Sidebar";
-import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectPageHeader } from "./components/ProjectPageHeader";
 import { BranchPicker } from "./components/BranchPicker";
 import { ProjectAudioPlayer } from "./components/ProjectAudioPlayer";
@@ -31,6 +29,7 @@ import { PullRequestsTab } from "./components/PullRequestsTab";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ToastProvider";
+import { rememberProject } from "@/lib/recentProjects";
 import { ErrorState } from "@/components/ui/ErrorState";
 
 function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean, loadError: string | null): string {
@@ -42,7 +41,7 @@ function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean,
 
 function FullPageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
     return (
-        <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
+        <div className="flex min-h-[60vh] items-center justify-center p-6">
             <ErrorState title="Couldn't load this project" error={error} onRetry={onRetry} className="max-w-md" />
         </div>
     );
@@ -58,12 +57,13 @@ function ProjectPageContent() {
 }
 
 function ProjectOverview({ projectId }: { projectId: string }) {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<"Project" | "Pull requests" | "Settings">("Project");
     // null until the user picks a branch: the summary then shows the first branch.
     const [requestedBranchId, setRequestedBranchId] = useState<string | null>(null);
     const toast = useToast();
     const queryClient = useQueryClient();
+
+    useEffect(() => rememberProject(projectId), [projectId]);
 
     const summaryQuery = useProjectSummary(projectId, requestedBranchId);
     const { data: activity } = useProjectActivity(projectId);
@@ -101,7 +101,7 @@ function ProjectOverview({ projectId }: { projectId: string }) {
 
     if (summaryQuery.isPending) {
         return (
-            <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+            <div className="flex min-h-[60vh] items-center justify-center">
                 <div className="flex flex-col items-center gap-3">
                     <Loader2 className="size-8 text-accent animate-spin" />
                     <p className="text-sm text-foreground/60">Loading project…</p>
@@ -128,39 +128,7 @@ function ProjectOverview({ projectId }: { projectId: string }) {
         assetsLoading || !assetsQuery.isError ? null : errorMessage(assetsQuery.error, "Failed to load the file list");
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <ProjectHeader
-                onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-                sidebarOpen={sidebarOpen}
-                userAvatarUrl={currentUser?.avatar_url ?? null}
-                username={currentUser?.username || "Producer"}
-            />
-
-            <AnimatePresence>
-                {sidebarOpen && (
-                    <>
-                        <motion.div
-                            key="backdrop"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.25, ease: "easeInOut" }}
-                            className="fixed inset-0 z-30 bg-black/40 lg:bg-black/30 backdrop-blur-sm"
-                            onClick={() => setSidebarOpen(false)}
-                        />
-                        <motion.div
-                            key="sidebar"
-                            initial={{ x: "-100%" }}
-                            animate={{ x: 0 }}
-                            exit={{ x: "-100%" }}
-                            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                            className="fixed inset-y-0 left-0 z-40 w-64 shadow-xl"
-                        >
-                            <Sidebar isOpen onToggleSidebar={() => setSidebarOpen(false)} />
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
+        <div>
 
             <div className="relative z-0 p-6 space-y-6">
                 <Card interactive padding="none" className="overflow-hidden">
@@ -335,7 +303,7 @@ export default function ProjectPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+                <div className="flex min-h-[60vh] items-center justify-center">
                     <div className="h-6 w-6 border-2 border-border-subtle border-t-accent rounded-full animate-spin" />
                 </div>
             }

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
-import { ProjectHeader } from "../components/ProjectHeader";
+import { Loader2 } from "lucide-react";
 import { PullRequestDiff } from "../components/PullRequestDiff";
 import { PullRequestStatusBadge, branchLabel } from "../components/PullRequestList";
 import { Button } from "@/components/ui/Button";
@@ -156,19 +155,10 @@ function PullRequestPageContent() {
     const params = useSearchParams();
     const projectId = params.get("id") ?? "";
     const pullRequestId = params.get("pr");
-    const { data: currentUser } = useCurrentUser();
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <ProjectHeader userAvatarUrl={currentUser?.avatar_url ?? null} username={currentUser?.username || "Producer"} />
+        <div>
             <div className="p-6 space-y-6">
-                <Link
-                    href={`/projects?id=${projectId}`}
-                    className="inline-flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-foreground"
-                >
-                    <ArrowLeft className="size-4" aria-hidden />
-                    Back to project
-                </Link>
                 {pullRequestId ? (
                     <PullRequestContent projectId={projectId} pullRequestId={pullRequestId} />
                 ) : (
@@ -183,7 +173,7 @@ export default function PullRequestPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+                <div className="flex min-h-[60vh] items-center justify-center">
                     <Loader2 className="size-6 animate-spin text-accent" />
                 </div>
             }
