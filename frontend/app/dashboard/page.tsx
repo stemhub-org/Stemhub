@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { Download, Plus } from "lucide-react";
-import { errorMessage } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
-import { useCreateProject, useCurrentUser, useProjects, useStorageUsage } from "@/lib/queries";
+import { useCurrentUser, useProjects, useStorageUsage } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
 import { sessionOf } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
 import NewProjectModal from "@/components/NewProjectModal";
-import { useToast } from "@/components/ToastProvider";
 import { ContinueCard } from "./components/ContinueCard";
 import { PluginCard } from "./components/PluginCard";
 import { ProjectList } from "./components/ProjectList";
@@ -25,34 +23,12 @@ function splitSize(bytes: number | undefined): { value: string; unit?: string } 
 }
 
 export default function DashboardPage() {
-    const toast = useToast();
     const userQuery = useCurrentUser();
     const projectsQuery = useProjects();
     const { data: storage } = useStorageUsage();
-    const createProject = useCreateProject();
     // the last opened project lives in this browser only, so it's read after hydration
     const hydrated = useHydrated();
     const [showNewProject, setShowNewProject] = useState(false);
-    const [newProjectName, setNewProjectName] = useState("");
-    const [newProjectDesc, setNewProjectDesc] = useState("");
-    const [newProjectCategory, setNewProjectCategory] = useState("General");
-
-    const handleCreateProject = async () => {
-        if (!newProjectName.trim()) return;
-        try {
-            await createProject.mutateAsync({
-                name: newProjectName.trim(),
-                description: newProjectDesc.trim() || null,
-                category: newProjectCategory,
-            });
-            setShowNewProject(false);
-            setNewProjectName("");
-            setNewProjectDesc("");
-            setNewProjectCategory("General");
-        } catch (err) {
-            toast.error(errorMessage(err, "Failed to create project"));
-        }
-    };
 
     if (projectsQuery.isError) {
         return (
@@ -138,18 +114,7 @@ export default function DashboardPage() {
                 </aside>
             </div>
 
-            <NewProjectModal
-                open={showNewProject}
-                onClose={() => setShowNewProject(false)}
-                name={newProjectName}
-                onNameChange={setNewProjectName}
-                description={newProjectDesc}
-                onDescriptionChange={setNewProjectDesc}
-                category={newProjectCategory}
-                onCategoryChange={setNewProjectCategory}
-                creating={createProject.isPending}
-                onCreate={handleCreateProject}
-            />
+            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );
 }

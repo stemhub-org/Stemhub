@@ -64,6 +64,7 @@ export interface NewProject {
     name: string;
     description: string | null;
     category: string;
+    is_public?: boolean;
 }
 
 export function useCreateProject() {
