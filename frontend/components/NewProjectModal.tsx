@@ -11,12 +11,12 @@ import { Textarea } from "@/components/ui/Textarea";
 import { errorMessage } from "@/lib/api";
 import { useCreateProject } from "@/lib/queries";
 
-const CATEGORIES = ["General", "Electronic", "Hip-Hop", "Pop", "Rock", "Jazz", "Classical", "Other"].map((name) => ({
+export const PROJECT_CATEGORIES = ["General", "Electronic", "Hip-Hop", "Pop", "Rock", "Jazz", "Classical", "Other"].map((name) => ({
     value: name,
     label: name,
 }));
 
-const VISIBILITY = [
+export const PROJECT_VISIBILITY = [
     { value: "private", label: "Private" },
     { value: "public", label: "Public" },
 ] as const;
@@ -93,9 +93,9 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
                         placeholder="What is it about? BPM, mood, what to fix next…"
                     />
                 </label>
-                <ChoiceChips legend="Category" options={CATEGORIES} value={category} onChange={setCategory} />
+                <ChoiceChips legend="Category" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
                 <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-                    <ChoiceChips legend="Visibility" variant="joined" options={VISIBILITY} value={visibility} onChange={setVisibility} />
+                    <ChoiceChips legend="Visibility" variant="joined" options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
                     <p className="pb-2 text-sm text-foreground-muted">
                         {visibility === "public" ? "Anyone can find it in Explore." : "Only you and your collaborators."}
                     </p>

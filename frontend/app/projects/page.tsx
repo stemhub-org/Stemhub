@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { AudioUploadButton } from "./components/AudioUploadButton";
 import { ProjectPageHeader } from "./components/ProjectPageHeader";
 import { ProjectTabs, type ProjectTab } from "./components/ProjectTabs";
 import { BranchPicker } from "./components/BranchPicker";
@@ -138,8 +139,8 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
                 branchName={selectedBranchName}
                 description={summary.project.description || ""}
                 versionCount={activity?.total_versions}
-                projectId={projectId}
-                onUploadSuccess={() => void refreshProject()}
+                // the preview belongs to the player of the Project tab
+                action={activeTab === "project" && <AudioUploadButton projectId={projectId} onSuccess={() => void refreshProject()} />}
             />
 
             <ProjectTabs projectId={projectId} active={activeTab} showSettings={isOwner} />
@@ -154,7 +155,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             )}
 
             {activeTab === "settings" && currentUserId && (
-                <ProjectSettings projectId={projectId} ownerId={summary.project.owner.id} currentUserId={currentUserId} />
+                <ProjectSettings project={summary.project} currentUserId={currentUserId} />
             )}
 
             {activeTab === "project" && (
