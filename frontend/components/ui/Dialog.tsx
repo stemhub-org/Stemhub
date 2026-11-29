@@ -52,7 +52,7 @@ function DialogPanel({ onClose, title, children, footer, className }: Omit<Dialo
                 )}
             >
                 <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-5">
-                    <h2 id={titleId} className="font-display text-2xl font-extrabold uppercase">
+                    <h2 id={titleId} className="font-display text-2xl font-extrabold uppercase lining-nums">
                         {title}
                     </h2>
                     <Button variant="icon" size="sm" aria-label="Close" onClick={onClose}>
