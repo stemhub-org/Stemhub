@@ -66,7 +66,13 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
             }));
         const pageResults = pages
             .filter((page) => !needle || matches(needle, page.name))
-            .map((page) => ({ key: `page-${page.href}`, href: page.href, label: page.name, meta: "Page", kind: "page" as const }));
+            .map((page) => ({
+                key: `page-${page.href}`,
+                href: page.href,
+                label: page.name,
+                meta: "Page",
+                kind: "page" as const,
+            }));
         return [...projectResults, ...pageResults];
     }, [projects, needle, recent]);
 

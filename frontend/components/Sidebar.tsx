@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, FolderClosed, LayoutGrid, LogOut, Settings } from "lucide-react";
 import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { formatBytes } from "@/lib/format";
 import { useStorageUsage } from "@/lib/queries";
 import { useLogout } from "@/lib/useLogout";
@@ -76,6 +77,8 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
             </nav>
 
             <div className="flex flex-col gap-2 p-3">
+                {/* on phones the top bar has no room for it */}
+                <ThemeSwitch className="self-start sm:hidden" />
                 <SidebarStorage />
                 <button
                     type="button"

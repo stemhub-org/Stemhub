@@ -27,8 +27,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const onKeyDown = (event: globalThis.KeyboardEvent) => {
-            const shortcut = (event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !isTyping(event.target));
-            if (shortcut) {
+            const commandK = event.key === "k" && (event.metaKey || event.ctrlKey);
+            const slash = event.key === "/" && !isTyping(event.target);
+            if (commandK || slash) {
                 event.preventDefault();
                 setFinderOpen(true);
             } else if (event.key === "Escape") {
