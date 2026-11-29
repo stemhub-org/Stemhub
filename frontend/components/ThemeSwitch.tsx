@@ -5,8 +5,8 @@ import { useHydrated } from "@/lib/useHydrated";
 import { cn } from "@/lib/utils";
 
 const positions = [
-    { value: "dark", label: "Ink" },
-    { value: "light", label: "Paper" },
+    { value: "dark", label: "Night" },
+    { value: "light", label: "Day" },
 ] as const;
 
 export function ThemeSwitch({ className }: { className?: string }) {
@@ -28,7 +28,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
                         className={cn(
                             "h-8 px-2.5 caps-label transition-colors duration-150",
                             "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
-                            selected ? "bg-foreground text-background" : "text-foreground-muted hover:text-foreground"
+                            selected ? "bg-primary text-primary-foreground" : "text-foreground-muted hover:text-foreground"
                         )}
                     >
                         {label}
