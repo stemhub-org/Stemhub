@@ -54,7 +54,9 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
                     <p className="text-foreground-muted">{entry.status_message || "No mixer comparison for this version."}</p>
                 )}
                 {changes === 0 && (
-                    <p className="text-foreground-muted">Same mixer as {comparedToLabel ?? "the version before"}. The changes are elsewhere in the project.</p>
+                    <p className="text-foreground-muted">
+                        Same mixer as {comparedToLabel ?? "the version before"}. The changes are elsewhere in the project.
+                    </p>
                 )}
                 {entry.status === "compared" && entry.changes.length > 0 && (
                     <ul className="border-t border-line">

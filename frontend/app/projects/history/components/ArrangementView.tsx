@@ -34,12 +34,11 @@ interface ArrangementViewProps {
     onSelect: (versionId: string) => void;
 }
 
-
 export function changeCountOf(entry: VersionDiffHistoryEntry): number | null {
     return entry.status === "compared" && entry.summary ? entry.summary.total_changes : null;
 }
 
-const describe = ({ entry, label }: HistoryVersion, branchName: string) => {
+const clipLabelOf = ({ entry, label }: HistoryVersion, branchName: string) => {
     const changes = changeCountOf(entry);
     const saved = new Date(entry.version.created_at).toLocaleString();
     const what = changes === null ? "" : `, ${changes} mixer ${changes === 1 ? "change" : "changes"}`;
@@ -57,8 +56,8 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
         zoom,
     );
 
-    // keep the selected clip in view, also when the zoom or a branch that just loaded moves it.
-    // Done by hand: scrollIntoView doesn't know the sticky branch names cover the left edge.
+    // keep the selected clip in view, also when a zoom or a branch that just loaded moves it.
+    // By hand, because scrollIntoView doesn't know the branch names cover the left edge.
     const selectedX = selectedId ? layout.clips[selectedId]?.x : undefined;
     const selectedWidth = selectedId ? layout.clips[selectedId]?.width : undefined;
     useEffect(() => {
@@ -101,7 +100,13 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
 
     return (
         <div ref={scrollerRef} className="overflow-x-auto border border-line">
-            <div role="group" aria-label="Arrangement" aria-describedby="arrangement-keys" style={{ width: `calc(var(--lane-head) + ${layout.width}px)` }} className="min-w-full [--lane-head:9rem] sm:[--lane-head:13rem]">
+            <div
+                role="group"
+                aria-label="Arrangement"
+                aria-describedby="arrangement-keys"
+                className="min-w-full [--lane-head:9rem] sm:[--lane-head:13rem]"
+                style={{ width: `calc(var(--lane-head) + ${layout.width}px)` }}
+            >
                 <p id="arrangement-keys" className="sr-only">
                     Arrow keys move between versions: left and right on a branch, up and down between branches.
                 </p>
@@ -141,8 +146,13 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                 </span>
                                 <LaneStatus lane={lane} active={holdsSelection} />
                                 {lane.hasOpenPullRequest && (
-                                    <Link href={projectTabHref(projectId, "pull-requests")} className="w-fit focus-visible:outline-2 focus-visible:outline-foreground">
-                                        <Badge tone="inverse" className="h-5">PR open</Badge>
+                                    <Link
+                                        href={projectTabHref(projectId, "pull-requests")}
+                                        className="w-fit focus-visible:outline-2 focus-visible:outline-foreground"
+                                    >
+                                        <Badge tone="inverse" className="h-5">
+                                            PR open
+                                        </Badge>
                                     </Link>
                                 )}
                             </div>
@@ -163,14 +173,18 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
 
                                 {/* the branch's life before its first version, from where it started */}
                                 {start !== undefined && lane.versions && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute top-1/2 border-t border-dashed border-foreground-muted"
-                                        style={{ left: start, width: Math.max(0, (firstClip?.x ?? layout.width) - start) }}
-                                    />
-                                )}
-                                {start !== undefined && lane.versions && (
-                                    <span aria-hidden="true" className="absolute top-3 bottom-3 border-l border-dashed border-foreground-muted" style={{ left: start }} />
+                                    <>
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute top-3 bottom-3 border-l border-dashed border-foreground-muted"
+                                            style={{ left: start }}
+                                        />
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute top-1/2 border-t border-dashed border-foreground-muted"
+                                            style={{ left: start, width: Math.max(0, (firstClip?.x ?? layout.width) - start) }}
+                                        />
+                                    </>
                                 )}
 
                                 {versions.map((version, versionIndex) => {
@@ -186,12 +200,12 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                             data-version={id}
                                             tabIndex={id === tabStop ? 0 : -1}
                                             aria-pressed={selected}
-                                            aria-label={describe(version, lane.branch.name)}
+                                            aria-label={clipLabelOf(version, lane.branch.name)}
                                             title={entry.version.message || undefined}
                                             onClick={() => onSelect(id)}
                                             onKeyDown={(event) => moveSelection(event, laneIndex, versionIndex)}
                                             className={cn(
-                                                "absolute top-3 bottom-3 flex flex-col justify-between overflow-hidden border px-1.5 py-1.5 text-left transition-colors duration-150",
+                                                "absolute top-3 bottom-3 flex flex-col justify-between overflow-hidden border p-1.5 text-left transition-colors duration-150",
                                                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                                                 selected
                                                     ? "border-foreground bg-primary text-primary-foreground dark:border-primary"

@@ -32,7 +32,13 @@ function ProjectHistoryContent() {
     const searchParams = useSearchParams();
     const projectId = searchParams.get("id");
     if (!projectId) {
-        return <ErrorState title="Couldn't load the history" error={new Error("No project ID provided.")} className="mx-auto mt-16 max-w-md" />;
+        return (
+            <ErrorState
+                title="Couldn't load the history"
+                error={new Error("No project ID provided.")}
+                className="mx-auto mt-16 max-w-md"
+            />
+        );
     }
     return <ProjectHistory projectId={projectId} requestedBranchId={searchParams.get("branch_id")} />;
 }
@@ -48,7 +54,7 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
 
     // main on top, then the other branches in the order they were made
     const branches = [...(summaryQuery.data?.summary.branches ?? [])].sort(
-        (a, b) => Number(b.name === "main") - Number(a.name === "main") || (a.created_at ?? "").localeCompare(b.created_at ?? ""),
+        (a, b) => Number(b.name === "main") - Number(a.name === "main") || a.created_at.localeCompare(b.created_at),
     );
     const histories = useBranchesDiffHistory(branches.map((branch) => branch.id));
 
@@ -66,12 +72,12 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
 
     const lanes: HistoryLane[] = branches.map((branch, index) => {
         const query = histories[index];
-        const entries = query?.data;
+        const entries = query.data;
         return {
             branch,
             versions: entries?.map((entry, position) => ({ entry, label: `V${entries.length - position}` })),
-            error: query?.isError ? query.error : undefined,
-            onRetry: () => void query?.refetch(),
+            error: query.isError ? query.error : undefined,
+            onRetry: () => void query.refetch(),
             hasOpenPullRequest: Boolean(pullRequests?.some((pr) => pr.status === "OPEN" && pr.source_branch_id === branch.id)),
         };
     });
