@@ -62,16 +62,16 @@ describe("describeActivity", () => {
         expect(describeActivity(activity({ type: "branch_deleted", actor: jb, branch: feat })).title).toBe("jb deleted branch feature-fast-tempo");
     });
 
-    it("describes pull requests with their branches", () => {
+    it("describes proposals (pull requests) with their branches", () => {
         const pullRequest = { id: "pr1", title: "Faster tempo", status: "MERGED", source_branch: feat, target_branch: main };
 
         expect(describeActivity(activity({ type: "pull_request_opened", actor: jb, pull_request: pullRequest }))).toEqual({
-            title: "jb opened a pull request",
+            title: "jb proposed a branch",
             detail: "Faster tempo",
             meta: "feature-fast-tempo → main",
         });
-        expect(describeActivity(activity({ type: "pull_request_merged", actor: jb, pull_request: pullRequest })).title).toBe("jb accepted a pull request");
-        expect(describeActivity(activity({ type: "pull_request_closed", actor: jb, pull_request: pullRequest })).title).toBe("jb closed a pull request");
+        expect(describeActivity(activity({ type: "pull_request_merged", actor: jb, pull_request: pullRequest })).title).toBe("jb accepted a proposal");
+        expect(describeActivity(activity({ type: "pull_request_closed", actor: jb, pull_request: pullRequest })).title).toBe("jb declined a proposal");
     });
 });
 

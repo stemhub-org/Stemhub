@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Branch } from "@/types/project";
-import { NewPullRequestForm } from "./NewPullRequestForm";
+import { NewPullRequestDialog } from "./NewPullRequestForm";
 
 function branch(id: string, name: string): Branch {
     return { id, name, project_id: "p1", created_at: "2026-11-01T00:00:00Z", is_deleted: false, deleted_at: null };
@@ -17,10 +17,10 @@ function renderForm(branches: Branch[], respond: () => Response = () => new Resp
     vi.stubGlobal("fetch", fetchMock);
     const onCreated = vi.fn();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<NewPullRequestForm projectId="p1" branches={branches} onCreated={onCreated} />, {
+    const { container } = render(<NewPullRequestDialog open onClose={vi.fn()} projectId="p1" branches={branches} onCreated={onCreated} />, {
         wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
-    return { fetchMock, onCreated };
+    return { fetchMock, onCreated, container };
 }
 
 function json(body: unknown, status: number) {
@@ -30,25 +30,25 @@ function json(body: unknown, status: number) {
 const pickOption = (name: string) => fireEvent.click(screen.getByRole("option", { name }));
 
 function pickBranch(field: "From" | "Into", name: string) {
-    fireEvent.click(screen.getByRole("button", { name: field }));
+    fireEvent.click(screen.getByRole("combobox", { name: field }));
     pickOption(name);
 }
 
-const submit = () => screen.getByRole("button", { name: "Open pull request" }) as HTMLButtonElement;
+const submit = () => screen.getByRole("button", { name: "Send proposal" }) as HTMLButtonElement;
 
-describe("NewPullRequestForm", () => {
+describe("NewPullRequestDialog (propose a branch)", () => {
     it("asks for a second branch when the project has only one", () => {
         renderForm([main]);
 
-        expect(screen.getByText("Create another branch to open a pull request.")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Open pull request" })).toBeNull();
+        expect(screen.getByText("You need a second branch first, to try an idea without touching main.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Send proposal" })).toBeNull();
     });
 
     it("targets main by default and cannot be sent while source and target are the same", () => {
         renderForm([main, feature]);
         fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
 
-        expect(screen.getByRole("button", { name: "Into" }).textContent).toContain("main");
+        expect(screen.getByRole("combobox", { name: "Into" }).textContent).toContain("main");
         expect(submit().disabled).toBe(false);
 
         pickBranch("From", "main");
@@ -56,20 +56,20 @@ describe("NewPullRequestForm", () => {
     });
 
     it("uses StemHub's own branch list instead of the browser's menu", () => {
-        renderForm([main, feature]);
+        const { container } = renderForm([main, feature]);
 
-        expect(screen.queryByRole("combobox")).toBeNull();
+        expect(container.ownerDocument.querySelector("select")).toBeNull();
         expect(screen.queryByRole("listbox")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "From" }));
+        fireEvent.click(screen.getByRole("combobox", { name: "From" }));
         expect(screen.getByRole("option", { name: "drop-plus-fort" }).getAttribute("aria-selected")).toBe("true");
 
         pickOption("main");
         expect(screen.queryByRole("listbox")).toBeNull();
-        expect(screen.getByRole("button", { name: "From" }).textContent).toContain("main");
+        expect(screen.getByRole("combobox", { name: "From" }).textContent).toContain("main");
     });
 
-    it("opens the pull request and hands it back", async () => {
+    it("sends the proposal and hands it back", async () => {
         const { fetchMock, onCreated } = renderForm([main, feature], () => json({ id: "pr1", status: "OPEN" }, 201));
         fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
 

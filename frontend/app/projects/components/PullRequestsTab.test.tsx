@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Branch } from "@/types/project";
 import { PullRequestsTab } from "./PullRequestsTab";
@@ -42,24 +42,32 @@ function pr(id: string, status: string) {
     };
 }
 
-describe("PullRequestsTab", () => {
-    it("counts the pull requests by status above the list", async () => {
+describe("PullRequestsTab (proposals on screen)", () => {
+    it("shows the proposals waiting for review first, with a count for each status", async () => {
         renderTab("u3", [], [pr("1", "OPEN"), pr("2", "OPEN"), pr("3", "MERGED"), pr("4", "CLOSED")]);
 
-        expect(await screen.findByText("2 open · 1 accepted · 1 closed")).toBeTruthy();
+        expect(await screen.findByRole("radio", { name: "Open 2" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Accepted 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Declined 1" })).toBeTruthy();
+        expect(screen.getAllByRole("link")).toHaveLength(2);
+
+        fireEvent.click(screen.getByRole("radio", { name: "All 4" }));
+        expect(screen.getAllByRole("link")).toHaveLength(4);
     });
 
-    it("shows an Editor the creation form next to the list", async () => {
+    it("lets an Editor propose a branch in a dialog", async () => {
         renderTab("u2", [{ project_id: "p1", user_id: "u2", role: "Editor", created_at: "", user: null }]);
 
-        expect(await screen.findByLabelText("Title")).toBeTruthy();
-        expect(screen.getByRole("heading", { name: "Pull requests" })).toBeTruthy();
+        fireEvent.click(await screen.findByRole("button", { name: "Propose a branch" }));
+
+        expect(screen.getByRole("dialog", { name: "Propose a branch" })).toBeTruthy();
+        expect(screen.getByLabelText("Title")).toBeTruthy();
     });
 
-    it("only lists pull requests for a Viewer", async () => {
+    it("only lists proposals for a Viewer, and says what to do when there is none", async () => {
         renderTab("u3", [{ project_id: "p1", user_id: "u3", role: "Viewer", created_at: "", user: null }]);
 
-        expect(await screen.findByText("No pull requests yet.")).toBeTruthy();
-        expect(screen.queryByLabelText("Title")).toBeNull();
+        expect(await screen.findByText("No proposals yet.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Propose a branch" })).toBeNull();
     });
 });

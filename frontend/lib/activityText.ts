@@ -3,7 +3,7 @@ import type { ActivityItem, ActivityType } from "@/types/activity";
 export interface ActivityText {
     /** What happened, e.g. "jb saved a version on main". */
     title: string;
-    /** The version message or pull request title, when there is one. */
+    /** The version message or proposal title, when there is one. */
     detail: string | null;
     /** Secondary facts: the DAW and source file, or the pull request's branches. */
     meta: string | null;
@@ -51,11 +51,11 @@ export function describeActivity(item: ActivityItem): ActivityText {
                 meta: null,
             };
         case "pull_request_opened":
-            return { title: `${who} opened a pull request`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} proposed a branch`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
         case "pull_request_merged":
-            return { title: `${who} accepted a pull request`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} accepted a proposal`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
         case "pull_request_closed":
-            return { title: `${who} closed a pull request`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} declined a proposal`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
     }
 }
 
@@ -109,7 +109,7 @@ export const ACTIVITY_FILTERS: readonly ActivityFilter[] = [
     { id: "branches", label: "Branches", types: ["branch_created", "branch_deleted"] },
     {
         id: "pull-requests",
-        label: "Pull requests",
+        label: "Proposals",
         types: ["pull_request_opened", "pull_request_merged", "pull_request_closed"],
     },
 ];

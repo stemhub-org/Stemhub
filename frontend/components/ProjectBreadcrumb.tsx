@@ -6,30 +6,39 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useProjectSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-const subPages: Record<string, string> = {
-    "/projects/history": "History",
-    "/projects/pull-requests": "Pull requests",
-};
+type Crumb = { label: ReactNode; href?: string };
 
-/** Projects / <project> / <sub-page>, each part a link back up. Only on project pages. */
-export function ProjectBreadcrumb({ className }: { className?: string }) {
-    const pathname = usePathname();
-    const projectId = useSearchParams().get("id");
-    if (!pathname.startsWith("/projects") || !projectId) return null;
-    return <Trail projectId={projectId} subPage={subPages[pathname]} className={className} />;
+/** What comes after the project's name: its tab, or its tab then the page opened from it. */
+function subCrumbsOf(pathname: string, tab: string | null, projectId: string): Crumb[] {
+    const proposals = { label: "Proposals", href: `/projects?id=${projectId}&tab=pull-requests` };
+    if (pathname === "/projects/history") return [{ label: "History" }];
+    if (pathname === "/projects/pull-requests") return [proposals, { label: "Proposal" }];
+    if (tab === "pull-requests") return [{ label: proposals.label }];
+    if (tab === "settings") return [{ label: "Settings" }];
+    return [];
 }
 
-function Trail({ projectId, subPage, className }: { projectId: string; subPage?: string; className?: string }) {
+/** Projects / <project> / <tab> / <page>, each part a link back up. Only on project pages. */
+export function ProjectBreadcrumb({ className }: { className?: string }) {
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const projectId = searchParams.get("id");
+    if (!pathname.startsWith("/projects") || !projectId) return null;
+    const subCrumbs = subCrumbsOf(pathname, searchParams.get("tab"), projectId);
+    return <Trail projectId={projectId} subCrumbs={subCrumbs} className={className} />;
+}
+
+function Trail({ projectId, subCrumbs, className }: { projectId: string; subCrumbs: Crumb[]; className?: string }) {
     const { data } = useProjectSummary(projectId, null);
     // a neutral bar while loading, never a made-up name
     const name: ReactNode = data?.summary.project.name ?? (
         <span role="status" aria-label="Loading project" className="block h-2.5 w-20 bg-foreground/10" />
     );
 
-    const crumbs: { label: ReactNode; href?: string }[] = [
+    const crumbs: Crumb[] = [
         { label: "Projects", href: "/dashboard/projects" },
-        { label: name, href: subPage ? `/projects?id=${projectId}` : undefined },
-        ...(subPage ? [{ label: subPage, href: undefined }] : []),
+        { label: name, href: subCrumbs.length ? `/projects?id=${projectId}` : undefined },
+        ...subCrumbs,
     ];
 
     return (
