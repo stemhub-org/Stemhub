@@ -1,109 +1,71 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, Sun, User as UserIcon, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import { useHydrated } from "@/lib/useHydrated";
-import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
+import { Menu, Search } from "lucide-react";
+import { BrandFigure } from "@/app/components/BrandMark";
+import { ProjectBreadcrumb } from "@/components/ProjectBreadcrumb";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
 import { useCurrentUser } from "@/lib/queries";
 
 type TopNavProps = {
-    onToggleSidebar?: () => void;
-    sidebarOpen?: boolean;
+    onOpenMenu?: () => void;
+    onOpenFinder?: () => void;
 };
 
-export default function TopNav({ onToggleSidebar, sidebarOpen = true }: TopNavProps) {
-    const router = useRouter();
-    const { resolvedTheme, setTheme } = useTheme();
-    // The server does not know the theme: render as light until hydrated,
-    // like the Sidebar, so the first render matches the server HTML.
-    const hydrated = useHydrated();
-    const isDark = hydrated && resolvedTheme === "dark";
-    const { data: userData } = useCurrentUser();
+export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
+    const { data: user } = useCurrentUser();
+    const username = user?.username || "Producer";
 
     return (
-        <header className="h-20 border-b border-foreground/[0.08] bg-background-secondary/30 dark:bg-background-tertiary/30 backdrop-blur-xl flex items-center justify-between px-6 lg:px-8 z-10 sticky top-0">
-            <div className="flex items-center gap-3">
-                {onToggleSidebar && !sidebarOpen && (
-                    <button
-                        type="button"
-                        onClick={onToggleSidebar}
-                        aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-transparent hover:bg-foreground/5 transition-colors"
-                    >
-                        <span className="flex flex-col justify-center gap-1 items-center">
-                            <span
-                                className={`block h-[1.5px] min-h-[1.5px] w-4 shrink-0 rounded-full bg-foreground transition-transform duration-200 ease-out ${sidebarOpen ? "translate-y-[2px] rotate-45" : ""
-                                    }`}
-                            />
-                            <span
-                                className={`block h-[1.5px] min-h-[1.5px] w-4 shrink-0 rounded-full bg-foreground transition-transform duration-200 ease-out ${sidebarOpen ? "-translate-y-[2px] -rotate-45" : ""
-                                    }`}
-                            />
-                        </span>
-                    </button>
-                )}
-                {onToggleSidebar && !sidebarOpen && (
-                    <Link href="/dashboard" aria-label="StemHub home" className="flex items-center gap-2 text-foreground">
-                        <BrandFigure className="h-7 w-auto" />
-                        <Wordmark className="text-xl" />
-                    </Link>
-                )}
-            </div>
-
-            <div className="flex-1 flex justify-center max-w-xl mx-auto hidden md:flex px-4">
-                <div className="relative w-full group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Search size={16} className="text-foreground-muted group-focus-within:text-accent transition-colors" />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Search users, projects, genres..."
-                        className="w-full h-10 pl-10 pr-4 rounded-xl border border-border-subtle bg-background-secondary dark:bg-background-tertiary text-sm text-foreground placeholder:text-foreground-muted/50 focus:border-accent focus:ring-1 focus:ring-accent/50 transition-all outline-none shadow-sm group-focus-within:shadow-[var(--shadow-glow-accent)]"
-                    />
-                </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-                <Button
-                    variant="icon"
-                    aria-label="Toggle theme"
-                    title={isDark ? "Light mode" : "Dark mode"}
-                    onClick={() => setTheme(isDark ? "light" : "dark")}
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-background px-4 lg:px-8">
+            {onOpenMenu && (
+                <button
+                    type="button"
+                    onClick={onOpenMenu}
+                    aria-label="Open menu"
+                    className="flex size-10 items-center justify-center text-foreground hover:bg-background-secondary focus-visible:outline-2 focus-visible:outline-foreground lg:hidden"
                 >
-                    <Sun size={18} className="text-accent" />
-                </Button>
+                    <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+            )}
+            <Link href="/dashboard" aria-label="StemHub home" className="text-foreground lg:hidden">
+                <BrandFigure className="h-7 w-auto" />
+            </Link>
+            {/* useSearchParams needs a Suspense boundary in a layout */}
+            <Suspense fallback={null}>
+                <ProjectBreadcrumb className="mr-3 hidden shrink md:block" />
+            </Suspense>
 
-                <Button variant="icon" className="relative">
-                    <Bell size={20} />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent border-2 border-background"></span>
-                </Button>
+            <button
+                type="button"
+                onClick={onOpenFinder}
+                className="flex h-10 min-w-0 flex-1 items-center gap-3 border border-line px-3 text-left text-sm text-foreground-muted transition-colors duration-150 hover:border-border-hover focus-visible:outline-2 focus-visible:outline-foreground md:max-w-md"
+            >
+                <Search size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+                <span className="flex-1 truncate">Find a project or a page</span>
+                <kbd className="hidden border border-line px-1.5 font-sans text-xs sm:inline">/</kbd>
+            </button>
 
-                <div className="h-8 w-px bg-foreground/10 mx-2"></div>
-
-                <div className="flex items-center gap-3">
-                    <div className="flex flex-col items-end">
-                        <span className="text-sm font-medium">{userData?.username || "Producer"}</span>
-                        <span className="text-xs text-foreground/50">Beta</span>
-                    </div>
-                    <button
-                        onClick={() => {
-                            router.push("/dashboard/profile");
-                        }}
-                        className={`h-10 w-10 rounded-full flex items-center justify-center border-2 shadow-sm hover:opacity-90 transition-opacity overflow-hidden ${isDark ? "border-transparent" : "border-white"} ${userData?.avatar_url ? "bg-background-secondary dark:bg-background-tertiary" : "bg-accent text-accent-foreground"}`}
-                        title="View profile"
-                    >
-                        <Avatar
-                            src={userData?.avatar_url}
-                            alt="Profile"
-                            className="h-full w-full object-cover"
-                            fallback={<UserIcon size={18} />}
-                        />
-                    </button>
-                </div>
+            <div className="ml-auto flex shrink-0 items-center gap-4">
+                <ThemeSwitch className="hidden sm:flex" />
+                <Link
+                    href="/dashboard/profile"
+                    aria-label="Open profile"
+                    className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                    <span className="hidden flex-col items-end leading-tight md:flex">
+                        <span className="max-w-40 truncate text-sm font-semibold text-foreground">{username}</span>
+                        <span className="caps-label text-foreground-muted">Beta</span>
+                    </span>
+                    <Avatar
+                        src={user?.avatar_url}
+                        alt={username}
+                        name={username}
+                        className="size-10 object-cover"
+                    />
+                </Link>
             </div>
         </header>
     );
