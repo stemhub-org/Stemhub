@@ -156,11 +156,13 @@ export function useVersionAssets(versionId: string | null) {
     });
 }
 
-export function useBranchDiffHistory(branchId: string) {
-    return useQuery<VersionDiffHistoryEntry[], ApiError>({
-        queryKey: queryKeys.branchDiffHistory(branchId),
-        queryFn: () => apiFetch<VersionDiffHistoryEntry[]>(`/branches/${branchId}/versions/diff-history`),
-        enabled: Boolean(branchId),
+/** The history of several branches, one request each, so every branch shows up as soon as its own is back. */
+export function useBranchesDiffHistory(branchIds: string[]) {
+    return useQueries({
+        queries: branchIds.map((branchId) => ({
+            queryKey: queryKeys.branchDiffHistory(branchId),
+            queryFn: () => apiFetch<VersionDiffHistoryEntry[]>(`/branches/${branchId}/versions/diff-history`),
+        })),
     });
 }
 
