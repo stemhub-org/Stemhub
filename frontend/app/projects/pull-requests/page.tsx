@@ -207,7 +207,7 @@ function PullRequestPageContent() {
             <ProjectTabs projectId={projectId} active="pull-requests" showSettings={currentUser?.id === project?.owner.id} />
             <Link
                 href={projectTabHref(projectId, "pull-requests")}
-                className="flex w-fit items-center gap-2 caps-label text-foreground-muted transition-colors hover:text-foreground dark:hover:text-accent"
+                className="flex w-fit items-center gap-2 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
             >
                 <ArrowLeft size={14} aria-hidden="true" />
                 All proposals

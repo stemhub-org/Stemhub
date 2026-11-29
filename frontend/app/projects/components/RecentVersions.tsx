@@ -26,7 +26,7 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                 </h2>
                 <Link
                     href={historyHref}
-                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground"
+                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
                 >
                     View history
                     <ArrowRight size={12} aria-hidden="true" />
