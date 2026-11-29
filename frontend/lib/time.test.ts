@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimeAgo } from "./time";
+import { formatTimeAgo, sessionOf } from "./time";
 
 const now = new Date("2026-11-08T12:00:00Z");
 
@@ -20,5 +20,15 @@ describe("formatTimeAgo", () => {
 
     it("treats future dates (clock skew) as just now", () => {
         expect(formatTimeAgo("2026-11-08T12:05:00Z", now)).toBe("just now");
+    });
+});
+
+describe("sessionOf", () => {
+    it("names the part of the day, with late nights as night sessions", () => {
+        expect(sessionOf(9)).toBe("Morning");
+        expect(sessionOf(14)).toBe("Afternoon");
+        expect(sessionOf(19)).toBe("Evening");
+        expect(sessionOf(23)).toBe("Night");
+        expect(sessionOf(3)).toBe("Night");
     });
 });
