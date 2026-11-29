@@ -5,9 +5,12 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2, Info } from "lucide-react";
-import { useBranchDiffHistory, useProjectSummary } from "@/lib/queries";
+import { queryKeys, useBranchDiffHistory, useCurrentUser, useProjectActivity, useProjectSummary } from "@/lib/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import type { VersionDiffHistoryEntry } from "@/types/project";
 import { BranchPicker } from "../components/BranchPicker";
+import { ProjectPageHeader } from "../components/ProjectPageHeader";
+import { ProjectTabs } from "../components/ProjectTabs";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
@@ -47,6 +50,9 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
     // The branch actually shown: the requested one, or the first branch when it is missing or gone.
     const selectedBranchId = summaryQuery.data?.branchId ?? "";
     const historyQuery = useBranchDiffHistory(selectedBranchId);
+    const { data: currentUser } = useCurrentUser();
+    const { data: activity } = useProjectActivity(projectId);
+    const queryClient = useQueryClient();
 
     // Put the branch we fell back to in the URL. Skipped while the previous
     // branch is still shown as placeholder data, or it would undo a branch switch.
@@ -82,9 +88,22 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
     const branches = summaryQuery.data.summary.branches;
     const historyEntries = historyQuery.data ?? [];
 
+    const { project } = summaryQuery.data.summary;
+    const isOwner = currentUser?.id === project.owner.id;
+
     return (
         <div>
-            <div className="p-6 space-y-6">
+            <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
+                <ProjectPageHeader
+                    ownerUsername={project.owner.username}
+                    projectName={project.name}
+                    branchName={branches.find((branch) => branch.id === selectedBranchId)?.name || "main"}
+                    description={project.description || ""}
+                    versionCount={activity?.total_versions}
+                    projectId={projectId}
+                    onUploadSuccess={() => void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) })}
+                />
+                <ProjectTabs projectId={projectId} active="history" showSettings={isOwner} />
                 <Card interactive>
                     <div className="mb-6 flex flex-col gap-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">

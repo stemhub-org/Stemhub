@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-    Activity,
     GitBranch,
     GitBranchPlus,
     GitMerge,
@@ -36,15 +35,12 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 
     return (
         <li className="flex gap-3">
-            <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-foreground/70"
-                aria-hidden
-            >
-                <Icon className="size-4" />
-            </div>
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center border border-line text-foreground-muted">
+                <Icon size={14} strokeWidth={1.75} />
+            </span>
             <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <p className="text-sm text-foreground">{title}</p>
+                <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2">
+                    <p className="text-sm font-semibold">{title}</p>
                     <time
                         dateTime={item.occurred_at}
                         title={formatDateTime(item.occurred_at)}
@@ -53,8 +49,8 @@ function ActivityRow({ item }: { item: ActivityItem }) {
                         {formatTimeAgo(item.occurred_at)}
                     </time>
                 </div>
-                {detail && <p className="mt-0.5 truncate text-sm text-foreground/80">{detail}</p>}
-                {meta && <p className="mt-0.5 truncate font-mono text-xs text-foreground-muted">{meta}</p>}
+                {detail && <p className="mt-0.5 truncate text-sm text-foreground-muted">{detail}</p>}
+                {meta && <p className="mt-0.5 truncate caps-label text-foreground-muted">{meta}</p>}
             </div>
         </li>
     );
@@ -71,13 +67,10 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
     const items = feed.data?.pages.flatMap((page) => page.items) ?? [];
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-                <Activity className="size-4 text-foreground/60" aria-hidden />
-                <h3 className="text-sm font-medium text-foreground" style={{ fontFamily: "var(--font-syne)" }}>
-                    Activity
-                </h3>
-            </div>
+        <section aria-labelledby="project-activity" className="flex flex-col gap-4 border border-line p-5">
+            <h2 id="project-activity" className="text-lg font-bold">
+                Activity
+            </h2>
 
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter activity">
                 {ACTIVITY_FILTERS.map((option) => {
@@ -88,10 +81,10 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
                             type="button"
                             aria-pressed={isActive}
                             onClick={() => setFilter(option)}
-                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                            className={`h-8 border px-2.5 caps-label transition-colors duration-150 ${
                                 isActive
-                                    ? "border-accent bg-accent text-accent-foreground"
-                                    : "border-border-subtle text-foreground-muted hover:border-border-hover hover:text-foreground"
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-line text-foreground-muted hover:border-border-hover hover:text-foreground"
                             }`}
                         >
                             {option.label}
@@ -119,9 +112,9 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
                 <div className="flex flex-col gap-5">
                     {groupActivityByDay(items).map((day) => (
                         <section key={day.label} aria-label={day.label} className="flex flex-col gap-3">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
+                            <h3 className="caps-label text-foreground-muted">
                                 {day.label}
-                            </h4>
+                            </h3>
                             <ul className="flex flex-col gap-4" role="list">
                                 {day.items.map((item) => (
                                     <ActivityRow key={item.id} item={item} />
@@ -137,11 +130,11 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
                     type="button"
                     onClick={() => feed.fetchNextPage()}
                     disabled={feed.isFetchingNextPage}
-                    className="self-start rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-hover hover:bg-foreground/5 disabled:opacity-50"
+                    className="h-9 self-start border border-line px-3 caps-label transition-colors duration-150 hover:border-border-hover disabled:opacity-40"
                 >
                     {feed.isFetchingNextPage ? "Loading…" : "Load older activity"}
                 </button>
             )}
-        </div>
+        </section>
     );
 }

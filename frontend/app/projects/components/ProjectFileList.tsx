@@ -24,7 +24,7 @@ interface ProjectFileListProps {
 }
 
 function emptyMessage(hasVersion: boolean, isLoading?: boolean, loadError?: string | null): string {
-    if (!hasVersion) return "No versions on this branch yet.";
+    if (!hasVersion) return "No versions on this branch yet. Save in FL Studio with the plugin to create the first one.";
     if (isLoading) return "Loading audio & MIDI files…";
     if (loadError) return "Couldn't load the file list for this version.";
     return "No audio & MIDI files in this version.";
@@ -32,47 +32,45 @@ function emptyMessage(hasVersion: boolean, isLoading?: boolean, loadError?: stri
 
 export function ProjectFileList({ assets, hasVersion, isLoading, loadError }: ProjectFileListProps) {
     return (
-        <div>
-            <div className="border-b border-foreground/[0.08] bg-foreground/[0.02] px-6 py-3">
-                <h3
-                    className="mb-3 text-sm font-medium text-foreground"
-                    style={{ fontFamily: "var(--font-syne)" }}
-                >
-                    Audio &amp; MIDI files
-                </h3>
-                <div className="grid grid-cols-[1fr_auto_auto] gap-4 text-xs font-medium uppercase tracking-wide text-foreground/60">
-                    <span>Path</span>
-                    <span>Type</span>
-                    <span>Size</span>
-                </div>
+        <section aria-labelledby="project-files" className="border border-line">
+            <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
+                <h2 id="project-files" className="text-lg font-bold">
+                    Files
+                </h2>
+                <span className="caps-label text-foreground-muted">Audio &amp; MIDI</span>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] gap-4 border-b border-line px-5 py-2.5 caps-label text-foreground-muted">
+                <span>Path</span>
+                <span>Type</span>
+                <span className="text-right">Size</span>
             </div>
             {isLoading || assets.length === 0 ? (
-                <div className="px-6 py-8 text-center text-sm text-foreground/50" aria-live="polite">
+                <p className="px-5 py-8 text-sm text-foreground-muted" aria-live="polite">
                     {emptyMessage(hasVersion, isLoading, loadError)}
-                </div>
+                </p>
             ) : (
-                <ul className="divide-y divide-foreground/[0.06]" role="list">
+                <ul role="list">
                     {assets.map((asset) => {
                         const { folder, name } = pathParts(asset);
                         return (
                             <li
                                 key={asset.id}
-                                className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-foreground/[0.03]"
+                                className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] items-center gap-4 border-b border-line px-5 py-3 last:border-b-0"
                             >
                                 <span className="flex min-w-0 items-center gap-3" title={asset.path}>
-                                    <FileAudio className="size-5 shrink-0 text-accent" aria-hidden />
-                                    <span className="truncate">
-                                        <span className="text-foreground/50">{folder}</span>
-                                        <span className="font-medium text-foreground">{name}</span>
+                                    <FileAudio size={16} strokeWidth={1.75} className="shrink-0 text-foreground-muted" aria-hidden="true" />
+                                    <span className="truncate text-sm">
+                                        <span className="text-foreground-muted">{folder}</span>
+                                        <span className="font-semibold">{name}</span>
                                     </span>
                                 </span>
-                                <span className="text-sm uppercase text-foreground/70">{asset.file_type ?? "—"}</span>
-                                <span className="text-sm text-foreground/60">{formatBytes(asset.size_bytes)}</span>
+                                <span className="text-sm text-foreground-muted">{asset.file_type ?? "—"}</span>
+                                <span className="text-right text-sm tabular-nums text-foreground-muted">{formatBytes(asset.size_bytes)}</span>
                             </li>
                         );
                     })}
                 </ul>
             )}
-        </div>
+        </section>
     );
 }
