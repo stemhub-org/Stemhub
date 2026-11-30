@@ -126,7 +126,7 @@ export function BranchPicker({
                                             value={newBranchName}
                                             onChange={e => setNewBranchName(e.target.value)}
                                             placeholder="New branch name..."
-                                            className="h-10 w-full border border-line bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                                            className="h-10 w-full border-[1.5px] border-foreground/30 bg-background px-3 text-sm hover:border-foreground/60 focus:border-foreground focus:outline-none"
                                             disabled={isSubmitting}
                                             autoFocus
                                         />

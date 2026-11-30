@@ -41,7 +41,7 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
             <button
                 type="button"
                 onClick={onOpenFinder}
-                className="flex h-10 min-w-0 flex-1 items-center gap-3 border border-line px-3 text-left text-sm text-foreground-muted transition-colors duration-150 hover:border-border-hover focus-visible:outline-2 focus-visible:outline-foreground md:max-w-md"
+                className="flex h-10 min-w-0 flex-1 items-center gap-3 border-[1.5px] border-foreground/30 px-3 text-left text-sm text-foreground-muted transition-colors duration-150 hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-foreground md:max-w-md"
             >
                 <Search size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
                 <span className="flex-1 truncate">Find a project or a page</span>
