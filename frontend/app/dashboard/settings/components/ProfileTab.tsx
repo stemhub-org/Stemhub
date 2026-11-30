@@ -1,0 +1,197 @@
+"use client";
+
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useToast } from "@/components/ToastProvider";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { useUpdateProfile } from "@/lib/account";
+import { errorMessage } from "@/lib/api";
+import { genreLabel } from "@/lib/genres";
+import { searchPlaces, withCountry, type PlaceSuggestion } from "@/lib/places";
+import type { UserProfile } from "@/types/user";
+import { Block, Field } from "./Block";
+import { StylesPicker } from "./StylesPicker";
+
+const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
+
+/** The only place to edit the profile; the profile page links here. */
+export function ProfileTab({ user }: { user: UserProfile }) {
+    const toast = useToast();
+    const updateProfile = useUpdateProfile();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [form, setForm] = useState({
+        username: user.username,
+        avatar_url: user.avatar_url ?? "",
+        bio: user.bio ?? "",
+        location: user.location ?? "",
+        website: user.website ?? "",
+        genres: user.genres ?? [],
+    });
+    const [picking, setPicking] = useState(false);
+    const [places, setPlaces] = useState<PlaceSuggestion[]>([]);
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const onPicture = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (file.size > MAX_PICTURE_BYTES) {
+            toast.error("This picture is over 2 MB. Pick a smaller one.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onloadend = () => setForm((current) => ({ ...current, avatar_url: reader.result as string }));
+        reader.readAsDataURL(file);
+    };
+
+    const onLocation = (value: string) => {
+        setForm((current) => ({ ...current, location: value }));
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        // Nominatim allows one request per second: wait for a pause in typing.
+        searchTimer.current = setTimeout(async () => setPlaces(await searchPlaces(value)), 600);
+    };
+
+    const onSubmit = async (event: FormEvent) => {
+        event.preventDefault();
+        // a bare city gets its country: "Paris" is saved as "Paris, France"
+        const location = await withCountry(form.location);
+        setForm((current) => ({ ...current, location }));
+        updateProfile.mutate(
+            {
+                username: form.username.trim(),
+                // an emptied field is sent as "", not null: the backend skips nulls and would keep the old value
+                avatar_url: form.avatar_url,
+                bio: form.bio.trim(),
+                location,
+                website: form.website.trim(),
+                genres: form.genres,
+            },
+            {
+                onSuccess: () => toast.success("Profile saved."),
+                onError: (error) => toast.error(errorMessage(error, "Couldn't save your profile.")),
+            },
+        );
+    };
+
+    return (
+        <form onSubmit={onSubmit} className="flex flex-col">
+            <Block title="Picture" aside="Shown on your profile, next to your projects and your proposals.">
+                <div className="flex flex-wrap items-center gap-5">
+                    <Avatar
+                        src={form.avatar_url || null}
+                        alt={form.username}
+                        name={form.username}
+                        className="size-24 shrink-0 border-2 border-primary object-cover"
+                    />
+                    <div className="flex flex-col gap-3">
+                        <p className="text-sm text-foreground-muted">JPEG, PNG or WEBP, 2 MB at most.</p>
+                        <div className="flex flex-wrap gap-2">
+                            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={onPicture} className="hidden" />
+                            <Button type="button" variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
+                                {form.avatar_url ? "Change picture" : "Add a picture"}
+                            </Button>
+                            {form.avatar_url && (
+                                <Button
+                                    type="button"
+                                    variant="remove"
+                                    size="sm"
+                                    onClick={() => setForm((current) => ({ ...current, avatar_url: "" }))}
+                                >
+                                    Remove
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </Block>
+
+            <Block title="About you" aside="What other producers see on your profile.">
+                <Field label="Username" htmlFor="settings-username">
+                    <Input
+                        id="settings-username"
+                        required
+                        value={form.username}
+                        onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
+                    />
+                </Field>
+                <Field label="Bio" htmlFor="settings-bio">
+                    <Textarea
+                        id="settings-bio"
+                        rows={3}
+                        value={form.bio}
+                        onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
+                        placeholder="What you make, what you're after, who you'd like to work with."
+                    />
+                </Field>
+                <div className="grid gap-5 md:grid-cols-2">
+                    <div className="relative">
+                        <Field label="Location" htmlFor="settings-location">
+                            <Input
+                                id="settings-location"
+                                autoComplete="off"
+                                value={form.location}
+                                onChange={(event) => onLocation(event.target.value)}
+                                placeholder="Paris, France"
+                            />
+                        </Field>
+                        {places.length > 0 && (
+                            <ul aria-label="Places" className="absolute inset-x-0 top-full z-30 mt-1 border-[1.5px] border-foreground bg-background">
+                                {places.map((place) => (
+                                    <li key={place.place_id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setForm((current) => ({ ...current, location: place.short_name }));
+                                                setPlaces([]);
+                                            }}
+                                            className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] focus-visible:outline-none"
+                                        >
+                                            {place.short_name}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    <Field label="Website" htmlFor="settings-website">
+                        <Input
+                            id="settings-website"
+                            type="url"
+                            value={form.website}
+                            onChange={(event) => setForm((current) => ({ ...current, website: event.target.value }))}
+                            placeholder="https://yourwebsite.com"
+                        />
+                    </Field>
+                </div>
+            </Block>
+
+            <Block title="Production styles" aside="The kind of music you make, so producers with the same taste find you.">
+                <div className="flex flex-wrap items-center gap-2">
+                    {form.genres.length === 0 && <p className="text-sm text-foreground-muted">No style picked yet.</p>}
+                    {form.genres.map((genre) => (
+                        <span key={genre} className="flex h-8 items-center border border-line px-3 caps-label">
+                            {genreLabel(genre)}
+                        </span>
+                    ))}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setPicking(true)}>
+                        {form.genres.length ? "Change styles" : "Pick styles"}
+                    </Button>
+                </div>
+                <StylesPicker
+                    open={picking}
+                    selected={form.genres}
+                    onClose={() => setPicking(false)}
+                    onChange={(genres) => setForm((current) => ({ ...current, genres }))}
+                />
+            </Block>
+
+            <div className="pt-2">
+                <Button type="submit" loading={updateProfile.isPending}>
+                    Save changes
+                </Button>
+            </div>
+        </form>
+    );
+}
