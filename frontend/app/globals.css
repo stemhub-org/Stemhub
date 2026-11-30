@@ -104,6 +104,10 @@
   --text-label: 0.6875rem;
   --text-label--line-height: 1.2;
   --text-label--letter-spacing: 0.12em;
+  /* the sidebar's links: the label style, a step larger so they read at a glance */
+  --text-nav: 0.8125rem;
+  --text-nav--line-height: 1.2;
+  --text-nav--letter-spacing: 0.1em;
   --text-title: clamp(2rem, 3vw + 1rem, 2.75rem);
   --text-title--line-height: 0.95;
   --text-title--letter-spacing: -0.03em;
