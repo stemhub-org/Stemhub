@@ -43,6 +43,59 @@ async function openCommunityTab() {
     fireEvent.click(await screen.findByRole("button", { name: /Community/ }));
 }
 
+function creator(username: string, signals: Record<string, number>) {
+    return {
+        id: username, username, avatar_url: null, bio: null, genres: [], follower_count: 0, public_project_count: 1,
+        views_30d: 0, views_7d: 0, new_followers_7d: 0, versions_7d: 0, trending_score: 0, ...signals,
+    };
+}
+
+describe("ExplorePage top creators", () => {
+    function stubCreators() {
+        const fetchMock = vi.fn(async (url: string) => {
+            if (url.includes("/explore/producers?sort=trending")) {
+                return json([creator("rising", { views_7d: 12, new_followers_7d: 2, trending_score: 22 })]);
+            }
+            if (url.includes("/explore/producers?sort=most_viewed")) {
+                return json([creator("veteran", { views_30d: 250 })]);
+            }
+            return json([]);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        return fetchMock;
+    }
+
+    async function openDiscoverTab() {
+        render(<ExplorePage />, { wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider> });
+        fireEvent.click(await screen.findByRole("button", { name: /Discover/ }));
+    }
+
+    it("shows trending creators with this week's activity", async () => {
+        stubCreators();
+        await openDiscoverTab();
+
+        expect(await screen.findByText("rising")).toBeTruthy();
+        expect(screen.getByText("12 views · +2 followers this week")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Trending" }).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("switches to the most viewed creators, loading them once", async () => {
+        const fetchMock = stubCreators();
+        await openDiscoverTab();
+        await screen.findByText("rising");
+
+        fireEvent.click(screen.getByRole("button", { name: "Most viewed" }));
+        expect(await screen.findByText("veteran")).toBeTruthy();
+        expect(screen.getByText("250 views in 30 days")).toBeTruthy();
+        expect(screen.getByText("Most viewed in the last 30 days")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Trending" }));
+        fireEvent.click(screen.getByRole("button", { name: "Most viewed" }));
+        const mostViewedCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes("sort=most_viewed"));
+        expect(mostViewedCalls).toHaveLength(1);
+    });
+});
+
 describe("ExplorePage community", () => {
     it("confirms joining a challenge in a toast", async () => {
         stubApi(() => json({ ok: true }));

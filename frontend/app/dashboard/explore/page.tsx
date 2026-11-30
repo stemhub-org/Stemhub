@@ -18,6 +18,7 @@ import {
     Compass
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { CREATOR_SORTS, creatorRankReason, type CreatorSort, type Producer } from "./creatorRanking";
 
 interface ExploreProject {
     id: string;
@@ -45,15 +46,6 @@ interface ExploreFeedItem {
         username: string;
     };
     created_at: string;
-}
-
-interface Producer {
-    id: string;
-    username: string;
-    avatar_url: string | null;
-    bio: string | null;
-    follower_count: number;
-    genres: string[];
 }
 
 interface Challenge {
@@ -87,6 +79,8 @@ export default function ExplorePage() {
     const [activeTab, setActiveTab] = useState('feed');
     const [feed, setFeed] = useState<ExploreFeedItem[]>([]);
     const [producers, setProducers] = useState<Producer[]>([]);
+    const [creatorSort, setCreatorSort] = useState<CreatorSort>("trending");
+    const [creatorRankings, setCreatorRankings] = useState<Partial<Record<CreatorSort, Producer[]>>>({});
     const [trendingProjects, setTrendingProjects] = useState<ExploreProject[]>([]);
     const [challenges, setChallenges] = useState<Challenge[]>([]);
     const [events, setEvents] = useState<EventItem[]>([]);
@@ -102,7 +96,7 @@ export default function ExplorePage() {
             try {
                 const [feedRes, producersRes, projectsRes, challengesRes, eventsRes, changelogRes] = await Promise.all([
                     authFetch<ExploreFeedItem[]>("/explore/feed"),
-                    authFetch<Producer[]>("/explore/producers"),
+                    authFetch<Producer[]>("/explore/producers?sort=trending"),
                     authFetch<ExploreProject[]>("/explore/projects?sort_by=trending"),
                     authFetch<Challenge[]>("/community/challenges?status=active"),
                     authFetch<EventItem[]>("/community/events"),
@@ -110,7 +104,9 @@ export default function ExplorePage() {
                 ]);
 
                 setFeed(Array.isArray(feedRes) ? feedRes : []);
-                setProducers(Array.isArray(producersRes) ? producersRes : []);
+                const trendingCreators = Array.isArray(producersRes) ? producersRes : [];
+                setProducers(trendingCreators);
+                setCreatorRankings({ trending: trendingCreators });
                 setTrendingProjects(Array.isArray(projectsRes) ? projectsRes : []);
                 setChallenges(Array.isArray(challengesRes) ? challengesRes : []);
                 setEvents(Array.isArray(eventsRes) ? eventsRes : []);
@@ -124,6 +120,17 @@ export default function ExplorePage() {
 
         fetchExploreData();
     }, []);
+
+    const selectCreatorSort = async (sort: CreatorSort) => {
+        setCreatorSort(sort);
+        if (creatorRankings[sort]) return;
+        try {
+            const ranked = await authFetch<Producer[]>(`/explore/producers?sort=${sort}`);
+            setCreatorRankings(prev => ({ ...prev, [sort]: Array.isArray(ranked) ? ranked : [] }));
+        } catch (err) {
+            toast.error(errorMessage(err, "Couldn't load this ranking."));
+        }
+    };
 
     const handleJoinChallenge = async (challenge: Challenge) => {
         setIsJoining(prev => ({ ...prev, [challenge.id]: true }));
@@ -241,33 +248,51 @@ export default function ExplorePage() {
         </div>
     );
 
-    const renderTrending = () => renderCardContainer(
-        TrendingUp, "Trending Producers", "Fastest growing this week", "text-accent",
-        <div className="space-y-2">
-            {producers.length === 0 && <p className="text-sm text-foreground-muted text-center py-4">No producers found.</p>}
-            {producers.slice(0, 4).map((producer, idx) => (
-                <div key={producer.id} className="flex items-center justify-between p-3 rounded-xl bg-background border border-border-subtle hover:border-accent/40 hover:shadow-md transition-all cursor-pointer group/item">
-                    <div className="flex items-center gap-4">
-                        <span className="text-xs font-bold text-foreground-muted w-3">{idx + 1}</span>
-                        <Avatar
-                            src={producer.avatar_url}
-                            alt={producer.username}
-                            className="h-10 w-10 rounded-full object-cover group-hover/item:scale-110 transition-transform"
-                            fallback={
-                                <div className={`h-10 w-10 rounded-full bg-foreground/10 flex items-center justify-center text-foreground text-xs font-bold shadow-sm group-hover/item:scale-110 group-hover/item:rotate-3 transition-transform`}>
-                                    {producer.username.substring(0, 2).toUpperCase()}
-                                </div>
-                            }
-                        />
-                        <div>
-                            <div className="font-bold text-foreground group-hover/item:text-accent transition-colors">{producer.username}</div>
-                            <div className="text-xs text-foreground-muted">{producer.follower_count} followers</div>
+    const renderTrending = () => {
+        const ranked = creatorRankings[creatorSort];
+        const sortInfo = CREATOR_SORTS.find(option => option.id === creatorSort) ?? CREATOR_SORTS[0];
+        return renderCardContainer(
+            TrendingUp, "Top Creators", sortInfo.subtitle, "text-accent",
+            <div className="space-y-2">
+                <div role="group" aria-label="Rank creators by" className="flex gap-1 p-1 mb-3 rounded-lg bg-background border border-border-subtle">
+                    {CREATOR_SORTS.map(option => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            aria-pressed={creatorSort === option.id}
+                            onClick={() => selectCreatorSort(option.id)}
+                            className={`flex-1 py-1.5 rounded-md text-xs font-semibold transition-colors ${creatorSort === option.id ? "bg-accent text-accent-foreground" : "text-foreground-muted hover:text-foreground"}`}
+                        >
+                            {option.label}
+                        </button>
+                    ))}
+                </div>
+                {ranked === undefined && <p className="text-sm text-foreground-muted text-center py-4">Loading…</p>}
+                {ranked?.length === 0 && <p className="text-sm text-foreground-muted text-center py-4">No creators with a public project yet.</p>}
+                {ranked?.slice(0, 5).map((producer, idx) => (
+                    <div key={producer.id} className="flex items-center justify-between p-3 rounded-xl bg-background border border-border-subtle hover:border-accent/40 hover:shadow-md transition-all cursor-pointer group/item">
+                        <div className="flex items-center gap-4">
+                            <span className="text-xs font-bold text-foreground-muted w-3">{idx + 1}</span>
+                            <Avatar
+                                src={producer.avatar_url}
+                                alt={producer.username}
+                                className="h-10 w-10 rounded-full object-cover group-hover/item:scale-110 transition-transform"
+                                fallback={
+                                    <div className={`h-10 w-10 rounded-full bg-foreground/10 flex items-center justify-center text-foreground text-xs font-bold shadow-sm group-hover/item:scale-110 group-hover/item:rotate-3 transition-transform`}>
+                                        {producer.username.substring(0, 2).toUpperCase()}
+                                    </div>
+                                }
+                            />
+                            <div>
+                                <div className="font-bold text-foreground group-hover/item:text-accent transition-colors">{producer.username}</div>
+                                <div className="text-xs text-foreground-muted">{creatorRankReason(producer, creatorSort)}</div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            ))}
-        </div>
-    );
+                ))}
+            </div>
+        );
+    };
 
     const renderHotThisWeek = () => renderCardContainer(
         Star, "Hot This Week", "Most starred projects", "text-amber-500",
