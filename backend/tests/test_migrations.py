@@ -10,7 +10,7 @@ from alembic.script import ScriptDirectory
 from unittest.mock import patch, MagicMock
 
 from stemhub.migrations import check_migrations_async
-from stemhub.models import Branch, Version
+from stemhub.models import Branch, ProjectView, Version
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MESSAGE_RENAME_REVISION = "316caf0fcfa9"
@@ -18,6 +18,8 @@ PREVIOUS_HEAD = "1ddecc33a8b7"
 ACTORS_REVISION = "c021108cacff"
 AUTH_REVISION = "2a23991f61e9"
 MERGE_REVISION = "d6e7f8a9b0c1"
+PROJECT_VIEW_REVISION = "e4c7a2f9b315"
+CURRENT_HEAD = PROJECT_VIEW_REVISION
 
 
 def _script_directory() -> ScriptDirectory:
@@ -136,8 +138,8 @@ def test_check_migrations_no_scripts():
 def test_alembic_history_joins_auth_and_actor_migrations_under_a_single_head():
     script = _script_directory()
 
-    assert script.get_heads() == [MERGE_REVISION]
-    assert script.get_current_head() == MERGE_REVISION
+    assert script.get_heads() == [CURRENT_HEAD]
+    assert script.get_revision(CURRENT_HEAD).down_revision == MERGE_REVISION
     assert set(script.get_revision(MERGE_REVISION).down_revision) == {AUTH_REVISION, ACTORS_REVISION}
     assert script.get_revision(ACTORS_REVISION).down_revision == MESSAGE_RENAME_REVISION
     assert script.get_revision(MESSAGE_RENAME_REVISION).down_revision == PREVIOUS_HEAD
@@ -268,3 +270,69 @@ def test_message_rename_migration_downgrades_back_to_commit_message():
         rows = connection.execute(sa.text("SELECT id, commit_message FROM version ORDER BY id")).all()
         # The cleared placeholder cannot come back.
         assert rows == [(1, None), (2, "Kept")]
+
+
+def _create_pre_project_view_tables(connection) -> None:
+    connection.execute(sa.text("CREATE TABLE users (id CHAR(32) PRIMARY KEY)"))
+    connection.execute(sa.text("CREATE TABLE project (id CHAR(32) PRIMARY KEY)"))
+
+
+def test_project_view_migration_counts_one_view_per_viewer_project_and_day():
+    migration = _script_directory().get_revision(PROJECT_VIEW_REVISION).module
+    engine = sa.create_engine("sqlite://")
+
+    with engine.begin() as connection:
+        _create_pre_project_view_tables(connection)
+        _run(connection, migration.upgrade)
+
+        assert _columns(connection, "project_view") == {c.name for c in ProjectView.__table__.columns}
+        assert _foreign_keys(connection, "project_view") == {("project_id", "project"), ("viewer_id", "users")}
+        insert = sa.text(
+            "INSERT INTO project_view (id, project_id, viewer_id, viewed_on, viewed_at)"
+            " VALUES (:id, 'p1', 'u1', :day, :day)"
+        )
+        connection.execute(insert, {"id": "v1", "day": "2026-11-30"})
+        connection.execute(insert, {"id": "v2", "day": "2026-12-01"})
+        with pytest.raises(sa.exc.IntegrityError):
+            connection.execute(insert, {"id": "v3", "day": "2026-11-30"})
+
+
+def test_project_view_migration_lets_projects_and_users_be_deleted():
+    """Erasing an account or a project takes its views with it."""
+    migration = _script_directory().get_revision(PROJECT_VIEW_REVISION).module
+    engine = sa.create_engine("sqlite://")
+
+    with engine.begin() as connection:
+        connection.execute(sa.text("PRAGMA foreign_keys = ON"))
+        _create_pre_project_view_tables(connection)
+        _run(connection, migration.upgrade)
+        connection.execute(sa.text("INSERT INTO users (id) VALUES ('u1'), ('u2')"))
+        connection.execute(sa.text("INSERT INTO project (id) VALUES ('p1'), ('p2')"))
+        connection.execute(sa.text(
+            "INSERT INTO project_view (id, project_id, viewer_id, viewed_on, viewed_at) VALUES "
+            "('v1', 'p1', 'u1', '2026-11-30', '2026-11-30'), ('v2', 'p2', 'u2', '2026-11-30', '2026-11-30')"
+        ))
+
+        connection.execute(sa.text("DELETE FROM users WHERE id = 'u1'"))
+        connection.execute(sa.text("DELETE FROM project WHERE id = 'p2'"))
+
+        assert connection.execute(sa.text("SELECT id FROM project_view")).all() == []
+
+
+def test_project_view_columns_of_the_model_match_the_migration():
+    for column in (ProjectView.__table__.c.project_id, ProjectView.__table__.c.viewer_id):
+        [foreign_key] = column.foreign_keys
+        assert foreign_key.ondelete == "CASCADE", column
+
+
+def test_project_view_migration_downgrades_back_to_no_table():
+    migration = _script_directory().get_revision(PROJECT_VIEW_REVISION).module
+    engine = sa.create_engine("sqlite://")
+
+    with engine.begin() as connection:
+        _create_pre_project_view_tables(connection)
+        _run(connection, migration.upgrade)
+
+        _run(connection, migration.downgrade)
+
+        assert "project_view" not in sa.inspect(connection).get_table_names()
