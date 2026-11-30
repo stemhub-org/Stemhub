@@ -16,6 +16,10 @@ import { PluginCard } from "./components/PluginCard";
 import { ProjectList } from "./components/ProjectList";
 import { StudioActivity } from "./components/StudioActivity";
 
+// one meter step per project; storage has no quota yet, so its meter fills at 1 GB
+const METER_PROJECTS = 12;
+const METER_BYTES = 1024 ** 3;
+
 function splitSize(bytes: number | undefined): { value: string; unit?: string } {
     if (bytes === undefined) return { value: "—" };
     const [value, unit] = formatBytes(bytes).split(" ");
@@ -77,15 +81,27 @@ export default function DashboardPage() {
 
             {projects ? (
                 <StatGrid
-                    variant="display"
+                    variant="console"
                     stats={[
                         {
                             label: "Projects",
                             value: owned.length,
                             hint: `${publicCount} public · ${owned.length - publicCount} private`,
+                            level: owned.length / METER_PROJECTS,
                         },
-                        { label: "Shared with you", value: shared, hint: "Projects where you collaborate" },
-                        { label: "Storage", value: size.value, unit: size.unit, hint: "Free during the beta" },
+                        {
+                            label: "Shared with you",
+                            value: shared,
+                            hint: "Projects where you collaborate",
+                            level: shared / METER_PROJECTS,
+                        },
+                        {
+                            label: "Storage",
+                            value: size.value,
+                            unit: size.unit,
+                            hint: "Free during the beta",
+                            level: (storage?.total_bytes ?? 0) / METER_BYTES,
+                        },
                     ]}
                 />
             ) : (
