@@ -115,6 +115,15 @@
   --text-figure--letter-spacing: -0.02em;
 }
 
+/* the Lime square that marks what is on; by day it gets an Ink edge, as Lime alone fades into Paper */
+@utility lime-marker {
+  background-color: var(--color-lime);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  @variant dark {
+    box-shadow: none;
+  }
+}
+
 @utility caps-label {
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
