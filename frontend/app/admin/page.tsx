@@ -1,249 +1,88 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Users, FolderGit2, ShieldCheck, Activity, Globe, Lock } from "lucide-react";
-import {
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    Tooltip,
-    ResponsiveContainer,
-} from "recharts";
-import { Avatar } from "@/components/ui/Avatar";
-import { authFetch } from "@/lib/api";
+import { useState } from "react";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { StatGrid, type Stat } from "@/components/ui/StatGrid";
+import { useAdminStats, useRecentUsers } from "@/lib/admin";
+import { RecentSignups } from "./components/RecentSignups";
+import { SignupsActivity } from "./components/SignupsActivity";
 
-interface DailySignup {
-    date: string;
-    count: number;
-}
+const shareOf = (part: number, whole: number) => (whole ? part / whole : 0);
+const percentOf = (part: number, whole: number) => (whole ? `${Math.round(shareOf(part, whole) * 100)}%` : "—");
 
-interface AdminStats {
-    total_users: number;
-    total_projects: number;
-    active_users: number;
-    admin_users: number;
-    public_projects: number;
-    private_projects: number;
-    signups_last_30_days: DailySignup[];
-}
-
-interface RecentUser {
-    id: string;
-    username: string;
-    email: string;
-    avatar_url: string | null;
-    created_at: string;
-    is_admin: boolean;
-}
-
-function StatCard({
-    label,
-    value,
-    icon,
-    accent = false,
-    delay = 0,
-}: {
-    label: string;
-    value: number | null;
-    icon: React.ReactNode;
-    accent?: boolean;
-    delay?: number;
-}) {
+/** Three figures as console channels; each meter shows the share of the first one. */
+function StatStrip({ title, stats }: { title: string; stats: Stat[] }) {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay, ease: "easeOut" }}
-            className={`rounded-2xl border p-5 flex flex-col gap-3 ${
-                accent ? "border-ink/30 bg-lime/25" : "border-ink/10 bg-white"
-            }`}
-            style={{ boxShadow: "0 1px 4px 0 rgba(26,26,26,0.06)" }}
-        >
-            <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink/50 uppercase tracking-wider">{label}</span>
-                <span className={`p-1.5 rounded-lg ${accent ? "bg-ink text-lime" : "bg-ink/5 text-ink/40"}`}>
-                    {icon}
-                </span>
-            </div>
-            <span className="text-3xl font-semibold tracking-tight text-ink">
-                {value === null ? (
-                    <span className="inline-block w-16 h-8 bg-ink/8 rounded animate-pulse" />
-                ) : (
-                    value.toLocaleString("fr-FR")
-                )}
-            </span>
-        </motion.div>
+        <section aria-label={title} className="flex flex-col gap-3">
+            <h2 className="caps-label text-foreground-muted">{title}</h2>
+            <StatGrid variant="console" minCellWidth="14rem" stats={stats} />
+        </section>
     );
 }
 
-function formatDateShort(iso: string) {
-    const d = new Date(iso);
-    return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
-}
+export default function AdminPlatformPage() {
+    const { data: stats, error, refetch } = useAdminStats();
+    const { data: recentUsers } = useRecentUsers();
+    // read once, so "New" and "2h ago" agree for the whole list
+    const [now] = useState(() => Date.now());
 
-function formatDateFull(iso: string) {
-    return new Date(iso).toLocaleDateString("fr-FR", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-    });
-}
+    if (error) {
+        return <ErrorState error={error} title="Couldn't load the platform figures" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
+    }
 
-function UserAvatar({ user }: { user: RecentUser }) {
     return (
-        <Avatar
-            src={user.avatar_url}
-            alt={user.username}
-            className="w-7 h-7 rounded-full object-cover"
-            fallback={
-                <div className="w-7 h-7 rounded-full bg-ink text-lime text-xs font-semibold flex items-center justify-center">
-                    {user.username.slice(0, 2).toUpperCase()}
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+            <header className="flex flex-col gap-3">
+                <p className="caps-label text-foreground-muted">Admin · the whole of StemHub</p>
+                <h1 className="font-display text-title font-extrabold lining-nums uppercase">Platform</h1>
+            </header>
+
+            {stats ? (
+                <div className="flex flex-col gap-6">
+                    <StatStrip
+                        title="Accounts"
+                        stats={[
+                            { label: "Users", value: stats.total_users, hint: "Everyone with an account", level: 1 },
+                            {
+                                label: "Active",
+                                value: stats.active_users,
+                                hint: `${percentOf(stats.active_users, stats.total_users)} of all users`,
+                                level: shareOf(stats.active_users, stats.total_users),
+                            },
+                            {
+                                label: "Admins",
+                                value: stats.admin_users,
+                                hint: "Can open these pages",
+                                level: shareOf(stats.admin_users, stats.total_users),
+                            },
+                        ]}
+                    />
+                    <StatStrip
+                        title="Projects"
+                        stats={[
+                            { label: "Projects", value: stats.total_projects, hint: "Not counting deleted ones", level: 1 },
+                            {
+                                label: "Public",
+                                value: stats.public_projects,
+                                hint: `${percentOf(stats.public_projects, stats.total_projects)} of all projects`,
+                                level: shareOf(stats.public_projects, stats.total_projects),
+                            },
+                            {
+                                label: "Private",
+                                value: stats.private_projects,
+                                hint: `${percentOf(stats.private_projects, stats.total_projects)} of all projects`,
+                                level: shareOf(stats.private_projects, stats.total_projects),
+                            },
+                        ]}
+                    />
                 </div>
-            }
-        />
-    );
-}
-
-export default function AdminDashboard() {
-    const [stats, setStats] = useState<AdminStats | null>(null);
-    const [recentUsers, setRecentUsers] = useState<RecentUser[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        authFetch<AdminStats>("/api/admin/stats").then(setStats).catch((e) => setError(e.message));
-        authFetch<RecentUser[]>("/api/admin/recent-users").then(setRecentUsers).catch(() => {});
-    }, []);
-
-    const chartData = stats?.signups_last_30_days.map((d) => ({
-        date: formatDateShort(d.date),
-        Inscriptions: d.count,
-    })) ?? [];
-
-    return (
-        <div className="p-8 max-w-5xl space-y-6">
-            <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-            >
-                <h1 className="text-2xl font-semibold tracking-tight text-ink">Vue d’ensemble</h1>
-                <p className="text-sm text-ink/50 mt-1">Statistiques globales de la plateforme</p>
-            </motion.div>
-
-            {error && (
-                <div className="px-4 py-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-600">{error}</div>
+            ) : (
+                <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />
             )}
 
-            {/* Stats grid */}
-            <div className="grid grid-cols-3 gap-4">
-                <StatCard label="Utilisateurs" value={stats?.total_users ?? null} icon={<Users size={15} />} accent delay={0} />
-                <StatCard label="Projets actifs" value={stats?.total_projects ?? null} icon={<FolderGit2 size={15} />} delay={0.06} />
-                <StatCard label="Comptes actifs" value={stats?.active_users ?? null} icon={<Activity size={15} />} delay={0.12} />
-                <StatCard label="Projets publics" value={stats?.public_projects ?? null} icon={<Globe size={15} />} delay={0.18} />
-                <StatCard label="Projets privés" value={stats?.private_projects ?? null} icon={<Lock size={15} />} delay={0.24} />
-                <StatCard label="Administrateurs" value={stats?.admin_users ?? null} icon={<ShieldCheck size={15} />} delay={0.30} />
-            </div>
-
-            {/* Chart + Recent users */}
-            <div className="grid grid-cols-5 gap-4">
-                {/* Signups chart */}
-                <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.36 }}
-                    className="col-span-3 rounded-2xl border border-ink/10 bg-white p-5"
-                    style={{ boxShadow: "0 1px 4px 0 rgba(26,26,26,0.06)" }}
-                >
-                    <p className="text-xs font-medium text-ink/50 uppercase tracking-wider mb-4">
-                        Inscriptions — 30 derniers jours
-                    </p>
-                    {stats ? (
-                        <ResponsiveContainer width="100%" height={160}>
-                            <AreaChart data={chartData} margin={{ top: 0, right: 0, left: -28, bottom: 0 }}>
-                                <defs>
-                                    <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#C8FF00" stopOpacity={0.6} />
-                                        <stop offset="95%" stopColor="#C8FF00" stopOpacity={0} />
-                                    </linearGradient>
-                                </defs>
-                                <XAxis
-                                    dataKey="date"
-                                    tick={{ fontSize: 10, fill: "#0A0A0A60" }}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    interval={6}
-                                />
-                                <YAxis
-                                    tick={{ fontSize: 10, fill: "#0A0A0A60" }}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    allowDecimals={false}
-                                />
-                                <Tooltip
-                                    contentStyle={{
-                                        background: "white",
-                                        border: "1px solid rgba(26,26,26,0.1)",
-                                        borderRadius: 10,
-                                        fontSize: 12,
-                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                                    }}
-                                    labelStyle={{ color: "#0A0A0A80", marginBottom: 2 }}
-                                    itemStyle={{ color: "#0A0A0A" }}
-                                />
-                                <Area
-                                    type="monotone"
-                                    dataKey="Inscriptions"
-                                    stroke="#0A0A0A"
-                                    strokeWidth={2}
-                                    fill="url(#grad)"
-                                    dot={false}
-                                    activeDot={{ r: 4, fill: "#0A0A0A" }}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
-                    ) : (
-                        <div className="h-40 flex items-center justify-center">
-                            <div className="w-5 h-5 rounded-full border-2 border-ink border-t-transparent animate-spin" />
-                        </div>
-                    )}
-                </motion.div>
-
-                {/* Recent users */}
-                <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.42 }}
-                    className="col-span-2 rounded-2xl border border-ink/10 bg-white p-5"
-                    style={{ boxShadow: "0 1px 4px 0 rgba(26,26,26,0.06)" }}
-                >
-                    <p className="text-xs font-medium text-ink/50 uppercase tracking-wider mb-4">
-                        Derniers inscrits
-                    </p>
-                    <div className="space-y-3">
-                        {recentUsers === null
-                            ? Array.from({ length: 5 }).map((_, i) => (
-                                  <div key={i} className="flex items-center gap-2.5">
-                                      <div className="w-7 h-7 rounded-full bg-ink/8 animate-pulse shrink-0" />
-                                      <div className="flex-1 space-y-1">
-                                          <div className="w-20 h-2.5 bg-ink/8 rounded animate-pulse" />
-                                          <div className="w-14 h-2 bg-ink/5 rounded animate-pulse" />
-                                      </div>
-                                  </div>
-                              ))
-                            : recentUsers.map((user) => (
-                                  <div key={user.id} className="flex items-center gap-2.5">
-                                      <UserAvatar user={user} />
-                                      <div className="flex-1 min-w-0">
-                                          <p className="text-sm font-medium text-ink truncate">{user.username}</p>
-                                          <p className="text-xs text-ink/40">{formatDateFull(user.created_at)}</p>
-                                      </div>
-                                      {user.is_admin && <ShieldCheck size={12} className="text-ink shrink-0" />}
-                                  </div>
-                              ))}
-                    </div>
-                </motion.div>
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+                {stats ? <SignupsActivity days={stats.signups_last_30_days} /> : <div aria-hidden="true" className="h-40 bg-foreground/[0.04]" />}
+                {recentUsers ? <RecentSignups users={recentUsers} now={now} /> : <div aria-hidden="true" className="h-72 bg-foreground/[0.04]" />}
             </div>
         </div>
     );
