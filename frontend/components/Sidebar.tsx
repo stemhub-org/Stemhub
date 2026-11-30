@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, FolderClosed, LayoutGrid, LogOut, Settings } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
+import { ClipsIcon, FadersIcon, PadsIcon, SignalIcon } from "@/components/StudioIcons";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { formatBytes } from "@/lib/format";
 import { useStorageUsage } from "@/lib/queries";
@@ -11,10 +12,10 @@ import { useLogout } from "@/lib/useLogout";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-    { name: "Overview", href: "/dashboard", icon: LayoutGrid },
-    { name: "Projects", href: "/dashboard/projects", icon: FolderClosed },
-    { name: "Explore", href: "/dashboard/explore", icon: Compass },
-    { name: "Settings", href: "/dashboard/settings", icon: Settings },
+    { name: "Overview", href: "/dashboard", icon: PadsIcon },
+    { name: "Projects", href: "/dashboard/projects", icon: ClipsIcon },
+    { name: "Explore", href: "/dashboard/explore", icon: SignalIcon },
+    { name: "Settings", href: "/dashboard/settings", icon: FadersIcon },
 ];
 
 function isActive(href: string, pathname: string): boolean {
@@ -59,16 +60,24 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                                     onClick={onNavigate}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                        "flex h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors duration-150",
+                                        "flex h-11 items-center gap-3 px-3 caps-label transition-colors duration-150",
                                         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
                                         active
                                             ? "bg-background-tertiary text-foreground"
                                             : "text-foreground-muted hover:bg-background-secondary hover:text-foreground"
                                     )}
                                 >
-                                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                                    {/* Lime alone fades into white, so by day only the active icon gets a Lime square */}
+                                    <span
+                                        className={cn(
+                                            "flex size-7 shrink-0 items-center justify-center dark:bg-transparent dark:text-primary",
+                                            active ? "bg-primary text-ink" : "text-foreground"
+                                        )}
+                                    >
+                                        <Icon />
+                                    </span>
                                     <span className="flex-1">{item.name}</span>
-                                    {active && <span aria-hidden="true" className="size-1.5 bg-accent" />}
+                                    {active && <span aria-hidden="true" className="size-2 lime-marker" />}
                                 </Link>
                             </li>
                         );
@@ -83,9 +92,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex h-11 items-center gap-3 px-3 text-sm font-semibold text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                    className="flex h-11 items-center gap-3 px-3 caps-label text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
                 >
-                    <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="flex size-7 shrink-0 items-center justify-center">
+                        <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
                     Log out
                 </button>
             </div>
