@@ -2,16 +2,16 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Activity, Compass, Users } from "lucide-react";
+import { FinderIcon, LogIcon, PeopleIcon } from "@/components/StudioIcons";
 import { cn } from "@/lib/utils";
 import { CommunityTab } from "./components/CommunityTab";
 import { DiscoverTab } from "./components/DiscoverTab";
 import { FeedTab } from "./components/FeedTab";
 
 const TABS = [
-    { id: "feed", label: "Activity feed", short: "Feed", icon: Activity },
-    { id: "discover", label: "Discover", short: "Discover", icon: Compass },
-    { id: "community", label: "Community", short: "Community", icon: Users },
+    { id: "feed", label: "Activity feed", short: "Feed", icon: LogIcon },
+    { id: "discover", label: "Discover", short: "Discover", icon: FinderIcon },
+    { id: "community", label: "Community", short: "Community", icon: PeopleIcon },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -76,7 +76,7 @@ export default function ExplorePage() {
                             tab === id ? "text-primary-foreground" : "text-foreground-muted hover:text-foreground",
                         )}
                     >
-                        <Icon size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />
+                        <Icon size={16} className="hidden shrink-0 sm:block" />
                         {/* a phone only has room for the short name */}
                         <span aria-hidden="true" className="truncate sm:hidden">
                             {short}
