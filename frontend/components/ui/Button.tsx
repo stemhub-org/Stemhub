@@ -19,7 +19,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
     primary: "border-[1.5px] border-ink bg-primary text-primary-foreground hover:bg-primary/85",
-    secondary: "border border-foreground text-foreground hover:bg-foreground hover:text-background",
+    // lights up Lime under the pointer; the frame stays Ink on Paper and turns Lime on Ink
+    secondary: "border border-foreground text-foreground hover:bg-primary hover:text-primary-foreground dark:hover:border-primary",
     ghost: "text-foreground hover:bg-foreground/5",
     danger: "text-signal-text hover:bg-signal hover:text-ink",
     // calm in a list of people or files, Signal only once the pointer is on it
