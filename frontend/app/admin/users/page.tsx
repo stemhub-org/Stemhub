@@ -1,350 +1,58 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { motion } from "framer-motion";
-import {
-  ShieldCheck,
-  ShieldOff,
-  UserX,
-  UserCheck,
-  FolderGit2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
-import { authFetch } from "@/lib/api";
-
-interface User {
-  id: string;
-  email: string;
-  username: string;
-  created_at: string;
-  is_active: boolean;
-  is_admin: boolean;
-  avatar_url: string | null;
-  project_count: number;
-}
-
-const PAGE_SIZE = 20;
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function UserAvatar({ user }: { user: User }) {
-  return (
-    <Avatar
-      src={user.avatar_url}
-      alt={user.username}
-      className="w-8 h-8 rounded-full object-cover"
-      fallback={
-        <div className="w-8 h-8 rounded-full bg-ink text-lime text-xs font-semibold flex items-center justify-center">
-          {user.username.slice(0, 2).toUpperCase()}
-        </div>
-      }
-    />
-  );
-}
-
-function ActionButton({
-  onClick,
-  loading,
-  title,
-  children,
-  danger = false,
-}: {
-  onClick: () => void;
-  loading: boolean;
-  title: string;
-  children: React.ReactNode;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={loading}
-      title={title}
-      className={`p-1.5 rounded-lg transition-colors disabled:opacity-40 ${
-        danger
-          ? "text-red-400 hover:bg-red-50 hover:text-red-600"
-          : "text-ink/30 hover:bg-ink/5 hover:text-ink"
-      }`}
-    >
-      {loading ? (
-        <div className="w-3.5 h-3.5 rounded-full border border-current border-t-transparent animate-spin" />
-      ) : (
-        children
-      )}
-    </button>
-  );
-}
+import { useState } from "react";
+import { Search } from "lucide-react";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Input } from "@/components/ui/Input";
+import { Pagination } from "@/components/ui/Pagination";
+import { ADMIN_PAGE_SIZE, useAdminStats, useAdminUsers } from "@/lib/admin";
+import { useCurrentUser } from "@/lib/queries";
+import { UsersTable } from "./components/UsersTable";
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<User[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
+    const [page, setPage] = useState(0);
+    const [query, setQuery] = useState("");
+    const { data: users, error, refetch } = useAdminUsers(page);
+    const { data: stats } = useAdminStats();
+    const { data: me } = useCurrentUser();
 
-  const fetchUsers = useCallback((p: number) => {
-    setUsers(null);
-    authFetch<User[]>(
-      `/api/admin/users?limit=${PAGE_SIZE}&offset=${p * PAGE_SIZE}`,
-    )
-      .then((data) => {
-        setUsers(data);
-        setHasMore(data.length === PAGE_SIZE);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
+    const needle = query.trim().toLowerCase();
+    const shown = users?.filter((user) => !needle || user.username.toLowerCase().includes(needle) || user.email.toLowerCase().includes(needle));
 
-  useEffect(() => {
-    fetchUsers(page);
-  }, [page, fetchUsers]);
+    return (
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+            <header className="flex flex-wrap items-end justify-between gap-6">
+                <div className="flex flex-col gap-3">
+                    <p className="caps-label tabular-nums text-foreground-muted">
+                        {stats ? `${stats.total_users} ${stats.total_users === 1 ? "account" : "accounts"}` : "Accounts"}
+                    </p>
+                    <h1 className="font-display text-title font-extrabold lining-nums uppercase">Users</h1>
+                </div>
+                <label className="relative block w-full sm:w-80">
+                    <span className="sr-only">Find a user</span>
+                    <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                    <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or email" className="pl-9" />
+                </label>
+            </header>
 
-  async function toggleAdmin(user: User) {
-    setLoadingId(`admin-${user.id}`);
-    try {
-      const updated = await authFetch<User>(
-        `/api/admin/users/${user.id}/toggle-admin`,
-        { method: "PATCH" },
-      );
-      setUsers(
-        (prev) =>
-          prev?.map((u) => (u.id === user.id ? { ...u, ...updated } : u)) ??
-          null,
-      );
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setLoadingId(null);
-    }
-  }
-
-  async function toggleActive(user: User) {
-    setLoadingId(`active-${user.id}`);
-    try {
-      const updated = await authFetch<User>(
-        `/api/admin/users/${user.id}/toggle-active`,
-        { method: "PATCH" },
-      );
-      setUsers(
-        (prev) =>
-          prev?.map((u) => (u.id === user.id ? { ...u, ...updated } : u)) ??
-          null,
-      );
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setLoadingId(null);
-    }
-  }
-
-  const filtered = users
-    ? users.filter(
-        (u) =>
-          u.username.toLowerCase().includes(search.toLowerCase()) ||
-          u.email.toLowerCase().includes(search.toLowerCase()),
-      )
-    : null;
-
-  return (
-    <div className="p-8 max-w-5xl">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="mb-6 flex items-center justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Utilisateurs
-          </h1>
-          <p className="text-sm text-ink/50 mt-1">
-            {users ? `Page ${page + 1}` : "Chargement…"}
-          </p>
-        </div>
-        <input
-          type="text"
-          placeholder="Rechercher…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="text-sm px-3 py-2 rounded-lg border border-ink/15 bg-white text-ink placeholder:text-ink/30 outline-none focus:ring-2 focus:ring-ink/20 w-52"
-        />
-      </motion.div>
-
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-600">
-          {error}
-        </div>
-      )}
-
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.08 }}
-        className="rounded-2xl border border-ink/10 bg-white overflow-hidden"
-        style={{ boxShadow: "0 1px 4px 0 rgba(26,26,26,0.06)" }}
-      >
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-ink/8">
-              <th className="text-left px-5 py-3.5 font-medium text-ink/40 text-xs uppercase tracking-wider">
-                Utilisateur
-              </th>
-              <th className="text-left px-5 py-3.5 font-medium text-ink/40 text-xs uppercase tracking-wider">
-                Email
-              </th>
-              <th className="text-left px-5 py-3.5 font-medium text-ink/40 text-xs uppercase tracking-wider">
-                Projets
-              </th>
-              <th className="text-left px-5 py-3.5 font-medium text-ink/40 text-xs uppercase tracking-wider">
-                Inscrit le
-              </th>
-              <th className="text-left px-5 py-3.5 font-medium text-ink/40 text-xs uppercase tracking-wider">
-                Statut
-              </th>
-              <th className="px-5 py-3.5" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink/6">
-            {filtered === null
-              ? Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-ink/8 animate-pulse" />
-                        <div className="w-24 h-3.5 rounded bg-ink/8 animate-pulse" />
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="w-36 h-3.5 rounded bg-ink/8 animate-pulse" />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="w-8 h-3.5 rounded bg-ink/8 animate-pulse" />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="w-20 h-3.5 rounded bg-ink/8 animate-pulse" />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="w-16 h-5 rounded-full bg-ink/8 animate-pulse" />
-                    </td>
-                    <td className="px-5 py-3.5" />
-                  </tr>
-                ))
-              : filtered.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-ink/[0.015] transition-colors"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <UserAvatar user={user} />
-                        <span className="font-medium text-ink">
-                          {user.username}
-                        </span>
-                        {user.is_admin && (
-                          <ShieldCheck
-                            size={13}
-                            className="text-ink"
-                            aria-label="Administrateur"
-                          />
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-ink/60">
-                      {user.email}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className="flex items-center gap-1.5 text-ink/50">
-                        <FolderGit2 size={13} />
-                        {user.project_count}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-ink/50">
-                      {formatDate(user.created_at)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          user.is_active
-                            ? "bg-emerald-50 text-emerald-600"
-                            : "bg-ink/6 text-ink/40"
-                        }`}
-                      >
-                        {user.is_active ? "Actif" : "Inactif"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1 justify-end">
-                        <ActionButton
-                          onClick={() => toggleAdmin(user)}
-                          loading={loadingId === `admin-${user.id}`}
-                          title={
-                            user.is_admin ? "Retirer admin" : "Promouvoir admin"
-                          }
-                        >
-                          {user.is_admin ? (
-                            <ShieldOff size={14} />
-                          ) : (
-                            <ShieldCheck size={14} />
-                          )}
-                        </ActionButton>
-                        <ActionButton
-                          onClick={() => toggleActive(user)}
-                          loading={loadingId === `active-${user.id}`}
-                          title={user.is_active ? "Désactiver" : "Réactiver"}
-                          danger={user.is_active}
-                        >
-                          {user.is_active ? (
-                            <UserX size={14} />
-                          ) : (
-                            <UserCheck size={14} />
-                          )}
-                        </ActionButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-            {filtered !== null && filtered.length === 0 && (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-5 py-10 text-center text-sm text-ink/30"
-                >
-                  Aucun résultat pour « {search} »
-                </td>
-              </tr>
+            {error && <ErrorState error={error} title="Couldn't load the accounts" onRetry={() => refetch()} />}
+            {!error && !shown && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
+            {shown && me && shown.length > 0 && <UsersTable users={shown} currentUserId={me.id} />}
+            {shown && shown.length === 0 && (
+                <p className="border border-line p-8 text-foreground-muted">
+                    {/* the search only looks through the page on screen, the API has no search */}
+                    {needle ? `No account matches “${query.trim()}” on this page.` : "No account yet."}
+                </p>
             )}
-          </tbody>
-        </table>
-      </motion.div>
 
-      {/* Pagination controls */}
-      <div className="flex items-center justify-between mt-4">
-        <button
-          onClick={() => setPage((p) => Math.max(0, p - 1))}
-          disabled={page === 0}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-ink/60 hover:bg-ink/5"
-        >
-          <ChevronLeft size={15} />
-          Précédent
-        </button>
-        <span className="text-xs text-ink/40">Page {page + 1}</span>
-        <button
-          onClick={() => setPage((p) => p + 1)}
-          disabled={!hasMore}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-ink/60 hover:bg-ink/5"
-        >
-          Suivant
-          <ChevronRight size={15} />
-        </button>
-      </div>
-    </div>
-  );
+            {users && (
+                <Pagination
+                    page={page}
+                    hasNext={users.length === ADMIN_PAGE_SIZE}
+                    pageCount={stats && Math.max(1, Math.ceil(stats.total_users / ADMIN_PAGE_SIZE))}
+                    onChange={setPage}
+                />
+            )}
+        </div>
+    );
 }
