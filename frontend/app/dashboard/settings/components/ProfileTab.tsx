@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useUpdateProfile } from "@/lib/account";
@@ -11,7 +12,7 @@ import { errorMessage } from "@/lib/api";
 import { genreLabel } from "@/lib/genres";
 import { searchPlaces, withCountry, type PlaceSuggestion } from "@/lib/places";
 import type { UserProfile } from "@/types/user";
-import { Block, Field } from "./Block";
+import { Block } from "./Block";
 import { StylesPicker } from "./StylesPicker";
 
 const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
