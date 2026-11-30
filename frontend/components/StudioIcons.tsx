@@ -111,6 +111,16 @@ export function ProfileIcon(props: IconProps) {
     );
 }
 
+/** The studio key, which opens every room: the admin pages. */
+export function KeyIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <rect x="1.75" y="5.75" width="6.5" height="6.5" />
+            <path d="M8.25 9H16.5M13 9v3M16 9v2.5" />
+        </Icon>
+    );
+}
+
 /** A full disc, like a knob turned all the way: day. */
 export function DayIcon(props: IconProps) {
     return (
