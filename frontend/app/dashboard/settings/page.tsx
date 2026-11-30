@@ -60,7 +60,7 @@ function Settings() {
                             )}
                         >
                             {label}
-                            {tab === id && <span aria-hidden="true" className="hidden size-1.5 bg-accent lg:block" />}
+                            {tab === id && <span aria-hidden="true" className="hidden size-2 lime-marker lg:block" />}
                         </button>
                     ))}
                 </nav>

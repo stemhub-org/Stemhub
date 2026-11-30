@@ -41,7 +41,7 @@ export function ProjectTabs({ projectId, active, showSettings }: ProjectTabsProp
                             : "text-foreground-muted hover:text-foreground"
                     )}
                 >
-                    {tab === active && <span aria-hidden="true" className="size-1.5 bg-accent" />}
+                    {tab === active && <span aria-hidden="true" className="size-2 lime-marker" />}
                     {LABELS[tab]}
                 </Link>
             ))}
