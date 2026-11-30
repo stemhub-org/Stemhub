@@ -17,7 +17,7 @@ export function PasswordVisibilityToggle({ visible, onToggle, className = "" }: 
             onClick={onToggle}
             aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
-            className={`absolute top-1/2 right-4 -translate-y-1/2 text-foreground/30 transition-colors hover:text-foreground/60 ${className}`}
+            className={`absolute top-1/2 right-3 -translate-y-1/2 text-foreground-muted transition-colors hover:text-foreground ${className}`}
         >
             {visible ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
         </button>
