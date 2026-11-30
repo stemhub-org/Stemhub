@@ -80,27 +80,24 @@ export default function ProfilePage() {
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (
                                 <li key={project.id}>
-                                    {/* the whole card lights up Lime under the pointer, every text turning Ink */}
+                                    {/* framed under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
                                     <Link
                                         href={`/projects?id=${project.id}`}
-                                        className="group flex h-full flex-col gap-3 border border-line p-5 transition-colors duration-150 hover:border-foreground hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-foreground dark:hover:border-primary"
+                                        className="group flex h-full flex-col gap-3 border border-line p-5 hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-foreground dark:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]"
                                     >
                                         <div className="flex items-center justify-between gap-3">
-                                            <Badge
-                                                tone={project.is_public ? "inverse" : "neutral"}
-                                                className="group-hover:border-ink group-hover:bg-transparent group-hover:text-ink"
-                                            >
+                                            <Badge tone={project.is_public ? "inverse" : "neutral"}>
                                                 {project.is_public ? "Public" : "Private"}
                                             </Badge>
                                             {project.category && (
-                                                <span className="truncate text-sm text-foreground-muted group-hover:text-ink">{project.category}</span>
+                                                <span className="truncate text-sm text-foreground-muted">{project.category}</span>
                                             )}
                                         </div>
-                                        <p title={project.name} className="truncate text-lg font-bold">
+                                        <p title={project.name} className="truncate text-lg font-bold dark:group-hover:text-accent">
                                             {project.name}
                                         </p>
                                         {project.description && (
-                                            <p className="line-clamp-2 text-sm text-foreground-muted group-hover:text-ink">{project.description}</p>
+                                            <p className="line-clamp-2 text-sm text-foreground-muted">{project.description}</p>
                                         )}
                                     </Link>
                                 </li>
