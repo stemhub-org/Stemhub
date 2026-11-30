@@ -20,8 +20,8 @@ function submitLogin(client = new QueryClient(), { rememberMe = false } = {}) {
         </QueryClientProvider>
     );
     render(<LoginPage />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "jb@stemhub.io" } });
-    fireEvent.change(screen.getByPlaceholderText("Password"), { target: { value: "secret" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jb@stemhub.io" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
     if (rememberMe) fireEvent.click(screen.getByLabelText("Remember me for 30 days"));
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     return client;
@@ -89,7 +89,7 @@ describe("LoginPage", () => {
 
         submitLogin();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("Unable to reach the server");
+        expect((await screen.findByRole("alert")).textContent).toContain("Can't reach the StemHub server");
     });
 
     it("says when signing in cancelled a scheduled account deletion", async () => {

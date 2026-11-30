@@ -1,218 +1,109 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Mail, Lock } from "lucide-react";
-import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { API_URL, ApiError, apiFetch, errorMessage } from "@/lib/api";
-import { saveAccessToken } from "@/lib/authToken";
+import { ArrowRight } from "lucide-react";
+import { AuthShell } from "@/components/AuthShell";
+import { GoogleSignIn } from "@/components/GoogleSignIn";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 import { useToast } from "@/components/ToastProvider";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { apiFetch, errorMessage } from "@/lib/api";
+import { saveAccessToken } from "@/lib/authToken";
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
-  const [error, setError] = useState("");
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const toast = useToast();
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const toast = useToast();
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
+    const [error, setError] = useState("");
+    const [pending, setPending] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    try {
-      const data = await apiFetch<{ access_token?: string; account_restored?: boolean }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password, remember_me: rememberMe }),
-        redirectOnUnauthorized: false,
-      });
-      if (data?.access_token) {
-        saveAccessToken(data.access_token, { remember: rememberMe });
-      }
-      if (data?.account_restored) {
-        toast.success("Welcome back! Your account deletion has been cancelled.");
-      }
-      // Start the new session without data cached for a previous user.
-      queryClient.clear();
-      router.push("/dashboard");
-    } catch (err: unknown) {
-      setError(
-        err instanceof ApiError && err.isNetworkError
-          ? "Unable to reach the server. Make sure the backend is running and NEXT_PUBLIC_API_URL is correct."
-          : errorMessage(err, "Invalid credentials"),
-      );
-    }
-  };
+    const onSubmit = async (event: FormEvent) => {
+        event.preventDefault();
+        setError("");
+        setPending(true);
+        try {
+            const data = await apiFetch<{ access_token?: string; account_restored?: boolean }>("/auth/login", {
+                method: "POST",
+                body: JSON.stringify({ email, password, remember_me: rememberMe }),
+                redirectOnUnauthorized: false,
+            });
+            if (data?.access_token) saveAccessToken(data.access_token, { remember: rememberMe });
+            if (data?.account_restored) toast.success("Welcome back! Your account deletion has been cancelled.");
+            // Start the new session without data cached for a previous user.
+            queryClient.clear();
+            router.push("/dashboard");
+        } catch (err) {
+            setError(errorMessage(err, "Wrong email or password."));
+            setPending(false);
+        }
+    };
 
-  return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-        <div
-          className="h-[800px] w-[800px] rounded-full opacity-20 blur-[150px]"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(200,255,0,0.3) 0%, transparent 70%)",
-          }}
-        />
-      </div>
+    return (
+        <AuthShell title="Welcome" highlight="back" lead="Your versions are where you left them. Pick up the session.">
+            <div className="flex flex-col gap-6">
+                <GoogleSignIn label="Continue with Google" />
+                <div className="flex items-center gap-3" aria-hidden="true">
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="caps-label text-foreground-muted">or</span>
+                    <span className="h-px flex-1 bg-line" />
+                </div>
 
-      <motion.div
-        className="relative z-10 w-full max-w-md"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <Link href="/" className="mb-12 block text-center">
-          <span
-            className="text-2xl font-medium tracking-tight"
-            style={{ fontFamily: "var(--font-syne)" }}
-          >
-            stemhub<span className="text-accent">.</span>
-          </span>
-        </Link>
+                <form onSubmit={onSubmit} className="flex flex-col gap-5">
+                    <Field label="Email" htmlFor="login-email">
+                        <Input id="login-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+                    </Field>
+                    {/* a wrong email or password is shown under the password, the field people retype */}
+                    <Field label="Password" htmlFor="login-password" error={error}>
+                        <div className="relative">
+                            <Input
+                                id="login-password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                required
+                                invalid={Boolean(error)}
+                                aria-describedby={error ? "login-password-error" : undefined}
+                                value={password}
+                                onChange={(event) => setPassword(event.target.value)}
+                                className="pr-11"
+                            />
+                            <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+                        </div>
+                    </Field>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Checkbox
+                            name="remember-me"
+                            label="Remember me for 30 days"
+                            checked={rememberMe}
+                            onChange={(event) => setRememberMe(event.target.checked)}
+                        />
+                        {/* the backend will wire password reset; the link is ready for it */}
+                        <a href="#" className="text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline">
+                            Forgot your password?
+                        </a>
+                    </div>
+                    <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
+                        Log in
+                    </Button>
+                </form>
 
-        <div className="mb-10 text-center">
-          <h1
-            className="mb-3 text-3xl font-extralight tracking-tight"
-            style={{ fontFamily: "var(--font-syne)" }}
-          >
-            Welcome back
-          </h1>
-          <p
-            className="text-sm font-light text-foreground/50"
-            style={{ fontFamily: "var(--font-jakarta)" }}
-          >
-            Log in to pick up where you left off.
-          </p>
-        </div>
-
-        {error && (
-          <p role="alert" className="mb-4 text-center text-sm font-light text-red-500">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={() => { window.location.href = `${API_URL}/auth/login/google`; }}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-foreground/[0.08] bg-background-secondary/50 dark:bg-background-tertiary/50 px-6 py-3.5 text-sm font-light transition-all duration-300 hover:border-foreground/20 hover:bg-background-secondary dark:hover:bg-background-tertiary"
-          style={{ fontFamily: "var(--font-jakarta)" }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24">
-            <path
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-              fill="#4285F4"
-            />
-            <path
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              fill="#34A853"
-            />
-            <path
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-              fill="#FBBC05"
-            />
-            <path
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-              fill="#EA4335"
-            />
-          </svg>
-          Continue with Google
-        </button>
-
-        <div className="my-8 flex items-center gap-4">
-          <div className="h-[1px] flex-1 bg-foreground/[0.06]" />
-          <span
-            className="text-xs font-light text-foreground/30"
-            style={{ fontFamily: "var(--font-jakarta)" }}
-          >
-            or
-          </span>
-          <div className="h-[1px] flex-1 bg-foreground/[0.06]" />
-        </div>
-
-        <form className="space-y-4" onSubmit={handleLogin}>
-          <div className="relative">
-            <Mail
-              size={16}
-              strokeWidth={1.5}
-              className="absolute top-1/2 left-4 -translate-y-1/2 text-foreground/30"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              className="w-full rounded-xl border border-foreground/[0.08] bg-background-secondary/50 dark:bg-background-tertiary/50 py-3.5 pr-4 pl-11 text-sm font-light text-foreground placeholder:text-foreground/30 transition-all duration-300 focus:border-accent/40 focus:outline-none"
-              style={{ fontFamily: "var(--font-jakarta)" }}
-            />
-          </div>
-
-          <div className="relative">
-            <Lock
-              size={16}
-              strokeWidth={1.5}
-              className="absolute top-1/2 left-4 -translate-y-1/2 text-foreground/30"
-            />
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full rounded-xl border border-foreground/[0.08] bg-background-secondary/50 dark:bg-background-tertiary/50 py-3.5 pr-11 pl-11 text-sm font-light text-foreground placeholder:text-foreground/30 transition-all duration-300 focus:border-accent/40 focus:outline-none"
-              style={{ fontFamily: "var(--font-jakarta)" }}
-            />
-            <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <label
-              className="flex cursor-pointer items-center gap-2 text-xs font-light text-foreground/50"
-              style={{ fontFamily: "var(--font-jakarta)" }}
-            >
-              <input
-                type="checkbox"
-                name="remember-me"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-current"
-              />
-              Remember me for 30 days
-            </label>
-            <a
-              href="#"
-              className="text-xs font-light text-foreground/40 transition-colors duration-300 hover:text-accent"
-              style={{ fontFamily: "var(--font-jakarta)" }}
-            >
-              Forgot your password?
-            </a>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-foreground py-3.5 text-sm font-light tracking-wide text-background transition-all duration-300 hover:bg-accent"
-            style={{ fontFamily: "var(--font-jakarta)" }}
-          >
-            Log in
-          </button>
-        </form>
-
-        <p
-          className="mt-8 text-center text-sm font-light text-foreground/40"
-          style={{ fontFamily: "var(--font-jakarta)" }}
-        >
-          Don&apos;t have an account yet?{" "}
-          <Link
-            href="/register"
-            className="text-foreground/70 transition-colors duration-300 hover:text-accent"
-          >
-            Create an account
-          </Link>
-        </p>
-      </motion.div>
-    </div>
-  );
+                <p className="text-center text-sm text-foreground-muted">
+                    New to StemHub?{" "}
+                    <Link href="/register" className="inline-flex items-center gap-1 font-bold text-foreground hover:underline">
+                        Create an account
+                        <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                </p>
+            </div>
+        </AuthShell>
+    );
 }
