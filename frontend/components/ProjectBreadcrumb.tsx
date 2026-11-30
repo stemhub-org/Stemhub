@@ -18,11 +18,21 @@ function subCrumbsOf(pathname: string, tab: string | null, projectId: string): C
     return [];
 }
 
-/** Projects / <project> / <tab> / <page>, each part a link back up. Only on project pages. */
+/** Overview / Admin / <page> on the admin pages. */
+function adminCrumbsOf(pathname: string): Crumb[] {
+    return [
+        { label: "Overview", href: "/dashboard" },
+        { label: "Admin", href: "/admin" },
+        { label: pathname.startsWith("/admin/users") ? "Users" : "Platform" },
+    ];
+}
+
+/** Projects / <project> / <tab> / <page>, each part a link back up. Only on project and admin pages. */
 export function ProjectBreadcrumb({ className }: { className?: string }) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const projectId = searchParams.get("id");
+    if (pathname.startsWith("/admin")) return <Crumbs crumbs={adminCrumbsOf(pathname)} className={className} />;
     if (!pathname.startsWith("/projects") || !projectId) return null;
     const subCrumbs = subCrumbsOf(pathname, searchParams.get("tab"), projectId);
     return <Trail projectId={projectId} subCrumbs={subCrumbs} className={className} />;
@@ -41,6 +51,10 @@ function Trail({ projectId, subCrumbs, className }: { projectId: string; subCrum
         ...subCrumbs,
     ];
 
+    return <Crumbs crumbs={crumbs} className={className} />;
+}
+
+function Crumbs({ crumbs, className }: { crumbs: Crumb[]; className?: string }) {
     return (
         <nav aria-label="Breadcrumb" className={cn("min-w-0", className)}>
             <ol className="flex min-w-0 items-center gap-2 caps-label">
