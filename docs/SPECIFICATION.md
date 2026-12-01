@@ -2,7 +2,7 @@
 
 > **Status:** Living document — canonical reference for the whole EIP year (2026 → 2027).
 > **Owner:** Erwan (Project Leader).
-> **Last updated:** 2026-09-29.
+> **Last updated:** 2026-12-01.
 > **Scope:** This document consolidates the vision, scope, requirements, success criteria, and ways of working. It links to the detailed technical docs rather than duplicating them.
 
 ---
@@ -51,7 +51,7 @@ Version history and teamwork for music, so no one ever loses a good idea again.
 Creativity shouldn't be held back by lost files, messy exports, or distance. StemHub exists to give music producers the same safety net and collaboration tools that transformed software and design, so they can experiment freely, never lose an idea, and create together from anywhere.
 
 ### What StemHub is NOT
-- **Not a DAW.** StemHub does not make, edit, or play music. It lives inside FL Studio, Ableton, and others as the StemHub plugin and stays out of the creative process.
+- **Not a DAW.** StemHub does not make, edit, or play music. The StemHub desktop app works alongside FL Studio, Ableton, and others and stays out of the creative process.
 - **Not a streaming or distribution platform.** Portfolios and playback exist so producers can show and review work, not to publish releases to listeners or compete with Spotify, SoundCloud, or DistroKid.
 - **Not an AI music generator.** Explicitly excluded (backlog US-100) for legal and copyright reasons. This is a trust signal for producers worried about their music being used for training.
 - **Not a real-time co-editing tool (for now).** Collaboration works through saved versions, restores and reviews (Git-style), not Google-Docs-style simultaneous editing. Deferred to v2 (backlog US-99).
@@ -60,7 +60,7 @@ Creativity shouldn't be held back by lost files, messy exports, or distance. Ste
 - **Not a mixing or mastering service.** No audio processing, no effects, no automated mastering.
 
 ### Top 3 differentiators
-1. **Runs inside the DAW producers already use.** BandLab's versioning only covers projects made in BandLab. Drive, Dropbox, and WeTransfer don't understand music projects at all. The StemHub plugin runs inside FL Studio and Ableton, so professionals keep their tools and get versioning where they work (US-05). This is the strongest edge against BandLab.
+1. **Works with the DAW producers already use.** BandLab's versioning only covers projects made in BandLab. Drive, Dropbox, and WeTransfer don't understand music projects at all. The StemHub desktop app follows the project folders of FL Studio and Ableton, saves versions of what the DAW saves, and reopens any version in the DAW, so professionals keep their tools (US-05). This is the strongest edge against BandLab.
 2. **Understands music projects, not just files.** Drive and Dropbox see an `.flp` as an opaque blob: they can restore the whole thing but can't tell you what changed. StemHub parses project files (via `PyFLP_v2`), so it can show track-level changes, restore a single bassline (Mabé's use case), and send only new audio (Laura's use case). A 2 GB WeTransfer upload becomes a light save.
 3. **A true review workflow for collaboration.** WeTransfer is one-way. Drive and Dropbox cause overwrite conflicts. StemHub brings branches, "musical pull requests," timestamped comments (v1.1), and track locking, so collaborators propose changes and the owner decides what goes in. BandLab lets people fork and edit but has no structured propose-review-accept step — which matters for professional teams and labels (the Studio plan).
 
@@ -74,24 +74,27 @@ Full feature-by-feature comparison against Splice, Git/GitHub, Dropbox/Drive, an
 
 The MVP is the smallest system that lets a producer keep their music safe, collaborate with someone else, and see what changed — end-to-end, on the production environment.
 
-1. **Account and access.** Sign up and log in on the web, sign in with the same account in the StemHub plugin. JWT / HttpOnly cookie + Google OAuth on a deployed server (not localhost).
-2. **Create a project from the DAW.** In FL Studio, open the StemHub plugin, select the `.flp`, create the project.
+1. **Account and access.** Sign up and log in on the web, sign in with the same account in the StemHub desktop app. JWT / HttpOnly cookie + Google OAuth on a deployed server (not localhost).
+2. **Create a project from a DAW project file.** In the StemHub desktop app, select the `.flp` and create the project.
 3. **Save a version.** Message → Save → files uploaded, encrypted on GCS, appears in history.
-4. **See history in both places.** Same version list in the StemHub plugin and on the web dashboard, with author, date, message, and an audio preview on the web (hear a version without opening the DAW).
-5. **Restore a previous version into the DAW.** Not just download a file — actually reopen the chosen version in FL Studio. This is Mabé's use case and blocks the demo if missing.
+4. **See history in both places.** Same version list in the StemHub desktop app and on the web dashboard, with author, date, message, and an audio preview on the web (hear a version without opening the DAW).
+5. **Restore a previous version into the DAW.** Not just download a file — the desktop app actually reopens the chosen version in FL Studio. This is Mabé's use case and blocks the demo if missing.
 6. **Branches.** Create a branch, save to it, switch back to main.
 7. **Two-person collaboration.** Invite a second user; they restore the latest version, add something, save; the owner sees the new version attributed to the collaborator and can comment on it.
 8. **A basic "what changed" summary.** Using `PyFLP_v2`, show tracks and channels added, removed, or renamed between two versions. Simple, but it proves we understand music projects rather than storing files.
 
 ### DAW support
-- **MVP:** FL Studio only, VST3 build.
+- **MVP:** FL Studio only.
 - **Ableton:** stretch goal — added only if FL Studio work finishes with real slack, otherwise deferred.
 - **Format at MVP:** the project file plus all its audio & MIDI assets, stored content-addressed.
 
-### Platform / plugin format
-- **VST3** only for MVP — supported by all target hosts on both macOS and Windows.
+### Platform / desktop app
+- **The StemHub desktop app is the MVP client.** It replaces the StemHub plugin as the place where producers create projects, save and restore (decided 2026-12-01, see [§8](#8--open-technical-decisions)).
+- **macOS and Windows** only. No Linux build: the target DAWs don't run there.
+- Built with **Electron**.
 - macOS build is signed and notarized (Apple developer account is a hard MVP requirement — see [§10](#10--deployment--environments)).
 - Windows build is unsigned for the beta (shows warnings, does not block install).
+- **The StemHub plugin (VST3) stays available until the app can do everything it does.** Until then it gets bug fixes only, no new features. Once the app reaches parity, the plugin is retired.
 
 ### Post-MVP (deferred to v1.1 or later)
 - Full automatic merge engine (arrangement, automation, mixer). Close to a research problem — deferred until real user demand.
@@ -109,10 +112,12 @@ Priorities for the MVP shipping to the Greenlight jury. Reviewed at every mentor
 
 | Feature | Priority | Rationale |
 |---|---|---|
-| Save a version | **Must** | Core of the product; already implemented in the StemHub plugin. |
+| Save a version | **Must** | Core of the product; already implemented in the StemHub plugin, to be carried over to the desktop app. |
 | Restore into DAW | **Must** | Must actually reopen the version, not just refresh the history list. |
 | Branches (create, switch, save to) | **Must** | Proves safe experimentation. Includes "accept PR" as branch promotion. |
-| StemHub plugin UI in the DAW | **Must** | Main differentiator vs BandLab, Drive, Dropbox. |
+| StemHub desktop app (sign in, projects, save, restore, branches, history) | **Must** | Main differentiator vs BandLab, Drive, Dropbox: versioning for the DAW producers already use. Replaces the StemHub plugin UI. |
+| Automatic version when the DAW saves | **Should** | The app watches the project folder; fixes the plugin's lack of autosave. |
+| Global "save a version" shortcut | **Should** | Works while the DAW has focus, which the plugin can't do. |
 | Web history browser | **Must** | Lets the jury and collaborators see versions without opening a DAW. |
 | Collaborator invites | **Must** | Without a second user, StemHub looks like a backup tool. |
 | Comments on a version | **Must** | Simple, per-version. Timestamped comments deferred to v1.1. |
@@ -182,15 +187,19 @@ Measured on a fixed **20 Mbps upload** connection.
 **Latency:**
 - Small project: save and restore complete in <5 s at p95.
 - Medium & large: StemHub adds <5 s beyond raw transfer time; uploads are resumable.
-- History refresh in the StemHub plugin: <1 s.
+- History refresh in the StemHub desktop app: <1 s.
 - Non-upload backend endpoints: <300 ms p95.
 
-**StemHub plugin (real-time safety):**
+**StemHub desktop app (runs next to the DAW all day):**
+- Runs outside the DAW's process, so it can't touch the audio thread.
+- Never causes audio dropouts or DAW freezes: hashing and uploads run in the background, off the UI thread.
+- Streaming upload (memory does not grow with project size).
+- Memory and CPU at idle: **TBD**, set from the first packaged build (M3).
+
+**StemHub plugin (real-time safety, for as long as it ships):**
 - No work on the audio thread (no allocations, no locks, no network calls).
 - <100 MB memory at idle.
-- Streaming upload (memory does not grow with project size).
 - Passes `pluginval --strictness-level 5 --rtcheck`.
-- Never causes audio dropouts or DAW freezes.
 
 **Service:**
 - 99% monthly uptime during beta, 99.9% during demo week.
@@ -210,7 +219,7 @@ Measured on a fixed **20 Mbps upload** connection.
 - The 5-minute demo runs on the production environment.
 
 **Partial / fixable:**
-- Testers activate but don't return → onboarding or StemHub plugin friction.
+- Testers activate but don't return → onboarding or StemHub desktop app friction.
 - Saving too slow on large projects → known engineering path (signed URLs, resumable uploads, compression).
 
 **Failure signals** (require repositioning or major rework):
@@ -230,7 +239,8 @@ Full detail lives in [TECHNICAL_CONTEXT.md](./TECHNICAL_CONTEXT.md) and [plugin-
 ### Components
 - **Backend** — FastAPI + Python 3.10+, async SQLAlchemy 2.0, Alembic migrations, JWT + Google OAuth2, pluggable storage layer.
 - **Frontend** — Next.js 16 App Router (React 19), TypeScript, Tailwind CSS, shadcn/ui, `next-themes`, Wavesurfer.js.
-- **StemHub plugin** — JUCE C++17 VST3, state-machine driven UI, background job coordinator, dependency-injected API client, saved sign-in (credential store).
+- **StemHub desktop app** — Electron (TypeScript) for macOS and Windows. React UI sharing components with the frontend. The main process handles project-folder watching, the tray icon, the global shortcut, `stemhub://` links from the website, auto-update and opening the DAW. Where the save and restore logic runs is still open ([§8](#8--open-technical-decisions)).
+- **StemHub plugin** — JUCE C++17 VST3, state-machine driven UI, background job coordinator, dependency-injected API client, saved sign-in (credential store). Bug fixes only; retired once the desktop app reaches parity.
 - **Database** — PostgreSQL (relational; Git-like history requires strict FK integrity).
 - **Object storage** — Google Cloud Storage (production), local filesystem (dev). AES-256 at rest.
 - **Auth** — JWT with HttpOnly cookies, Google OAuth2, optional TOTP (post-MVP).
@@ -283,6 +293,10 @@ Resolutions to open questions raised during spec review:
 | Pull requests? | Promoted from Could to **Should** — in scope for M2 (before the jury). "Promote branch to main" is renamed **"accept PR."** Automatic merge remains **Won't** for this school year. |
 | Concurrent saves to the same branch head? | **Optimistic concurrency.** When two users save onto the same branch head at the same time, exactly one succeeds. The other receives a conflict, saves to a new branch, and both versions exist with correct content. |
 | Merge strategy for the school year | No 3-way merge. Branch promotion + PR review only. |
+| Plugin or desktop app? (2026-12-01) | **Desktop app.** The StemHub plugin makes almost no use of running inside the DAW, and an app fixes its main problems (no autosave, no shortcut while the DAW has focus, cramped UI), allows more features and shortens the producer's journey to website + app. The plugin stays, with bug fixes only, until the app reaches parity, then it is retired. |
+| Desktop app framework? (2026-12-01) | **Electron**, on macOS and Windows. One language (TypeScript) shared with the frontend and one rendering engine on both systems. Tauri was considered and dropped: nobody on the team writes Rust. No Linux build. |
+| Where does the app's save and restore logic run? | **TBD, before M3 starts.** Either the plugin's tested C++ (manifest, hashing, upload, restore, working-copy record) built as a helper program the app calls, or a TypeScript port with the plugin's test suites as the spec. In both cases the manifest v2 format and the working-copy record stay identical, so the plugin and the app can read each other's versions during the switch. |
+| How does the app know which StemHub project a project file belongs to? | **TBD, during M3.** The plugin stores that link inside the DAW project, which the app can't do. Candidates: the working-copy record (already keyed by file path), watched folders, matching by content hash, a `.stemhub` file in the project folder, and asking the user once as a last resort. Projects already linked by the plugin must keep working. |
 
 ---
 
@@ -294,39 +308,43 @@ Resolutions to open questions raised during spec review:
 |---|---|---|
 | Backend | 80% | pytest + coverage; enforced in CI. |
 | Frontend | 80% | Component + integration + Playwright. |
-| StemHub plugin (non-UI: `StemhubSession` state, saved sign-in, API client, version upload & restore) | 60% | Lower than global rule; DSP/UI is harder to test. |
+| StemHub desktop app (non-UI: sign-in, API client, save, restore, working-copy record, folder watching) | 80% | Same target as the backend and frontend. |
+| StemHub desktop app (UI) | No coverage target | Shared components are covered by the frontend's target; app screens by the E2E specs + manual QA checklist. |
+| StemHub plugin (non-UI: `StemhubSession` state, saved sign-in, API client, version upload & restore) | 60% | Lower than global rule; DSP/UI is harder to test. Kept while the plugin ships; no new tests beyond bug fixes. |
 | StemHub plugin (UI) | No coverage target | Validated by `pluginval --strictness 5 --rtcheck` + manual QA checklist. |
 
 ### 9.2 Testing strategy
 
-Hybrid approach: **automate the core loop at every layer possible; keep manual QA only for running the StemHub plugin inside a real DAW.**
+Hybrid approach: **automate the core loop at every layer possible; keep manual QA only for the steps that need a real DAW.**
 
 **Backbone — API-level E2E in pytest** against the real Docker Compose stack (PostgreSQL + localfs). Walks the full demo flow: signup → create project → branch → save a real `.flp` → fetch history → compare versions → restore with checksum verification → invite second user → comment. Checksum verification on every download backs the "zero lost versions" KPI.
 
 **Web — Playwright** (chosen over Cypress because it handles multiple users in one test — required for collaboration flows). Limited to 4–5 key specs with data seeded through the API.
 
-**StemHub plugin — headless C++ test harness** that drives the processor directly against the backend (sign in, save, refresh, restore). Plus unit tests with a fake `IProjectApi` for error cases. `pluginval --strictness-level 5` runs in CI to catch crashes and audio-thread issues.
+**StemHub desktop app — headless tests of the save and restore logic** against the backend (sign in, save, refresh, restore), with a fake API for error cases. The plugin's suites (`SaveRestoreTests.cpp`, `SessionTests.cpp`, `PersistenceTests.cpp`) are the spec: the app must pass the same cases before it replaces the plugin. App screens are driven with Playwright's Electron support, limited to the key flows.
 
-**Cross-surface** — one test saves a version from the StemHub plugin harness and confirms it appears on the web.
+**StemHub plugin (while it ships)** — its existing headless C++ harness and unit tests with a fake `IProjectApi` keep running in CI, with `pluginval --strictness-level 5` to catch crashes and audio-thread issues.
 
-**Manual QA checklist** (FL Studio can't be automated) — run on Windows and Mac before each beta release and before the jury: load, sign in, save, restore, branch switch, no audio dropouts. Plus a rehearsal of the 5-minute demo.
+**Cross-surface** — one test saves a version from the desktop app's test harness and confirms it appears on the web. A second one checks that a version saved by the plugin restores in the app and the other way round, for as long as both exist.
 
-**Priority order:** API E2E → pluginval + StemHub plugin harness → Playwright (once web screens stabilize).
+**Manual QA checklist** (FL Studio can't be automated) — run on Windows and Mac before each beta release and before the jury: install the app, sign in, save, automatic version on DAW save, restore (the version opens in FL Studio), branch switch, no audio dropouts while the app works in the background. Plus a rehearsal of the 5-minute demo.
+
+**Priority order:** API E2E → desktop app save/restore tests → Playwright (web once its screens stabilize, then the app).
 
 ### 9.3 Mandatory E2E scenarios
 
 **Happy paths:**
-1. **Signup → create project → save → restore.** New user signs up, creates a project from a real `.flp`, saves v1, saves v2, restores v1, gets byte-identical content (checksum match). Run at API level and through the StemHub plugin harness.
+1. **Signup → create project → save → restore.** New user signs up, creates a project from a real `.flp`, saves v1, saves v2, restores v1, gets byte-identical content (checksum match). Run at API level and through the desktop app's test harness.
 2. **Branch → save → switch back.** Create a branch, save to it, switch to main, confirm main's history and latest version are unchanged. Guards against versions leaking between branches.
 3. **Collaboration round-trip.** User A invites User B; B accepts, restores A's latest, saves a change; A sees B's version attributed to B and can comment. Run at API level and in Playwright with two browser contexts.
-4. **StemHub plugin save → web shows it.** Cross-surface: a version saved from the StemHub plugin harness appears on the web history page with correct message, author, audio preview.
+4. **Desktop app save → web shows it.** Cross-surface: a version saved from the desktop app's test harness appears on the web history page with correct message, author, audio preview.
 5. **Compare two versions.** Save two fixture `.flp` files with a known difference (a track added); the change summary reports exactly that.
 
 **Failure and safety flows:**
 
 6. **Access control.** A non-collaborator gets 404 when trying to read, download, save to, or comment on someone else's project — including by guessing IDs. Given the pitch about leaked demos, this matters as much as the happy path.
 7. **Interrupted save.** A save uploads the files the server doesn't have yet, then creates the version from its manifest. Simulate the upload failing partway; check that no broken version is left in history (or that it's clearly marked failed and not restorable). Otherwise a network drop creates exactly the "lost version" our beta criteria call a failure.
-8. **Expired or invalid sign-in session.** An expired token during a save produces a clear "sign in again" state in the StemHub plugin; nothing gets half-saved.
+8. **Expired or invalid sign-in session.** An expired token during a save produces a clear "sign in again" state in the StemHub desktop app; nothing gets half-saved.
 9. **Removed collaborator.** After A removes B, B can no longer restore, save to, or see the project.
 10. **Project deletion.** Deleting a project removes it from history, blocks downloads, deletes its stored files (blobs). Backs the GDPR "right to erasure" commitment.
 
@@ -364,9 +382,11 @@ A feature is **Done** when:
 - A few **lightweight feature flags** for demo-day safety.
 - **No canary releases** at MVP — not worth the complexity yet.
 
-### 10.4 Plugin distribution to beta testers
-- **macOS:** the StemHub plugin is signed & notarized (Apple Developer account is a hard requirement — unsigned plugins block real users on macOS).
+### 10.4 Desktop app distribution to beta testers
+- Testers download an installer from the website: a `.dmg` on macOS, an `.exe` installer on Windows. The app updates itself afterwards.
+- **macOS:** the StemHub desktop app is signed & notarized (Apple Developer account is a hard requirement — unsigned apps block real users on macOS). Any helper program shipped inside the app is signed too, or notarization fails.
 - **Windows:** unsigned for the beta — SmartScreen warnings are annoying but not blocking. Windows signing certificate is post-beta.
+- **StemHub plugin:** if the app isn't at parity when the beta opens, testers get the plugin under the same signing rules, and move to the app when it is ready.
 
 ---
 
@@ -410,7 +430,8 @@ Free vs paid tiers use the same policy at MVP.
 - JWT in HttpOnly cookies (no localStorage for tokens on the web where possible).
 - `SECRET_KEY` startup validation rejects weak/default keys.
 - OWASP Top 10 review before public launch.
-- pluginval `--rtcheck` in CI for audio-thread safety.
+- Desktop app: the sign-in token is kept in the operating system's credential store, never in a plain file; the UI runs without direct access to Node or the file system and goes through a fixed list of calls to the main process; `stemhub://` links are validated before anything is fetched or opened; updates are signed.
+- pluginval `--rtcheck` in CI for audio-thread safety, for as long as the plugin ships.
 
 Further detail: [DEPLOYMENT_RESILIENCE.md](./DEPLOYMENT_RESILIENCE.md), [RISK_MANAGEMENT.md](./RISK_MANAGEMENT.md).
 
@@ -427,7 +448,7 @@ Further detail: [DEPLOYMENT_RESILIENCE.md](./DEPLOYMENT_RESILIENCE.md), [RISK_MA
 | **JB** | Engineer + Community co-lead | Frontend, community |
 | **Dryss** | Engineer | Frontend |
 | **Hubert** | Engineer | Backend + Frontend |
-| **Gabin** | Engineer | Frontend + StemHub plugin |
+| **Gabin** | Engineer | Frontend + StemHub plugin (desktop app owner: **TBD**, before M3 starts) |
 
 ### 12.2 Decision-making
 - **Architectural decisions are made by Erwan.** The team can and should discuss and propose alternatives; Erwan validates.
@@ -480,8 +501,8 @@ Every PR requires review from at least one other team member before merge. Merge
 - Secondary: Splice (music-industry familiarity), Figma (collaboration mental model).
 
 ### 14.3 Surface priority
-- **Web app and StemHub plugin are almost equal in importance.**
-- **StemHub plugin:** producing (create, save, restore, branch).
+- **Web app and StemHub desktop app are almost equal in importance.**
+- **StemHub desktop app:** producing (create, save, restore, branch).
 - **Web app:** collaboration, project overview, history browsing, comments, PRs.
 
 ### 14.4 Accessibility
@@ -540,7 +561,7 @@ Full Gantt + Epitech deliverables table: [ROADMAP.md](./ROADMAP.md).
 |---|---|---|
 | **M1** | Sep–Oct 2026 | Canonical JSON schema + PR base |
 | **M2** | Nov–Dec 2026 | Pull requests (accept = branch promotion) + Web PR diff |
-| **M3** | Jan–Feb 2027 | Cloudflare R2 (or GCS) + StemHub plugin packaging |
+| **M3** | Jan–Feb 2027 | Cloudflare R2 (or GCS) + StemHub desktop app (parity with the plugin, installers) |
 | **M4** | Mar–May 2027 | Beta support + hotfixes |
 | **M5** | May–Jun 2027 | Consolidation + optimizations |
 
@@ -563,7 +584,9 @@ Top risks specific to this specification:
 | Risk | Impact | Mitigation |
 |---|---|---|
 | A tester loses a version because of StemHub | **Catastrophic** for trust and jury narrative | Zero-loss is a **hard product KPI**; all new work pauses if it happens. Checksum verification on every download. Interrupted-save safety test. |
-| StemHub plugin causes audio dropouts in FL Studio | Trust-breaking for producers | Real-time-safety rules enforced (`pluginval --rtcheck` in CI). No allocations / locks / I/O on audio thread. |
+| Desktop app not at parity with the plugin when the beta opens (March 2027) | Beta starts on a client we plan to retire, or slips | The plugin stays available with bug fixes until the app passes the plugin's save/restore test cases. Scope the app's first release to parity only; automatic versions and the shortcut come after. |
+| The app links a project file to the wrong StemHub project, or loses the link | A version saved to the wrong project; broken trust | Open decision in [§8](#8--open-technical-decisions). Never guess silently: when the link isn't certain, ask the user. Projects linked by the plugin are covered by a migration test. |
+| StemHub plugin causes audio dropouts in FL Studio (while it ships) | Trust-breaking for producers | Real-time-safety rules enforced (`pluginval --rtcheck` in CI). No allocations / locks / I/O on audio thread. |
 | Signed URLs migration not done in time for large-project targets | Save latency KPI misses at demo | Prioritize the migration by end of M3 (Feb 2027). Fall back on smaller demo fixtures if late. |
 | Ableton MVP support attempted but not finished | Scope creep threatens FL Studio quality | Ableton is a **stretch goal only**. FL Studio quality never traded for Ableton coverage. |
 | Visual identity locked late | Blocks Figma v1 (Dec 2026 deliverable) | **Hard deadline: end of November 2026** for identity decisions. |
@@ -601,11 +624,11 @@ The **Replaces** column lists the words not to use for that concept. It doesn't 
 | **Branch** | A named line of versions (e.g. `main`, `feature-fast-tempo`). | — | workspace, lane, take, timeline |
 | **History** | A branch's versions, newest first. | — | changes (meaning versions), timeline |
 | **Head** | A branch's newest version. | — | — |
-| **Save** (a version) | The StemHub plugin action that creates a version on the open branch from the working copy. | Not the DAW's own save (Ctrl/Cmd+S), which only writes the project file. | commit, push (in UI), sync, "save snapshot" |
+| **Save** (a version) | The StemHub action (in the desktop app, and in the plugin while it ships) that creates a version on the open branch from the working copy. | Not the DAW's own save (Ctrl/Cmd+S), which only writes the project file. | commit, push (in UI), sync, "save snapshot" |
 | **Message** | The text a version is saved with. | — | commit message (in UI), save note, note |
 | **Restore** | Download a version and open it in the DAW as a separate copy, in a new folder. The working copy is never overwritten. | — | pull, checkout, roll back, sync |
 | **Refresh** | Reload a branch's history. Moves no files. | — | sync, pull |
-| **Working copy** | The local project file the StemHub plugin saves from. | — | local file, local copy, working file (in UI) |
+| **Working copy** | The local project file StemHub saves from. | — | local file, local copy, working file (in UI) |
 | **Diff** / **Change** | A comparison of two versions / one typed difference in it (e.g. an insert's volume changed). | — | "changes" meaning versions |
 | **Pull request (PR)** | A proposal to bring one branch into another, subject to owner review. Its status is `OPEN`, the only non-terminal state, until it is accepted (`MERGED`) or closed without being accepted (`CLOSED`). `MERGED` and `CLOSED` are terminal: a closed PR is never reopened, users open a new one. | — | — |
 | **Accept PR** | The MVP way to take a pull request: branch promotion (renamed from "promote branch to main"). No content merge and no automatic 3-way merge (see [§8](#8--open-technical-decisions)). | — | merge, smart merge |
@@ -642,11 +665,12 @@ DAW-neutral names for what a project file contains. The FL mixer diff uses them 
 
 | Term | Meaning | Replaces |
 |---|---|---|
-| **StemHub plugin** | Our VST3, running inside the DAW. A bare **plugin** is a native or third-party instrument or effect inside the project. Hosts list the StemHub plugin under its product name "Stemhub Session", kept so hosts don't rescan. | bare "plugin" (for ours), "Stemhub Session" |
+| **StemHub desktop app** (UI: "StemHub") | Our application for macOS and Windows, running next to the DAW: sign in, projects, save, restore, branches, history. The MVP client since 2026-12-01. | client, companion, launcher |
+| **StemHub plugin** | Our VST3, running inside the DAW. Replaced by the StemHub desktop app; bug fixes only until it is retired. A bare **plugin** is a native or third-party instrument or effect inside the project. Hosts list the StemHub plugin under its product name "Stemhub Session", kept so hosts don't rescan. | bare "plugin" (for ours), "Stemhub Session" |
 | **Sign-in session** | How long a sign-in stays valid. | bare "session", "restore session" |
 | **RTO / RPO** | Recovery Time Objective / Recovery Point Objective. | — |
 | **SUS** | System Usability Scale — standardized 10-question usability survey. | — |
-| **pluginval** | Reference validator for VST3 plugins; strictness 5 + `--rtcheck` is mandatory. | — |
+| **pluginval** | Reference validator for VST3 plugins; strictness 5 + `--rtcheck` is mandatory while the StemHub plugin ships. | — |
 | **APVTS** | JUCE `AudioProcessorValueTreeState` — thread-safe parameter management. | — |
 
 ---
@@ -659,3 +683,4 @@ DAW-neutral names for what a project file contains. The FL mixer diff uses them 
 | 2026-09-29 | Erwan | Vocabulary cleanup: §19 rewritten as the project-wide glossary (project file, asset, stem, mixdown, version, branch, save, restore, refresh, insert… with FL Studio / Ableton equivalents and the words each replaces); its pull request row also writes down the status rule the backend already enforces (`OPEN` until `MERGED` or `CLOSED`, both terminal). Wording elsewhere aligned to it (push/commit → save, pull → restore, session bundles → project file plus audio & MIDI assets stored content-addressed, Track entity removed from §7). Milestone deliverables (§17.1) are unchanged; only M3's "plugin" now reads "StemHub plugin". No decision, priority, KPI or commitment changed. |
 | 2026-09-29 | Erwan | Project model schema 0.1.0 (#170): the §19 Project model row links its format ([project-model.md](./project-model.md)); Volume is stored as a fader position with dB left empty until calibrated (M2), Pan as −1…+1. No decision, priority, KPI or commitment changed. |
 | 2026-11-19 | Raphaël | §17.1 M2 now reads "Pull requests (accept = branch promotion) + Web PR diff" instead of "Merge engine", in line with §2, §3 and §8 (automatic merge stays **Won't** for the school year). Same wording fixed in ROADMAP.md and roadmap.html. No decision changed. |
+| 2026-12-01 | Erwan (via Claude) | **Desktop app replaces the StemHub plugin as the MVP client.** New decisions in §8: desktop app instead of plugin, built with Electron for macOS and Windows; two open questions added (where save/restore logic runs, how a project file is linked to its StemHub project). The plugin stays with bug fixes only until the app reaches parity, then is retired. Changed accordingly: §1 (first differentiator now "works with the DAW"), §2 (MVP steps and platform), §3 (plugin UI row replaced by the desktop app; automatic version on DAW save and global shortcut added as **Should**), §5.2, §6, §9, §10.4, §11.6, §14.3, §17.1 (M3 = R2 + desktop app), §18 (two new risks), §19. Desktop app owner (§12.1) and its idle memory/CPU budget (§5.2) are **TBD**. Other docs still describe the plugin-first design. |
