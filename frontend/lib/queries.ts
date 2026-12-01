@@ -318,6 +318,8 @@ export function useExploreProducers(sort: CreatorSort = "trending") {
     return useQuery<Producer[], ApiError>({
         queryKey: queryKeys.explore(`producers:${sort}`),
         queryFn: () => apiFetch(`/explore/producers?sort=${sort}`),
+        // rankings cover 7 and 30 days: switching back and forth doesn't need a new request
+        staleTime: 5 * 60_000,
     });
 }
 
