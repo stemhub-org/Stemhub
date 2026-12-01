@@ -2,116 +2,93 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
-import {
-    LayoutDashboard,
-    Compass,
-    Settings,
-    FolderDot,
-    ChevronLeft,
-    LogOut,
-} from "lucide-react";
+import { Compass, FolderClosed, LayoutGrid, LogOut, Settings } from "lucide-react";
 import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { formatBytes } from "@/lib/format";
 import { useStorageUsage } from "@/lib/queries";
 import { useLogout } from "@/lib/useLogout";
-import { useHydrated } from "@/lib/useHydrated";
+import { cn } from "@/lib/utils";
 
 const navigation = [
-    { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Projects", href: "/dashboard/projects", icon: FolderDot },
+    { name: "Overview", href: "/dashboard", icon: LayoutGrid },
+    { name: "Projects", href: "/dashboard/projects", icon: FolderClosed },
     { name: "Explore", href: "/dashboard/explore", icon: Compass },
     { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
+function isActive(href: string, pathname: string): boolean {
+    if (href === "/dashboard") return pathname === "/dashboard";
+    // a project page belongs to Projects
+    if (href === "/dashboard/projects") return pathname.startsWith(href) || pathname.startsWith("/projects");
+    return pathname.startsWith(href);
+}
+
 type SidebarProps = {
-    isOpen?: boolean;
-    onToggleSidebar?: () => void;
+    /** called after a link is followed, e.g. to close the drawer */
+    onNavigate?: () => void;
 };
 
-export default function Sidebar({ isOpen = true, onToggleSidebar }: SidebarProps) {
+export default function Sidebar({ onNavigate }: SidebarProps) {
     const pathname = usePathname();
-    const { resolvedTheme } = useTheme();
-    const hydrated = useHydrated();
-    const isLight = hydrated && resolvedTheme === "light";
-
     const handleLogout = useLogout();
 
     return (
-        <div
-            className={`h-full flex flex-col border-r border-border-subtle relative transition-[width,opacity] duration-300 ease-in-out ${isLight ? "bg-white" : "bg-background-tertiary"
-                } ${isOpen ? "w-64 opacity-100" : "w-0 opacity-0 pointer-events-none overflow-hidden"}`}
-            style={isLight ? { backgroundColor: "#ffffff" } : undefined}
-        >
-            {isOpen && (
-                <>
-                    <div className="h-20 flex items-center justify-between px-8 border-b border-border-subtle">
-                        <Link href="/dashboard" aria-label="StemHub home" className="flex items-center gap-2 text-foreground">
-                            <BrandFigure className="h-7 w-auto" />
-                            <Wordmark className="text-xl" />
-                        </Link>
-                    </div>
-                    {/* On the sidebar's edge, not next to the logo: the wordmark
-                        alone is wider than the space left between the paddings. */}
-                    {onToggleSidebar && (
-                        <button
-                            type="button"
-                            onClick={onToggleSidebar}
-                            aria-label="Close sidebar"
-                            className="absolute top-[4.25rem] -right-3 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-border-subtle bg-background-secondary shadow-sm hover:bg-background-tertiary transition-colors"
-                        >
-                            <ChevronLeft size={14} className="text-foreground" />
-                        </button>
-                    )}
+        <div className="flex h-full w-60 flex-col bg-background">
+            <div className="flex h-16 shrink-0 items-center px-5">
+                <Link
+                    href="/dashboard"
+                    aria-label="StemHub home"
+                    onClick={onNavigate}
+                    className="flex items-center gap-2.5 text-foreground"
+                >
+                    <BrandFigure className="h-7 w-auto" />
+                    <Wordmark className="text-lg" />
+                </Link>
+            </div>
 
-                    <nav className="flex-1 py-10 px-6 space-y-1.5 overflow-y-auto">
-                        {navigation.map((item) => {
-                            const isActive = pathname === item.href;
-                            const Icon = item.icon;
-                            return (
+            <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
+                <ul className="flex flex-col gap-0.5">
+                    {navigation.map((item) => {
+                        const active = isActive(item.href, pathname);
+                        const Icon = item.icon;
+                        return (
+                            <li key={item.name}>
                                 <Link
-                                    key={item.name}
                                     href={item.href}
-                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-300 group ${isActive
-                                            ? "bg-accent/10 text-accent border border-accent/20 shadow-[var(--shadow-glow-accent)]"
-                                            : "text-foreground-muted hover:text-foreground hover:bg-gradient-to-r hover:from-background-secondary hover:to-accent/5 border border-transparent hover:border-accent/20"
-                                        }`}
+                                    onClick={onNavigate}
+                                    aria-current={active ? "page" : undefined}
+                                    className={cn(
+                                        "flex h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors duration-150",
+                                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
+                                        active
+                                            ? "bg-background-tertiary text-foreground"
+                                            : "text-foreground-muted hover:bg-background-secondary hover:text-foreground"
+                                    )}
                                 >
-                                    <Icon
-                                        size={18}
-                                        strokeWidth={isActive ? 2 : 1.5}
-                                        className={`${isActive
-                                                ? "text-accent"
-                                                : "group-hover:text-accent transition-colors"
-                                            }`}
-                                    />
-                                    <span className="text-sm font-medium">{item.name}</span>
+                                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                                    <span className="flex-1">{item.name}</span>
+                                    {active && <span aria-hidden="true" className="size-1.5 bg-accent" />}
                                 </Link>
-                            );
-                        })}
-                    </nav>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </nav>
 
-                    <div className="p-6 border-t border-border-subtle space-y-3">
-                        <button
-                            onClick={handleLogout}
-                            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-border-subtle bg-background-secondary hover:border-red-500/40 hover:bg-red-500/5 transition-all duration-300 group"
-                            aria-label="Log out"
-                        >
-                            <span className="text-xs font-medium text-foreground-muted group-hover:text-red-500 transition-colors">
-                                Log out
-                            </span>
-                            <div className="h-6 w-6 rounded-md bg-background border border-border-subtle flex items-center justify-center group-hover:border-red-500/40 transition-colors">
-                                <LogOut
-                                    size={13}
-                                    className="text-foreground-muted group-hover:text-red-500 transition-colors"
-                                />
-                            </div>
-                        </button>
-
-                        <SidebarStorage />
-                    </div>
-                </>
-            )}
+            <div className="flex flex-col gap-2 p-3">
+                {/* on phones the top bar has no room for it */}
+                <ThemeSwitch className="self-start sm:hidden" />
+                <SidebarStorage />
+                <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex h-11 items-center gap-3 px-3 text-sm font-semibold text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                >
+                    <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                    Log out
+                </button>
+            </div>
         </div>
     );
 }
@@ -121,9 +98,10 @@ function SidebarStorage() {
     const { data: usage } = useStorageUsage();
 
     return (
-        <div className="rounded-lg bg-background-secondary border border-border-subtle p-4">
-            <p className="text-xs font-semibold text-foreground mb-1">Free during the beta</p>
-            {usage && <p className="text-xs text-foreground-muted">{formatBytes(usage.total_bytes)} used</p>}
+        <div className="flex flex-col gap-1.5 border border-line p-4">
+            <p className="caps-label text-foreground-muted">Storage</p>
+            <p className="text-sm font-semibold text-foreground">Free during the beta</p>
+            {usage && <p className="text-xs text-foreground-muted tabular-nums">{formatBytes(usage.total_bytes)} used</p>}
         </div>
     );
 }

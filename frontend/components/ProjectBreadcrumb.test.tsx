@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/queries";
+import { ProjectBreadcrumb } from "./ProjectBreadcrumb";
+
+const location = vi.hoisted(() => ({ pathname: "/projects/history", search: "id=p1" }));
+vi.mock("next/navigation", () => ({
+    usePathname: () => location.pathname,
+    useSearchParams: () => new URLSearchParams(location.search),
+}));
+
+function renderBreadcrumb() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    client.setQueryData(queryKeys.projectSummary("p1", null), { summary: { project: { name: "Night Bus" } }, branchId: "" });
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    return render(<ProjectBreadcrumb />, { wrapper: Wrapper });
+}
+
+describe("ProjectBreadcrumb", () => {
+    it("links back up from a project's history", () => {
+        location.pathname = "/projects/history";
+        renderBreadcrumb();
+
+        expect(screen.getByRole("link", { name: "Projects" }).getAttribute("href")).toBe("/dashboard/projects");
+        expect(screen.getByRole("link", { name: "Night Bus" }).getAttribute("href")).toBe("/projects?id=p1");
+        expect(screen.getByText("History").getAttribute("aria-current")).toBe("page");
+    });
+
+    it("ends on the project name on the project page itself", () => {
+        location.pathname = "/projects";
+        renderBreadcrumb();
+
+        expect(screen.getByText("Night Bus").getAttribute("aria-current")).toBe("page");
+        expect(screen.queryByRole("link", { name: "Night Bus" })).toBeNull();
+    });
+
+    it("shows nothing outside the project pages", () => {
+        location.pathname = "/dashboard";
+        const { container } = renderBreadcrumb();
+
+        expect(container.textContent).toBe("");
+    });
+});

@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ProjectHeader } from "@/app/projects/components/ProjectHeader";
 import TopNav from "./TopNav";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => "/dashboard",
+    useSearchParams: () => new URLSearchParams(),
+}));
 const theme = vi.hoisted(() => ({ resolved: "light" as string | undefined }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: theme.resolved, setTheme: vi.fn() }) }));
 
@@ -16,10 +19,8 @@ function firstRender(resolved: string | undefined, element: () => React.ReactEle
 }
 
 describe("headers before hydration", () => {
-    it.each([
-        ["TopNav", () => <TopNav />],
-        ["ProjectHeader", () => <ProjectHeader username="jb" />],
-    ])("%s renders the same HTML whatever the theme", (_name, element) => {
+    it("renders the same HTML whatever the theme", () => {
+        const element = () => <TopNav />;
         const server = firstRender(undefined, element);
 
         expect(firstRender("dark", element)).toBe(server);

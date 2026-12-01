@@ -1,12 +1,10 @@
 "use client";
 
 import type React from "react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { ProjectHeader } from "../components/ProjectHeader";
-import { ArrowLeft, Loader2, Info } from "lucide-react";
+import { Loader2, Info } from "lucide-react";
 import { useBranchDiffHistory, useProjectSummary } from "@/lib/queries";
 import type { VersionDiffHistoryEntry } from "@/types/project";
 import { BranchPicker } from "../components/BranchPicker";
@@ -30,7 +28,7 @@ function formatSummaryLine(entry: VersionDiffHistoryEntry): string {
 
 function FullPageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
     return (
-        <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
+        <div className="flex min-h-[60vh] items-center justify-center p-6">
             <ErrorState title="Couldn't load the history" error={error} onRetry={onRetry} className="max-w-md" />
         </div>
     );
@@ -63,7 +61,7 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
 
     if (summaryQuery.isPending || (selectedBranchId && historyQuery.isPending)) {
         return (
-            <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+            <div className="flex min-h-[60vh] items-center justify-center">
                 <Loader2 className="size-8 text-accent animate-spin" />
             </div>
         );
@@ -85,16 +83,8 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
     const historyEntries = historyQuery.data ?? [];
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <ProjectHeader />
+        <div>
             <div className="p-6 space-y-6">
-                <Link
-                    href={`/projects?id=${projectId}${selectedBranchId ? `&branch_id=${selectedBranchId}` : ""}`}
-                    className="inline-flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-foreground"
-                >
-                    <ArrowLeft className="size-4" aria-hidden />
-                    Back to project
-                </Link>
                 <Card interactive>
                     <div className="mb-6 flex flex-col gap-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -249,7 +239,7 @@ export default function ProjectHistoryPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+                <div className="flex min-h-[60vh] items-center justify-center">
                     <div className="h-6 w-6 border-2 border-border-subtle border-t-accent rounded-full animate-spin" />
                 </div>
             }
