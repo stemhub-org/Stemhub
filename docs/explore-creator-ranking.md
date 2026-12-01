@@ -87,7 +87,8 @@ GET /explore/producers?sort=trending|most_viewed&limit=20&offset=0
 | `backend/src/stemhub/creator_ranking.py` | Weights, windows and scoring: the only place to change the rules |
 | `backend/src/stemhub/creator_signals.py` | One SQL query aggregating the counts per creator |
 | `backend/src/stemhub/project_views.py` | Recording views |
-| `frontend/app/dashboard/explore/creatorRanking.ts` | The sentence explaining each rank on the card |
+| `frontend/app/dashboard/explore/creatorRanking.ts` | The two rankings and the sentence explaining each rank on the card |
+| `frontend/app/dashboard/explore/components/DiscoverTab.tsx` | The "Top producers" block and its Trending / Most viewed switch |
 
 The counts are aggregated by Postgres. Scoring and sorting run in Python on one row per ranked creator, which is fine at the current scale; past several thousand public creators, the score should move into the query so it can be ordered and paginated there.
 
