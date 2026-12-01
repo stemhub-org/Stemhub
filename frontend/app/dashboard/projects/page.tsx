@@ -73,7 +73,7 @@ export default function DashboardProjectsPage() {
                     <p className="caps-label text-foreground-muted">
                         {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : " "}
                     </p>
-                    <h1 className="mt-3 font-display text-title font-extrabold uppercase">Projects</h1>
+                    <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">Projects</h1>
                 </div>
                 <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
                     New project

@@ -1,8 +1,3 @@
-"use client";
-
-import { useState } from "react";
-import Link from "next/link";
-import { Heart } from "lucide-react";
 import { AudioUploadButton } from "./AudioUploadButton";
 
 interface ProjectPageHeaderProps {
@@ -10,6 +5,8 @@ interface ProjectPageHeaderProps {
     projectName: string;
     branchName: string;
     description: string;
+    /** all the versions of the project, undefined while loading */
+    versionCount?: number;
     projectId?: string;
     onUploadSuccess?: () => void;
 }
@@ -19,70 +16,28 @@ export function ProjectPageHeader({
     projectName,
     branchName,
     description,
+    versionCount,
     projectId,
     onUploadSuccess,
 }: ProjectPageHeaderProps) {
-    const [isFavorite, setIsFavorite] = useState(false);
-
     return (
-        <div className="px-6 py-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                    <nav
-                        className="mb-1 text-sm text-foreground/70"
-                        aria-label="Breadcrumb"
-                    >
-                        <ol className="flex flex-wrap items-center gap-1">
-                            <li>
-                                <Link
-                                    href="/dashboard/projects"
-                                    className="transition-colors hover:text-foreground"
-                                >
-                                    {ownerUsername}
-                                </Link>
-                            </li>
-                            <span className="text-foreground/40">/</span>
-                            <li>
-                                <span className="font-medium text-foreground">
-                                    {projectName}
-                                </span>
-                            </li>
-                            <span className="text-foreground/40">/</span>
-                            <li>
-                                <span className="text-foreground/70">
-                                    {branchName}
-                                </span>
-                            </li>
-                        </ol>
-                    </nav>
-                    <h1
-                        className="text-xl font-medium tracking-tight text-foreground"
-                        style={{ fontFamily: "var(--font-syne)" }}
-                    >
-                        {projectName}
-                    </h1>
-                    <p className="mt-1 text-sm text-foreground/70">
-                        {description}
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <AudioUploadButton projectId={projectId} onSuccess={onUploadSuccess} />
-                    <button
-                        type="button"
-                        onClick={() => setIsFavorite((prev) => !prev)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-foreground border border-transparent hover:opacity-90 transition-opacity"
-                    >
-                        <Heart
-                            className={`size-4 ${
-                                isFavorite ? "text-red-500 fill-red-500" : "text-white"
-                            }`}
-                            aria-hidden
-                        />
-                        Favorite
-                    </button>
-                </div>
+        <header className="flex flex-wrap items-end justify-between gap-6">
+            <div className="min-w-0">
+                <p className="caps-label text-foreground-muted">
+                    {ownerUsername} · {branchName}
+                </p>
+                <h1 className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-display text-title font-extrabold lining-nums uppercase">
+                    <span className="break-words">{projectName}</span>
+                    {/* a label stuck on the title, like on a studio tape */}
+                    {versionCount !== undefined && (
+                        <span className="inline-block rotate-3 bg-primary px-2 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-primary-foreground">
+                            {versionCount === 1 ? "1 version" : `${versionCount} versions`}
+                        </span>
+                    )}
+                </h1>
+                {description && <p className="mt-3 max-w-2xl text-foreground-muted">{description}</p>}
             </div>
-        </div>
+            <AudioUploadButton projectId={projectId} onSuccess={onUploadSuccess} />
+        </header>
     );
 }

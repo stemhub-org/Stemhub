@@ -12,6 +12,8 @@ export interface StatGridProps {
     stats: Stat[];
     /** flat for dense pages, display for headline figures */
     variant?: "flat" | "display";
+    /** narrowest a cell gets before the grid wraps */
+    minCellWidth?: string;
     className?: string;
 }
 
@@ -24,10 +26,13 @@ const variantClasses = {
     },
 };
 
-export function StatGrid({ stats, variant = "flat", className }: StatGridProps) {
+export function StatGrid({ stats, variant = "flat", minCellWidth = "11rem", className }: StatGridProps) {
     const classes = variantClasses[variant];
     return (
-        <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", classes.grid, className)}>
+        <dl
+            className={cn("grid text-foreground", classes.grid, className)}
+            style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(${minCellWidth}, 100%), 1fr))` }}
+        >
             {stats.map((stat) => (
                 <div key={stat.label} className={cn("flex min-w-0 flex-col gap-3 p-5 [container-type:inline-size]", classes.cell)}>
                     <dt className="caps-label truncate text-foreground-muted">{stat.label}</dt>

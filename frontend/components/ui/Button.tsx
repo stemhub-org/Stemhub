@@ -13,6 +13,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     size?: ButtonSize;
     loading?: boolean;
     icon?: ReactNode;
+    /** a square button holding just an icon, in any variant */
+    square?: boolean;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -42,26 +44,26 @@ const iconSizeClasses: Record<ButtonSize, string> = {
 };
 
 /** The button look, for links that act as buttons. */
-export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md"): string {
+export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", square = false): string {
     return cn(
         "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap caps-label",
         "transition-[color,background-color,translate,box-shadow] duration-100",
         variant === "primary" ? pressClasses.key : pressClasses.flat,
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
         variantClasses[variant],
-        variant === "icon" ? iconSizeClasses[size] : sizeClasses[size]
+        variant === "icon" || square ? iconSizeClasses[size] : sizeClasses[size]
     );
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ variant = "primary", size = "md", loading = false, icon, disabled, className, children, ...rest }, ref) => {
+    ({ variant = "primary", size = "md", loading = false, icon, square = false, disabled, className, children, ...rest }, ref) => {
         return (
             <button
                 ref={ref}
                 disabled={disabled || loading}
                 aria-busy={loading || undefined}
                 className={cn(
-                    buttonClasses(variant, size),
+                    buttonClasses(variant, size, square),
                     "disabled:cursor-not-allowed",
                     !loading && "disabled:opacity-40",
                     className

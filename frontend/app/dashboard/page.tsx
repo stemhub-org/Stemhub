@@ -58,7 +58,7 @@ export default function DashboardPage() {
                         {user ? user.username : <span aria-label="Loading" className="inline-block h-3 w-24 bg-foreground/10" />}
                     </p>
                     {/* the user's clock, so it's only known after hydration */}
-                    <h1 className="mt-3 font-display text-title font-extrabold uppercase">
+                    <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">
                         {hydrated ? sessionOf(new Date().getHours()) : <span className="inline-block w-[5em]" />}{" "}
                         <span className="inline-block -rotate-2 bg-primary px-[0.12em] text-primary-foreground">Session</span>
                     </h1>
