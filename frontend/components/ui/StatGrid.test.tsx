@@ -26,4 +26,11 @@ describe("StatGrid", () => {
         const cell = container.querySelector("dl > div");
         expect(cell?.className).toContain("bg-well");
     });
+
+    it("lights the console meter from the level and keeps the name as the term", () => {
+        const { container } = render(<StatGrid variant="console" stats={[{ label: "Projects", value: 6, level: 0.5 }]} />);
+
+        expect(screen.getByRole("term").textContent).toBe("Projects");
+        expect(container.querySelectorAll(".lime-marker")).toHaveLength(6);
+    });
 });

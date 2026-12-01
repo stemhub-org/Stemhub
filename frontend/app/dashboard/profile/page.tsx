@@ -1,595 +1,143 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ToastProvider";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
+import { buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useUpdateProfile } from "@/lib/account";
-import { errorMessage } from "@/lib/api";
-import { searchPlaces, type PlaceSuggestion } from "@/lib/places";
+import { StatGrid } from "@/components/ui/StatGrid";
+import { genreLabel } from "@/lib/genres";
 import { useCurrentUser, useProjects } from "@/lib/queries";
-import type { UserProfile } from "@/types/user";
-import { useTheme } from "next-themes";
-import { motion } from "framer-motion";
-import {
-    MapPin,
-    Link as LinkIcon,
-    Calendar,
-    Music,
-    Heart,
-    Headphones,
-    Edit2,
-    Search,
-    X,
-    Loader2,
-    Check
-} from "lucide-react";
+import { ActivityMeter } from "./components/ActivityMeter";
 
-const GENRE_GROUPS = [
-    { label: "Electronic & Dance", genres: ["breakbeat", "chicago-house", "club", "dance", "dancehall", "deep-house", "detroit-techno", "disco", "drum-and-bass", "dub", "dubstep", "edm", "electro", "electronic", "garage", "house", "idm", "minimal-techno", "post-dubstep", "progressive-house", "techno", "trance"] },
-    { label: "Rock & Metal", genres: ["alt-rock", "alternative", "black-metal", "death-metal", "emo", "goth", "grindcore", "grunge", "hard-rock", "hardcore", "hardstyle", "heavy-metal", "indie", "indie-pop", "industrial", "metal", "metal-misc", "metalcore", "psych-rock", "punk", "punk-rock", "rock", "rock-n-roll", "rockabilly"] },
-    { label: "Pop", genres: ["cantopop", "j-idol", "j-pop", "k-pop", "mandopop", "pop", "pop-film", "power-pop", "synth-pop"] },
-    { label: "Hip-Hop & R&B", genres: ["afrobeat", "funk", "groove", "hip-hop", "r-n-b", "soul", "trip-hop"] },
-    { label: "Acoustic & Folk", genres: ["acoustic", "bluegrass", "folk", "guitar", "piano", "romance", "sad", "singer-songwriter", "songwriter"] },
-    { label: "Latin & Caribbean", genres: ["bossanova", "brazil", "forro", "latin", "latino", "pagode", "reggae", "reggaeton", "salsa", "samba", "sertanejo", "ska", "tango"] },
-    { label: "World & Regional", genres: ["british", "french", "german", "indian", "iranian", "j-dance", "j-rock", "malay", "philippines-opm", "spanish", "swedish", "turkish", "world-music"] },
-    { label: "Other & Moods", genres: ["ambient", "anime", "children", "chill", "classical", "comedy", "country", "disney", "gospel", "happy", "holidays", "honky-tonk", "jazz", "kids", "movies", "mpb", "new-age", "new-release", "opera", "party", "rainy-day", "road-trip", "show-tunes", "sleep", "soundtracks", "study", "summer", "work-out"] }
-];
+const RECENT = 4;
+const EDIT_PROFILE = "/dashboard/settings?tab=profile";
 
-interface ProfileForm {
-    username: string;
-    location: string;
-    website: string;
-    avatar_url: string;
-    bio: string;
-    genres: string[];
-}
+const linkClasses = "flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent";
 
-/** Empty text fields are saved as "not set". */
-function orNull(value: string): string | null {
-    const trimmed = value.trim();
-    return trimmed ? trimmed : null;
-}
-
-function formFromUser(user: UserProfile | undefined): ProfileForm {
-    return {
-        username: user?.username ?? "",
-        location: user?.location ?? "",
-        website: user?.website ?? "",
-        avatar_url: user?.avatar_url ?? "",
-        bio: user?.bio ?? "",
-        genres: user?.genres ?? [],
-    };
-}
-
+/** The producer's own page, as others see it. Everything on it is edited in Settings. */
 export default function ProfilePage() {
-    const router = useRouter();
-    const { resolvedTheme } = useTheme();
-    const isDark = resolvedTheme === "dark";
-    const { data: user, error: userError, refetch: refetchUser } = useCurrentUser();
+    const { data: user, error, refetch } = useCurrentUser();
     const { data: projects = [] } = useProjects();
-    const updateProfile = useUpdateProfile();
-    const toast = useToast();
-    const isSaving = updateProfile.isPending;
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [editForm, setEditForm] = useState<ProfileForm>(() => formFromUser(undefined));
-    const [isGenreModalOpen, setIsGenreModalOpen] = useState(false);
-    const [genreSearch, setGenreSearch] = useState("");
-    const [locationSuggestions, setLocationSuggestions] = useState<PlaceSuggestion[]>([]);
-    const [isSearchingLocation, setIsSearchingLocation] = useState(false);
-    const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setEditForm((prev) => ({ ...prev, avatar_url: reader.result as string }));
-            };
-            reader.readAsDataURL(file);
-        }
-    };
-
-    if (userError) {
-        return (
-            <ErrorState
-                error={userError}
-                title="Couldn't load your profile"
-                onRetry={() => refetchUser()}
-                className="max-w-xl mx-auto mt-12"
-            />
-        );
+    if (error) {
+        return <ErrorState error={error} title="Couldn't load your profile" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
     }
+    if (!user) return <div aria-hidden="true" className="mx-auto h-64 max-w-7xl bg-foreground/[0.04]" />;
 
-    if (!user) {
-        return (
-            <div className="flex h-full min-h-[50vh] items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-            </div>
-        );
-    }
+    const owned = projects.filter((project) => project.owner_id === user.id);
+    const shared = projects.filter((project) => project.owner_id !== user.id);
+    const recent = [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, RECENT);
+    const joined = new Date(user.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const website = user.website ? (user.website.startsWith("http") ? user.website : `https://${user.website}`) : null;
 
-    const startEditing = () => {
-        setEditForm(formFromUser(user));
-        setIsEditModalOpen(true);
-    };
-
-    const openGenreModal = () => {
-        setEditForm(formFromUser(user));
-        setIsGenreModalOpen(true);
-    };
-
-    const handleLocationSearch = (query: string) => {
-        setEditForm({ ...editForm, location: query });
-
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
-
-        if (query.length < 3) {
-            setLocationSuggestions([]);
-            return;
-        }
-
-        // Nominatim allows one request per second: wait for a pause in typing.
-        searchTimeoutRef.current = setTimeout(async () => {
-            setIsSearchingLocation(true);
-            setLocationSuggestions(await searchPlaces(query));
-            setIsSearchingLocation(false);
-        }, 600);
-    };
-
-    const selectLocation = (suggestion: PlaceSuggestion) => {
-        setEditForm({ ...editForm, location: suggestion.display_name });
-        setLocationSuggestions([]);
-    };
-
-    const handleUpdateProfile = () => {
-        updateProfile.mutate(
-            {
-                username: editForm.username.trim(),
-                location: orNull(editForm.location),
-                website: orNull(editForm.website),
-                avatar_url: orNull(editForm.avatar_url),
-                bio: orNull(editForm.bio),
-                genres: editForm.genres,
-            },
-            {
-                onSuccess: () => {
-                    toast.success("Profile saved.");
-                    setIsEditModalOpen(false);
-                },
-                onError: (error) => toast.error(errorMessage(error, "Couldn't save your profile.")),
-            },
-        );
-    };
-
-    const handleSaveGenres = () => {
-        updateProfile.mutate(
-            { genres: editForm.genres },
-            {
-                onSuccess: () => {
-                    toast.success("Production styles saved.");
-                    setIsGenreModalOpen(false);
-                },
-                onError: (error) => toast.error(errorMessage(error, "Couldn't save your production styles.")),
-            },
-        );
-    };
-
-    const { username, email, avatar_url, created_at, location, website, bio } = user;
-    const joinedDate = created_at ? new Date(created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Unknown Date';
-    const initials = username ? username.substring(0, 2).toUpperCase() : '??';
-    const shownAvatar = (isEditModalOpen ? editForm.avatar_url || avatar_url : avatar_url) || null;
     return (
-        <div className="max-w-7xl mx-auto space-y-8 pb-12">
-            {/* Header Section */}
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="flex flex-col md:flex-row gap-8 items-start relative rounded-2xl border border-foreground/[0.08] bg-background-secondary dark:bg-background-tertiary p-8 backdrop-blur-xl"
-            >
-                <div className="absolute right-8 top-8 z-10">
-                    {!isEditModalOpen ? (
-                        <button
-                            onClick={startEditing}
-                            className="px-5 py-2.5 bg-accent hover:bg-accent/90 text-accent-foreground text-sm font-medium rounded-xl transition-colors shadow-lg shadow-accent/20 flex items-center gap-2 relative"
-                        >
-                            <Edit2 size={16} /> Edit Profile
-                        </button>
-                    ) : (
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setIsEditModalOpen(false)}
-                                className="px-5 py-2.5 border border-foreground/10 hover:bg-foreground/5 text-foreground text-sm font-medium rounded-xl transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleUpdateProfile}
-                                disabled={isSaving}
-                                className="px-5 py-2.5 bg-accent hover:bg-accent/90 text-accent-foreground text-sm font-medium rounded-xl transition-colors shadow-lg shadow-accent/20 flex items-center gap-2"
-                            >
-                                {isSaving ? <Loader2 size={16} className="animate-spin" /> : "Save"}
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                <div className="relative group shrink-0">
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        onChange={handleFileChange}
-                        accept="image/*"
-                        className="hidden"
-                    />
-                    {shownAvatar ? (
-                        <div className="relative">
-                            {/* A plain img: the picture is any URL or a fresh data URI, which next/image can't optimize. */}
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={shownAvatar}
-                                alt={username}
-                                className={`h-32 w-32 md:h-40 md:w-40 rounded-full object-cover border-4 shadow-xl transition-all ${isDark ? "border-accent" : "border-white"
-                                    } ${isEditModalOpen ? "cursor-pointer hover:brightness-75" : ""}`}
-                                onClick={() => isEditModalOpen && fileInputRef.current?.click()}
-                            />
-                            {isEditModalOpen && (
-                                <button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="absolute bottom-1 right-1 bg-accent p-2 rounded-full text-accent-foreground shadow-lg hover:bg-accent/90 transition-all border-2 border-background-secondary"
-                                    title="Change picture"
-                                >
-                                    <Edit2 size={16} />
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div
-                            className={`h-32 w-32 md:h-40 md:w-40 rounded-full bg-accent flex items-center justify-center text-accent-foreground text-5xl font-bold shadow-xl relative border-4 ${isDark ? "border-accent" : "border-white"
-                                } ${isEditModalOpen ? "cursor-pointer hover:brightness-90" : ""}`}
-                            onClick={() => isEditModalOpen && fileInputRef.current?.click()}
-                        >
-                            {initials}
-                            {isEditModalOpen && (
-                                <button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="absolute bottom-1 right-1 bg-accent p-2 rounded-full text-accent-foreground shadow-lg hover:bg-accent/90 transition-all border-2 border-background-secondary"
-                                    title="Change picture"
-                                >
-                                    <Edit2 size={16} />
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                <div className="space-y-4 pt-2 flex-1 relative">
-                    <div>
-                        {isEditModalOpen ? (
-                            <input
-                                type="text"
-                                value={editForm.username}
-                                onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                                className="text-4xl font-medium tracking-tight mb-1 bg-transparent border-b border-accent/50 focus:border-accent focus:outline-none w-full max-w-sm text-foreground"
-                                style={{ fontFamily: "var(--font-syne)" }}
-                                placeholder="Pseudo"
-                            />
-                        ) : (
-                            <h1 className="text-4xl font-medium tracking-tight mb-1" style={{ fontFamily: "var(--font-syne)" }}>{username || 'Producer'}</h1>
-                        )}
-                        <p className="text-foreground/60 text-base">{email}</p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-10">
+            <header className="flex flex-wrap items-center gap-x-8 gap-y-6 border-b border-line pb-10">
+                <Avatar
+                    src={user.avatar_url}
+                    alt={user.username}
+                    name={user.username}
+                    className="size-28 shrink-0 border-2 border-primary object-cover sm:size-36"
+                />
+                <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-4">
+                    {/* the meter underlines the name, three quarters of its width */}
+                    <div className="inline-flex max-w-full flex-col gap-3 self-start">
+                        <h1 className="font-display text-hero font-extrabold break-words lining-nums uppercase">{user.username}</h1>
+                        <ActivityMeter projects={owned} />
                     </div>
+                    {user.bio && <p className="max-w-2xl text-foreground-muted">{user.bio}</p>}
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground-muted">
+                        {user.location && <span>{user.location}</span>}
+                        {website && (
+                            <a href={website} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4 hover:no-underline">
+                                {user.website?.replace(/^https?:\/\//, "")}
+                            </a>
+                        )}
+                        <span>Joined {joined}</span>
+                    </p>
+                </div>
+                <Link href={EDIT_PROFILE} className={buttonClasses("secondary")}>
+                    Edit profile
+                </Link>
+            </header>
 
-                    {isEditModalOpen ? (
-                        <textarea
-                            value={editForm.bio}
-                            onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
-                            placeholder="Write a short summary about yourself..."
-                            className="w-full bg-transparent border border-foreground/20 rounded-xl p-3 text-sm text-foreground focus:border-accent focus:outline-none placeholder:text-foreground/30 resize-none h-24 max-w-2xl"
-                        />
-                    ) : bio ? (
-                        <p className="text-foreground/80 text-sm max-w-2xl leading-relaxed">
-                            {bio}
-                        </p>
+            <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <section aria-labelledby="recent-projects" className="flex min-w-0 flex-col gap-4">
+                    <div className="flex items-baseline justify-between gap-4">
+                        <h2 id="recent-projects" className="font-display text-2xl font-extrabold lining-nums uppercase">
+                            Recent projects
+                        </h2>
+                        <Link href="/dashboard/projects" className={linkClasses}>
+                            All projects
+                            <ArrowRight size={12} aria-hidden="true" />
+                        </Link>
+                    </div>
+                    {recent.length === 0 ? (
+                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save in FL Studio and they show up here.</p>
                     ) : (
-                        <p className="text-foreground/50 italic text-sm max-w-2xl">
-                            No biography provided.
-                        </p>
-                    )}
-
-                    <div className="flex flex-col gap-3 text-sm text-foreground/60 font-light mt-4">
-                        {isEditModalOpen ? (
-                            <div className="flex flex-col gap-3 w-full max-w-md">
-                                <div className="flex items-center gap-2 relative">
-                                    <MapPin size={16} className="text-accent" />
-                                    <input
-                                        type="text"
-                                        value={editForm.location}
-                                        onChange={(e) => handleLocationSearch(e.target.value)}
-                                        className="bg-transparent border-b border-foreground/20 focus:border-accent focus:outline-none w-full text-foreground placeholder:text-foreground/30 py-1"
-                                        placeholder="Location (e.g. Paris, France)"
-                                    />
-                                    {isSearchingLocation && <Loader2 size={14} className="animate-spin text-accent absolute right-2" />}
-                                    {locationSuggestions.length > 0 && (
-                                        <div className="absolute z-[60] left-6 top-8 w-[calc(100%-1.5rem)] bg-background-secondary dark:bg-background-tertiary border border-foreground/20 rounded-xl overflow-hidden shadow-2xl backdrop-blur-3xl">
-                                            {locationSuggestions.map((suggestion) => (
-                                                <button
-                                                    key={suggestion.place_id}
-                                                    type="button"
-                                                    onClick={() => selectLocation(suggestion)}
-                                                    className="w-full px-4 py-3 text-left hover:bg-foreground/10 text-sm text-foreground transition-colors border-b border-foreground/10 last:border-none"
-                                                >
-                                                    {suggestion.display_name}
-                                                </button>
-                                            ))}
+                        <ul className="grid gap-4 sm:grid-cols-2">
+                            {recent.map((project) => (
+                                <li key={project.id}>
+                                    {/* framed under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
+                                    <Link
+                                        href={`/projects?id=${project.id}`}
+                                        className="group flex h-full flex-col gap-3 border border-line p-5 hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-foreground dark:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]"
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <Badge tone={project.is_public ? "inverse" : "neutral"}>
+                                                {project.is_public ? "Public" : "Private"}
+                                            </Badge>
+                                            {project.category && (
+                                                <span className="truncate text-sm text-foreground-muted">{project.category}</span>
+                                            )}
                                         </div>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <LinkIcon size={16} className="text-accent" />
-                                    <input
-                                        type="text"
-                                        value={editForm.website}
-                                        onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
-                                        className="bg-transparent border-b border-foreground/20 focus:border-accent focus:outline-none w-full text-foreground placeholder:text-foreground/30 py-1"
-                                        placeholder="Website URL"
-                                    />
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex flex-wrap items-center gap-6">
-                                {location && (
-                                    <span className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-default">
-                                        <MapPin size={16} className="text-accent" /> {location}
-                                    </span>
-                                )}
-                                {website && (
-                                    <span className="flex items-center gap-1.5">
-                                        <LinkIcon size={16} className="text-accent" />
-                                        <a href={website.startsWith('http') ? website : `https://${website}`} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                                            {website.replace(/^https?:\/\//, '')}
-                                        </a>
-                                    </span>
-                                )}
-                                <span className="flex items-center gap-1.5"><Calendar size={16} /> Joined {joinedDate}</span>
-                            </div>
-                        )}
-                        {isEditModalOpen && (
-                            <span className="flex items-center gap-1.5 mt-1"><Calendar size={16} /> Joined {joinedDate}</span>
-                        )}
-                    </div>
-
-                </div>
-            </motion.div>
-
-            {/* Production Styles */}
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="rounded-2xl border border-foreground/[0.08] bg-background-secondary dark:bg-background-tertiary p-6 backdrop-blur-xl"
-            >
-                <div className="flex items-center justify-between mb-5">
-                    <div className="flex items-center gap-2">
-                        <Music size={18} className="text-accent" />
-                        <h2 className="text-base font-medium" style={{ fontFamily: "var(--font-syne)" }}>Production Styles</h2>
-                    </div>
-                    <button
-                        onClick={openGenreModal}
-                        className="flex items-center gap-2 text-xs text-foreground/60 hover:text-foreground border border-foreground/10 px-4 py-2 rounded-xl transition-colors hover:bg-foreground/5"
-                    >
-                        <Edit2 size={14} /> Edit
-                    </button>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    {user?.genres && user.genres.length > 0 ? (
-                        user.genres.map((genre: string) => (
-                            <span key={genre} className="px-4 py-2 rounded-xl border border-accent/20 bg-accent/10 text-accent text-sm font-medium capitalize">
-                                {genre.replace(/-/g, ' ')}
-                            </span>
-                        ))
-                    ) : (
-                        <p className="text-sm text-foreground/40 italic">No production styles selected.</p>
-                    )}
-                </div>
-            </motion.div>
-
-            {/* Genre Selection Modal */}
-            {isGenreModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setIsGenreModalOpen(false)}
-                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-                    />
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        className="relative w-full max-w-4xl max-h-[80vh] bg-background-secondary dark:bg-background-tertiary border border-foreground/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
-                    >
-                        <div className="p-6 border-b border-foreground/10 flex items-center justify-between">
-                            <div>
-                                <h2 className="text-xl font-medium" style={{ fontFamily: "var(--font-syne)" }}>Select Production Styles</h2>
-                                <p className="text-sm text-foreground/50 mt-1">Choose the genres that best describe your music.</p>
-                            </div>
-                            <button
-                                onClick={() => setIsGenreModalOpen(false)}
-                                className="p-2 hover:bg-foreground/5 rounded-full transition-colors"
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
-
-                        <div className="px-6 pt-6 pb-2 border-b border-foreground/10 relative">
-                            <Search size={16} className="absolute left-10 top-1/2 -translate-y-1/2 text-foreground/40 mt-2" />
-                            <input
-                                type="text"
-                                placeholder="Search styles..."
-                                value={genreSearch}
-                                onChange={(e) => setGenreSearch(e.target.value)}
-                                className="w-full bg-background/50 border border-foreground/10 rounded-xl py-3 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
-                            />
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                            {GENRE_GROUPS.map((group) => {
-                                const filteredGenres = group.genres.filter(g =>
-                                    g.replace(/-/g, ' ').toLowerCase().includes(genreSearch.toLowerCase())
-                                );
-
-                                if (filteredGenres.length === 0) return null;
-
-                                return (
-                                    <div key={group.label} className="space-y-4">
-                                        <h3 className="text-xs font-bold uppercase tracking-wider text-accent border-l-2 border-accent pl-3">
-                                            {group.label}
-                                        </h3>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                                            {filteredGenres.map((genre) => {
-                                                const isSelected = editForm.genres.includes(genre);
-                                                return (
-                                                    <button
-                                                        key={genre}
-                                                        onClick={() => {
-                                                            const newGenres = isSelected
-                                                                ? editForm.genres.filter(g => g !== genre)
-                                                                : [...editForm.genres, genre];
-                                                            setEditForm({ ...editForm, genres: newGenres });
-                                                        }}
-                                                        className={`px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center justify-between border ${isSelected
-                                                            ? "bg-accent border-accent text-accent-foreground"
-                                                            : "bg-foreground/5 border-foreground/10 text-foreground/60 hover:border-foreground/20 hover:text-foreground"
-                                                            }`}
-                                                    >
-                                                        <span className="capitalize text-left">{genre.replace(/-/g, ' ')}</span>
-                                                        {isSelected && <Check size={12} className="shrink-0 ml-1" />}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-
-                            {GENRE_GROUPS.every(group =>
-                                group.genres.filter(g => g.replace(/-/g, ' ').toLowerCase().includes(genreSearch.toLowerCase())).length === 0
-                            ) && (
-                                    <div className="text-center py-10 text-foreground/40 text-sm italic">
-                                        No genres found matching “{genreSearch}”
-                                    </div>
-                                )}
-                        </div>
-
-                        <div className="p-6 border-t border-foreground/10 bg-foreground/5 flex justify-end gap-3">
-                            <button
-                                onClick={() => {
-                                    setEditForm({ ...editForm, genres: user.genres ?? [] });
-                                    setIsGenreModalOpen(false);
-                                }}
-                                className="px-5 py-2 text-sm font-medium hover:bg-foreground/5 rounded-xl transition-colors disabled:opacity-50"
-                                disabled={isSaving}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSaveGenres}
-                                disabled={isSaving}
-                                className="px-6 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-xl hover:bg-accent/90 transition-colors shadow-lg shadow-accent/20 flex items-center gap-2"
-                            >
-                                {isSaving ? <Loader2 size={16} className="animate-spin" /> : "Confirm Selection"}
-                            </button>
-                        </div>
-                    </motion.div>
-                </div >
-            )
-            }
-
-            {/* Grid for Featured Projects & Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                {/* Featured Projects */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.2 }}
-                    className="lg:col-span-2 space-y-5"
-                >
-                    <div className="flex items-center gap-2 mb-2">
-                        <Heart size={18} className="text-accent" />
-                        <h2 className="text-base font-medium" style={{ fontFamily: "var(--font-syne)" }}>Recent Projects</h2>
-                    </div>
-
-                    <div className="space-y-4">
-                        {projects.slice(0, 3).map((project) => (
-                            <div
-                                key={project.id}
-                                className="rounded-2xl border border-foreground/[0.08] bg-background-secondary dark:bg-background-tertiary p-6 hover:opacity-95 dark:hover:bg-background-tertiary/60 transition-all cursor-pointer backdrop-blur-xl group"
-                                onClick={() => router.push(`/projects?id=${project.id}`)}
-                            >
-                                <div className="flex items-start justify-between mb-4">
-                                    <div>
-                                        <h3 className="text-lg font-medium flex items-center gap-2 group-hover:text-accent transition-colors">
-                                            <div className="w-2 h-2 rounded-full bg-accent"></div>
-                                            <span>{project.name}</span>
-                                        </h3>
+                                        <p title={project.name} className="truncate text-lg font-bold dark:group-hover:text-accent">
+                                            {project.name}
+                                        </p>
                                         {project.description && (
-                                            <p className="text-sm text-foreground/60 mt-1 font-light">{project.description}</p>
+                                            <p className="line-clamp-2 text-sm text-foreground-muted">{project.description}</p>
                                         )}
-                                    </div>
-                                    <span className="text-xs text-foreground/40 font-light">
-                                        {new Date(project.created_at).toLocaleDateString()}
-                                    </span>
-                                </div>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
 
-                                <div className="flex items-center gap-3 mb-5">
-                                    <span className="px-2.5 py-1 rounded-md bg-foreground/5 border border-foreground/10 text-xs font-medium">{project.category}</span>
-                                    {project.is_public && (
-                                        <span className="px-2.5 py-1 rounded-md bg-foreground/5 border border-foreground/10 text-xs font-medium">Public</span>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
-
-                        {projects.length === 0 && (
-                            <div className="text-sm text-foreground/50 italic p-6 text-center border border-foreground/10 rounded-2xl bg-background-secondary dark:bg-background-tertiary">
-                                No projects created yet.
-                            </div>
+                <aside className="flex min-w-0 flex-col gap-6">
+                    <StatGrid
+                        variant="display"
+                        minCellWidth="8rem"
+                        stats={[
+                            { label: "Projects", value: owned.length },
+                            { label: "Collaborations", value: shared.length },
+                        ]}
+                    />
+                    <section aria-labelledby="production-styles" className="flex flex-col gap-4 border border-line p-5">
+                        <div className="flex items-baseline justify-between gap-4">
+                            <h2 id="production-styles" className="caps-label text-foreground-muted">
+                                Production styles
+                            </h2>
+                            <Link href={EDIT_PROFILE} className={linkClasses}>
+                                Edit
+                            </Link>
+                        </div>
+                        {user.genres && user.genres.length > 0 ? (
+                            <ul className="flex flex-wrap gap-2">
+                                {user.genres.map((genre) => (
+                                    <li key={genre} className="flex h-8 items-center border border-line px-3 caps-label">
+                                        {genreLabel(genre)}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-sm text-foreground-muted">No style picked yet.</p>
                         )}
-                    </div>
-                </motion.div>
-
-                {/* Activity and Stats */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.3 }}
-                    className="space-y-6"
-                >
-                    <div className="flex items-center gap-2 mb-2">
-                        <Headphones size={18} className="text-foreground/80" />
-                        <h2 className="text-base font-medium" style={{ fontFamily: "var(--font-syne)" }}>Stats</h2>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col rounded-2xl border border-foreground/[0.08] bg-background-secondary dark:bg-background-tertiary p-5 backdrop-blur-xl hover:opacity-95 dark:hover:bg-background-tertiary/60 transition-colors cursor-pointer" onClick={() => router.push("/dashboard")}>
-                            <span className="text-xs text-foreground/50 font-light">Projects</span>
-                            <p className="text-2xl font-medium mt-1 tracking-tight">{projects.filter((p) => p.owner_id === user.id).length}</p>
-                        </div>
-                        <div className="flex flex-col rounded-2xl border border-foreground/[0.08] bg-background-secondary dark:bg-background-tertiary p-5 backdrop-blur-xl hover:opacity-95 dark:hover:bg-background-tertiary/60 transition-colors cursor-pointer" onClick={() => router.push("/dashboard")}>
-                            <span className="text-xs text-foreground/50 font-light">Collaborations</span>
-                            <p className="text-2xl font-medium mt-1 tracking-tight">{projects.filter((p) => p.owner_id !== user.id).length}</p>
-                        </div>
-                    </div>
-                </motion.div>
-
+                    </section>
+                </aside>
             </div>
-
-        </div >
+        </div>
     );
 }

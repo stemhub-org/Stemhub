@@ -21,11 +21,12 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
     return (
         <Link
             href={`/projects?id=${project.id}`}
-            className="flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+            className="group flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
         >
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="truncate text-lg font-bold">{project.name}</span>
+                    {/* Lime under the pointer at night only: by day nothing changes */}
+                    <span className="truncate text-lg font-bold transition-colors duration-150 dark:group-hover:text-accent">{project.name}</span>
                     <Badge tone={project.is_public ? "inverse" : "neutral"}>{project.is_public ? "Public" : "Private"}</Badge>
                     {shared && <Badge tone="inverse">Shared</Badge>}
                 </div>

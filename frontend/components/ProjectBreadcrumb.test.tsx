@@ -77,6 +77,15 @@ describe("ProjectBreadcrumb", () => {
         expect(screen.queryByText("Project")).toBeNull();
     });
 
+    it("shows where you are in the admin pages", () => {
+        location.pathname = "/admin/users";
+        renderBreadcrumb();
+
+        expect(screen.getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/dashboard");
+        expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/admin");
+        expect(screen.getByText("Users").getAttribute("aria-current")).toBe("page");
+    });
+
     it("shows nothing outside the project pages", () => {
         location.pathname = "/dashboard";
         const { container } = renderBreadcrumb();

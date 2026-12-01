@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { BrandTile, Wordmark } from "./BrandMark";
+import { BrandFigure, Wordmark } from "./BrandMark";
 import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
 
 const navLinks = [
@@ -34,7 +34,7 @@ export default function Navbar() {
     >
       <nav className={`${CONTAINER} flex items-center justify-between gap-6 border-b-2 border-ink py-4`}>
         <Link href="/" className="flex items-center gap-2.5" aria-label="StemHub, accueil">
-          <BrandTile className="h-9 w-9" />
+          <BrandFigure className="h-8 w-auto" />
           <Wordmark className="text-xl" />
         </Link>
 

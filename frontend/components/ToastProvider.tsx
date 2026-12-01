@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                         >
                             <span
                                 aria-hidden="true"
-                                className={cn("mt-1.5 size-2 shrink-0", t.variant === "success" ? "bg-accent" : "bg-signal")}
+                                className={cn("mt-1.5 size-2 shrink-0", t.variant === "success" ? "lime-marker" : "bg-signal")}
                             />
                             <p className="flex-1 text-sm text-foreground">{t.message}</p>
                             <button

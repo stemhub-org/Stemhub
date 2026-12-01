@@ -9,7 +9,7 @@ export interface StatusLedProps {
 }
 
 const ledClasses: Record<LedStatus, string> = {
-    active: "bg-accent",
+    active: "lime-marker",
     syncing: "bg-slate motion-safe:animate-pulse",
     failed: "bg-signal",
     idle: "bg-foreground-muted/40",

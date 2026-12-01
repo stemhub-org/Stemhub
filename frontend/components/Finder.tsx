@@ -2,18 +2,19 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Compass, FolderClosed, LayoutGrid, Search, Settings, UserRound } from "lucide-react";
+import { Search } from "lucide-react";
+import { ClipsIcon, FadersIcon, PadsIcon, ProfileIcon, SignalIcon } from "@/components/StudioIcons";
 import { initialsOf } from "@/components/ui/Avatar";
 import { useProjects } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
 import { cn } from "@/lib/utils";
 
 const pages = [
-    { name: "Overview", href: "/dashboard", icon: LayoutGrid },
-    { name: "Projects", href: "/dashboard/projects", icon: FolderClosed },
-    { name: "Explore", href: "/dashboard/explore", icon: Compass },
-    { name: "Profile", href: "/dashboard/profile", icon: UserRound },
-    { name: "Settings", href: "/dashboard/settings", icon: Settings },
+    { name: "Overview", href: "/dashboard", icon: PadsIcon },
+    { name: "Projects", href: "/dashboard/projects", icon: ClipsIcon },
+    { name: "Explore", href: "/dashboard/explore", icon: SignalIcon },
+    { name: "Profile", href: "/dashboard/profile", icon: ProfileIcon },
+    { name: "Settings", href: "/dashboard/settings", icon: FadersIcon },
 ];
 
 const RECENT_PROJECTS = 6;
@@ -157,7 +158,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                                     <ResultIcon result={result} />
                                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{result.label}</span>
                                     <span className="shrink-0 caps-label text-foreground-muted">{result.meta}</span>
-                                    {selected && <span aria-hidden="true" className="size-1.5 shrink-0 bg-accent" />}
+                                    {selected && <span aria-hidden="true" className="size-2 shrink-0 lime-marker" />}
                                 </div>
                             </li>
                         );
@@ -184,10 +185,10 @@ function ResultIcon({ result }: { result: Result }) {
             </span>
         );
     }
-    const Icon = pages.find((page) => page.href === result.href)?.icon ?? LayoutGrid;
+    const Icon = pages.find((page) => page.href === result.href)?.icon ?? PadsIcon;
     return (
         <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center border border-line text-foreground-muted">
-            <Icon size={14} strokeWidth={1.75} />
+            <Icon size={14} />
         </span>
     );
 }

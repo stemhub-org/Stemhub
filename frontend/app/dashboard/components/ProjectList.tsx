@@ -34,16 +34,17 @@ export function ProjectList({ projects, currentUserId }: ProjectListProps) {
                     <li key={project.id} className="border-b border-line last:border-b-0">
                         <Link
                             href={`/projects?id=${project.id}`}
-                            className="flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                            className="group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
                         >
                             <span
                                 aria-hidden="true"
-                                className="flex size-10 shrink-0 items-center justify-center bg-foreground text-xs font-extrabold text-background"
+                                className="flex size-10 shrink-0 items-center justify-center bg-foreground text-xs font-extrabold text-background transition-colors duration-150 dark:group-hover:bg-primary dark:group-hover:text-ink"
                             >
                                 {initialsOf(project.name)}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate font-semibold">{project.name}</span>
+                                {/* Lime under the pointer at night only, like the initials: by day nothing changes */}
+                                <span className="block truncate font-semibold transition-colors duration-150 dark:group-hover:text-accent">{project.name}</span>
                                 <span className="block truncate text-sm text-foreground-muted">
                                     {formatTimeAgo(project.created_at)}
                                     {project.description && ` · ${project.description}`}
