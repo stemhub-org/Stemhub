@@ -10,6 +10,7 @@ import type {
     TopContributorsResponse,
     VersionDiffHistoryEntry,
 } from "@/types/project";
+import type { Challenge, CommunityEvent, ExploreFeedItem, ExploreProject, PlatformUpdate, Producer } from "@/types/explore";
 import type { AcceptPullRequest, NewPullRequest, PullRequest, PullRequestMixerDiff } from "@/types/pullRequest";
 import type { StorageUsage, UserProfile } from "@/types/user";
 import { ApiError, apiFetch } from "./api";
@@ -35,6 +36,7 @@ export const queryKeys = {
     /** Under its pull request's key: invalidating the pull request reloads its diff too. */
     pullRequestDiff: (pullRequestId: string) => ["pull-requests", pullRequestId, "diff"] as const,
     collaborators: (projectId: string) => ["projects", projectId, "collaborators"] as const,
+    explore: (part: string) => ["explore", part] as const,
 };
 
 export function useCurrentUser() {
@@ -300,4 +302,49 @@ export function useAcceptPullRequest(projectId: string) {
             }),
         ({ pullRequestId }) => pullRequestId,
     );
+}
+
+// ── Explore and community ──
+
+export function useExploreFeed() {
+    return useQuery<ExploreFeedItem[], ApiError>({
+        queryKey: queryKeys.explore("feed"),
+        queryFn: () => apiFetch("/explore/feed"),
+    });
+}
+
+export function useExploreProducers() {
+    return useQuery<Producer[], ApiError>({
+        queryKey: queryKeys.explore("producers"),
+        queryFn: () => apiFetch("/explore/producers"),
+    });
+}
+
+/** Public projects, the most liked first. */
+export function useExploreProjects() {
+    return useQuery<ExploreProject[], ApiError>({
+        queryKey: queryKeys.explore("projects"),
+        queryFn: () => apiFetch("/explore/projects?sort_by=trending"),
+    });
+}
+
+export function useChangelog() {
+    return useQuery<PlatformUpdate[], ApiError>({
+        queryKey: queryKeys.explore("changelog"),
+        queryFn: () => apiFetch("/explore/changelog"),
+    });
+}
+
+export function useChallenges() {
+    return useQuery<Challenge[], ApiError>({
+        queryKey: queryKeys.explore("challenges"),
+        queryFn: () => apiFetch("/community/challenges?status=active"),
+    });
+}
+
+export function useCommunityEvents() {
+    return useQuery<CommunityEvent[], ApiError>({
+        queryKey: queryKeys.explore("events"),
+        queryFn: () => apiFetch("/community/events"),
+    });
 }

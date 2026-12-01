@@ -106,6 +106,10 @@
   --text-title: clamp(2rem, 3vw + 1rem, 2.75rem);
   --text-title--line-height: 0.95;
   --text-title--letter-spacing: -0.03em;
+  /* a page's own big title when it stands alone, centred (Explore) */
+  --text-hero: clamp(2.5rem, 4vw + 1rem, 3.75rem);
+  --text-hero--line-height: 0.95;
+  --text-hero--letter-spacing: -0.03em;
   --text-figure: 2.5rem;
   --text-figure--line-height: 1;
   --text-figure--letter-spacing: -0.02em;

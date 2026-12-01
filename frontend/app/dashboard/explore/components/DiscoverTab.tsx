@@ -1,0 +1,133 @@
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Avatar } from "@/components/ui/Avatar";
+import { useExploreProducers, useExploreProjects } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import type { Producer } from "@/types/explore";
+import { DEMO_PRODUCERS, demoProjects } from "../demo";
+import { Panel } from "./Panel";
+
+const HOT = 6;
+const TRENDING = 4;
+
+/** Public projects as big cards, and producers on the side. */
+export function DiscoverTab() {
+    const projects = useExploreProjects();
+    const producersQuery = useExploreProducers();
+    const [now] = useState(() => Date.now());
+    // an account without a name can't be shown as a producer
+    const realProducers = producersQuery.data?.filter((producer) => producer.username.trim()) ?? [];
+    // examples until there is real data, see demo.ts
+    const projectsAreExamples = projects.data?.length === 0;
+    const hot = projectsAreExamples ? demoProjects(now) : (projects.data ?? []);
+    const producersAreExamples = producersQuery.isSuccess && realProducers.length === 0;
+    const producers = producersAreExamples ? DEMO_PRODUCERS : realProducers;
+
+    return (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <Panel
+                title="Hot this week"
+                aside="Public projects, the most liked first"
+                status={projects}
+                example={projectsAreExamples}
+            >
+                {/* each card draws its right and bottom line; the outer ones are clipped so they don't double the frame */}
+                <div className="overflow-hidden">
+                    <ol className="-mr-px -mb-px grid sm:grid-cols-2 2xl:grid-cols-3">
+                        {hot.slice(0, HOT).map((project, index) => (
+                            <li key={project.id} className="border-r border-b border-line bg-background">
+                                <ProjectCard
+                                    href={projectsAreExamples ? undefined : `/projects?id=${project.id}`}
+                                    className={cn(
+                                        "flex h-full min-h-48 flex-col justify-between gap-6 p-5 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
+                                        // the top project gets the Lime, like the first place on a chart
+                                        index === 0 && "bg-primary text-primary-foreground",
+                                        !projectsAreExamples && (index === 0 ? "hover:bg-primary/90" : "hover:bg-foreground/[0.03]"),
+                                    )}
+                                >
+                                    <div className="flex flex-col gap-3">
+                                        <span className="caps-label tabular-nums">#{index + 1}</span>
+                                        <span
+                                            title={project.name}
+                                            className="line-clamp-2 font-display text-2xl font-extrabold break-words uppercase lining-nums"
+                                        >
+                                            {project.name}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-end justify-between gap-3">
+                                        <div className="min-w-0 text-sm">
+                                            <p className="truncate font-bold">by {project.owner.username}</p>
+                                            {project.category && <p className={cn("truncate", index !== 0 && "text-foreground-muted")}>{project.category}</p>}
+                                        </div>
+                                        {project.like_count > 0 && (
+                                            // turns red under the pointer, like the delete buttons; Ink on the Lime card
+                                            <span
+                                                className={cn(
+                                                    "inline-flex h-6 shrink-0 items-center border px-2 caps-label transition-colors duration-150",
+                                                    "hover:border-signal hover:bg-signal hover:text-ink",
+                                                    index === 0 ? "border-ink text-ink" : "border-line text-foreground-muted",
+                                                )}
+                                            >
+                                                {project.like_count} likes
+                                            </span>
+                                        )}
+                                    </div>
+                                </ProjectCard>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </Panel>
+
+            <div className="flex min-w-0 flex-col gap-6">
+                <Panel title="Trending producers" status={producersQuery} example={producersAreExamples}>
+                    <ol>
+                        {producers.slice(0, TRENDING).map((producer, index) => (
+                            <ProducerRow key={producer.id} producer={producer} rank={index + 1} />
+                        ))}
+                    </ol>
+                </Panel>
+                {producers.length > TRENDING && (
+                    <Panel title="Suggested collabs" status={producersQuery} example={producersAreExamples}>
+                        <ul>
+                            {producers.slice(TRENDING, TRENDING + 3).map((producer) => (
+                                <ProducerRow key={producer.id} producer={producer} />
+                            ))}
+                        </ul>
+                    </Panel>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** A link to the project, or a plain block for an example that leads nowhere. */
+function ProjectCard({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
+    if (!href) return <div className={className}>{children}</div>;
+    return (
+        <Link href={href} className={className}>
+            {children}
+        </Link>
+    );
+}
+
+function ProducerRow({ producer, rank }: { producer: Producer; rank?: number }) {
+    const genres = producer.genres?.slice(0, 3).join(" · ");
+    return (
+        <li className="flex min-h-16 items-center gap-3 border-b border-line px-5 py-3 last:border-b-0">
+            {rank !== undefined && <span className="w-4 shrink-0 caps-label text-foreground-muted tabular-nums">{rank}</span>}
+            <Avatar src={producer.avatar_url} alt={producer.username} name={producer.username} className="size-9 shrink-0 object-cover" />
+            <div className="flex min-w-0 flex-col">
+                <span title={producer.username} className="truncate text-sm font-bold">
+                    {producer.username}
+                </span>
+                {producer.follower_count > 0 && (
+                    <span className="text-xs text-foreground-muted tabular-nums">
+                        {producer.follower_count} {producer.follower_count === 1 ? "follower" : "followers"}
+                    </span>
+                )}
+                {genres && <span className="truncate text-xs text-foreground-muted">{genres}</span>}
+            </div>
+        </li>
+    );
+}
