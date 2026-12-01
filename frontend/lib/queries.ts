@@ -10,7 +10,7 @@ import type {
     TopContributorsResponse,
     VersionDiffHistoryEntry,
 } from "@/types/project";
-import type { Challenge, CommunityEvent, ExploreFeedItem, ExploreProject, PlatformUpdate, Producer } from "@/types/explore";
+import type { Challenge, CommunityEvent, CreatorSort, ExploreFeedItem, ExploreProject, PlatformUpdate, Producer } from "@/types/explore";
 import type { AcceptPullRequest, NewPullRequest, PullRequest, PullRequestMixerDiff } from "@/types/pullRequest";
 import type { StorageUsage, UserProfile } from "@/types/user";
 import { ApiError, apiFetch } from "./api";
@@ -313,10 +313,11 @@ export function useExploreFeed() {
     });
 }
 
-export function useExploreProducers() {
+/** Creators with a public project, ranked as asked: see docs/explore-creator-ranking.md. Each ranking is loaded once. */
+export function useExploreProducers(sort: CreatorSort = "trending") {
     return useQuery<Producer[], ApiError>({
-        queryKey: queryKeys.explore("producers"),
-        queryFn: () => apiFetch("/explore/producers"),
+        queryKey: queryKeys.explore(`producers:${sort}`),
+        queryFn: () => apiFetch(`/explore/producers?sort=${sort}`),
     });
 }
 
