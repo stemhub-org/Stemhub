@@ -30,7 +30,16 @@ export interface Producer {
     bio: string | null;
     follower_count: number;
     genres: string[] | null;
+    // what GET /explore/producers ranks on, see docs/explore-creator-ranking.md
+    public_project_count: number;
+    views_30d: number;
+    views_7d: number;
+    new_followers_7d: number;
+    versions_7d: number;
+    trending_score: number;
 }
+
+export type CreatorSort = "trending" | "most_viewed";
 
 export interface PlatformUpdate {
     id: string;

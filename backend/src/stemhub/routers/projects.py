@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
 from stemhub.models import Branch, Collaborator, Project, User, Version
+from stemhub.project_views import record_project_view
 from stemhub.routers._project_access import (
     get_project_with_owner_access,
     get_project_with_read_access,
@@ -176,13 +177,17 @@ async def get_project(
         owner=OwnerSummary(id=project.owner.id, username=project.owner.username),
     )
 
-    return ProjectSummaryResponse(
+    summary = ProjectSummaryResponse(
         project=project_detail,
         branches=[BranchResponse.model_validate(b) for b in branches],
         recent_versions=recent_versions_data,
         latest_version_id=recent_versions_data[0].id if recent_versions_data else None,
         has_preview=has_preview,
     )
+    # Feeds the "most viewed" and "trending" creators of the explore page.
+    # Last, once the response is built: it commits, or rolls back on failure.
+    await record_project_view(db, project=project, viewer=current_user)
+    return summary
 
 
 @router.post("/{project_id}/preview", status_code=status.HTTP_200_OK)

@@ -64,6 +64,20 @@ function renderPage() {
 
 const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 
+function creator(username: string, signals: Record<string, number>) {
+    return {
+        id: username, username, avatar_url: null, bio: null, genres: [], follower_count: 0, public_project_count: 1,
+        views_30d: 0, views_7d: 0, new_followers_7d: 0, versions_7d: 0, trending_score: 0, ...signals,
+    };
+}
+
+function stubCreators() {
+    stubApi({
+        "/explore/producers?sort=trending": () => json([creator("rising", { views_7d: 12, new_followers_7d: 2, trending_score: 22 })]),
+        "/explore/producers?sort=most_viewed": () => json([creator("veteran", { views_30d: 250 })]),
+    });
+}
+
 describe("ExplorePage", () => {
     it("says why the activity feed is empty", async () => {
         stubApi();
@@ -93,8 +107,48 @@ describe("ExplorePage", () => {
         openTab("Discover");
 
         expect((await screen.findByRole("link", { name: /Night Bus/ })).getAttribute("href")).toBe("/projects?id=p1");
-        const producers = await screen.findByRole("region", { name: "Trending producers" });
+        const producers = await screen.findByRole("region", { name: "Top producers" });
         expect(within(producers).getAllByRole("listitem")).toHaveLength(1);
+    });
+
+    it("ranks producers by trending first, with this week's activity", async () => {
+        stubCreators();
+        renderPage();
+        openTab("Discover");
+
+        const top = await screen.findByRole("region", { name: "Top producers" });
+        expect(await within(top).findByText("rising")).toBeTruthy();
+        expect(within(top).getByText("12 views · +2 followers this week")).toBeTruthy();
+        expect((within(top).getByRole("radio", { name: "Trending" }) as HTMLInputElement).checked).toBe(true);
+    });
+
+    it("switches to the most viewed producers, loading them once", async () => {
+        stubCreators();
+        renderPage();
+        openTab("Discover");
+        const top = await screen.findByRole("region", { name: "Top producers" });
+        await within(top).findByText("rising");
+
+        fireEvent.click(within(top).getByRole("radio", { name: "Most viewed" }));
+        expect(await within(top).findByText("veteran")).toBeTruthy();
+        expect(within(top).getByText("250 views in 30 days")).toBeTruthy();
+        expect(within(top).getByText("Most viewed in the last 30 days")).toBeTruthy();
+
+        fireEvent.click(within(top).getByRole("radio", { name: "Trending" }));
+        fireEvent.click(within(top).getByRole("radio", { name: "Most viewed" }));
+        const calls = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("sort=most_viewed"));
+        expect(calls).toHaveLength(1);
+    });
+
+    it("never makes up producers when there are none", async () => {
+        stubApi({ "/explore/producers": () => json([]) });
+        renderPage();
+        openTab("Discover");
+
+        const top = await screen.findByRole("region", { name: "Top producers" });
+        expect(await within(top).findByText("No producer with a public project yet.")).toBeTruthy();
+        expect(within(top).queryByText("Example")).toBeNull();
+        expect(within(top).queryByRole("listitem")).toBeNull();
     });
 
     it("shows an error it can retry when a section fails", async () => {

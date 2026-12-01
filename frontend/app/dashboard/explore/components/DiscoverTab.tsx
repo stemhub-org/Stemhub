@@ -1,27 +1,32 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { useExploreProducers, useExploreProjects } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-import type { Producer } from "@/types/explore";
-import { DEMO_PRODUCERS, demoProjects } from "../demo";
+import type { CreatorSort, Producer } from "@/types/explore";
+import { CREATOR_SORTS, creatorRankReason } from "../creatorRanking";
+import { demoProjects } from "../demo";
 import { Panel } from "./Panel";
 
 const HOT = 6;
-const TRENDING = 4;
+const TOP = 5;
+const SUGGESTED = 3;
 
 /** Public projects as big cards, and producers on the side. */
 export function DiscoverTab() {
     const projects = useExploreProjects();
+    const [sort, setSort] = useState<CreatorSort>("trending");
+    // the suggestions always come from the trending list; the top list follows the switch
     const producersQuery = useExploreProducers();
+    const rankedQuery = useExploreProducers(sort);
     const [now] = useState(() => Date.now());
-    // an account without a name can't be shown as a producer
-    const realProducers = producersQuery.data?.filter((producer) => producer.username.trim()) ?? [];
-    // examples until there is real data, see demo.ts
+    const producers = named(producersQuery.data);
+    const ranked = named(rankedQuery.data);
+    // example projects until there is real data, see demo.ts; producers are always real
     const projectsAreExamples = projects.data?.length === 0;
     const hot = projectsAreExamples ? demoProjects(now) : (projects.data ?? []);
-    const producersAreExamples = producersQuery.isSuccess && realProducers.length === 0;
-    const producers = producersAreExamples ? DEMO_PRODUCERS : realProducers;
+    const sortInfo = CREATOR_SORTS.find(({ value }) => value === sort) ?? CREATOR_SORTS[0];
 
     return (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -80,17 +85,38 @@ export function DiscoverTab() {
             </Panel>
 
             <div className="flex min-w-0 flex-col gap-6">
-                <Panel title="Trending producers" status={producersQuery} example={producersAreExamples}>
+                <Panel
+                    title="Top producers"
+                    aside={sortInfo.subtitle}
+                    actions={
+                        <ChoiceChips
+                            legend="Rank producers by"
+                            hideLegend
+                            variant="joined"
+                            options={CREATOR_SORTS}
+                            value={sort}
+                            onChange={setSort}
+                        />
+                    }
+                    status={rankedQuery}
+                    isEmpty={ranked.length === 0}
+                    empty="No producer with a public project yet."
+                >
                     <ol>
-                        {producers.slice(0, TRENDING).map((producer, index) => (
-                            <ProducerRow key={producer.id} producer={producer} rank={index + 1} />
+                        {ranked.slice(0, TOP).map((producer, index) => (
+                            <ProducerRow
+                                key={producer.id}
+                                producer={producer}
+                                rank={index + 1}
+                                reason={creatorRankReason(producer, sort)}
+                            />
                         ))}
                     </ol>
                 </Panel>
-                {producers.length > TRENDING && (
-                    <Panel title="Suggested collabs" status={producersQuery} example={producersAreExamples}>
+                {producers.length > TOP && (
+                    <Panel title="Suggested collabs" status={producersQuery}>
                         <ul>
-                            {producers.slice(TRENDING, TRENDING + 3).map((producer) => (
+                            {producers.slice(TOP, TOP + SUGGESTED).map((producer) => (
                                 <ProducerRow key={producer.id} producer={producer} />
                             ))}
                         </ul>
@@ -111,7 +137,13 @@ function ProjectCard({ href, className, children }: { href?: string; className: 
     );
 }
 
-function ProducerRow({ producer, rank }: { producer: Producer; rank?: number }) {
+/** An account without a name can't be shown as a producer. */
+function named(producers: Producer[] | undefined): Producer[] {
+    return producers?.filter((producer) => producer.username.trim()) ?? [];
+}
+
+/** `reason` says what the rank is based on; without it, the follower count. */
+function ProducerRow({ producer, rank, reason }: { producer: Producer; rank?: number; reason?: string }) {
     const genres = producer.genres?.slice(0, 3).join(" · ");
     return (
         <li className="flex min-h-16 items-center gap-3 border-b border-line px-5 py-3 last:border-b-0">
@@ -121,7 +153,9 @@ function ProducerRow({ producer, rank }: { producer: Producer; rank?: number }) 
                 <span title={producer.username} className="truncate text-sm font-bold">
                     {producer.username}
                 </span>
-                {producer.follower_count > 0 && (
+                {reason ? (
+                    <span className="truncate text-xs text-foreground-muted tabular-nums">{reason}</span>
+                ) : producer.follower_count > 0 && (
                     <span className="text-xs text-foreground-muted tabular-nums">
                         {producer.follower_count} {producer.follower_count === 1 ? "follower" : "followers"}
                     </span>

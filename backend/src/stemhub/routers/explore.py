@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -8,6 +9,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
+from ..creator_ranking import CreatorSort, rank_creators, trending_score
+from ..creator_signals import load_creator_signals
 from ..models import Project, User, UserFollow, PlatformUpdate
 from ..schemas import ExploreProjectResponse, ExploreFeedResponse, ProducerResponse, PlatformUpdateResponse
 from ..auth import get_current_user
@@ -95,39 +98,38 @@ async def get_explore_feed(
 
 @router.get("/producers", response_model=list[ProducerResponse])
 async def get_explore_producers(
+    sort: CreatorSort = Query(
+        CreatorSort.TRENDING,
+        description="'trending': most activity in the last 7 days, recent first; "
+        "'most_viewed': most views of their public projects in the last 30 days",
+    ),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db)
 ):
-    """List users/producers, sortable by popularity/followers."""
-    subq = select(
-        UserFollow.followed_id, 
-        func.count(UserFollow.follower_id).label("follower_count")
-    ).group_by(UserFollow.followed_id).subquery()
-    
-    stmt = (
-        select(User, subq.c.follower_count)
-        .outerjoin(subq, User.id == subq.c.followed_id)
-        .where(User.is_active == True)
-        .order_by(desc(func.coalesce(subq.c.follower_count, 0)))
-        .limit(limit)
-        .offset(offset)
-    )
-    
-    result = await db.execute(stmt)
-    rows = result.all()
-    
-    producers = []
-    for user, f_count in rows:
-        producers.append(ProducerResponse(
-            id=user.id,
-            username=user.username,
-            avatar_url=user.avatar_url,
-            bio=user.bio,
-            follower_count=f_count or 0,
-            genres=user.genres
-        ))
-    return producers
+    """Creators with at least one public project, ranked as described in
+    docs/explore-creator-ranking.md."""
+    creators = await load_creator_signals(db, datetime.now(timezone.utc))
+    users = {signals.user_id: user for user, signals in creators}
+    ranked = rank_creators([signals for _, signals in creators], sort)
+
+    return [
+        ProducerResponse(
+            id=signals.user_id,
+            username=signals.username,
+            avatar_url=users[signals.user_id].avatar_url,
+            bio=users[signals.user_id].bio,
+            genres=users[signals.user_id].genres,
+            follower_count=signals.follower_count,
+            public_project_count=signals.public_project_count,
+            views_30d=signals.views_30d,
+            views_7d=signals.views.total,
+            new_followers_7d=signals.new_followers.total,
+            versions_7d=signals.versions.total,
+            trending_score=trending_score(signals),
+        )
+        for signals in ranked[offset:offset + limit]
+    ]
 
 @router.get("/changelog", response_model=list[PlatformUpdateResponse])
 async def get_explore_changelog(

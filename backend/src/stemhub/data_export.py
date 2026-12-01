@@ -27,6 +27,7 @@ from .models import (
     LegalAcceptance,
     LoginAttempt,
     Project,
+    ProjectView,
     PullRequest,
     User,
     UserFollow,
@@ -123,6 +124,14 @@ async def export_user_data(db: AsyncSession, user: User) -> dict[str, Any]:
             .where(EventAttendee.user_id == user.id)
         )
     ).all()
+    project_views = (
+        await db.execute(
+            select(ProjectView, Project.name)
+            .join(Project, Project.id == ProjectView.project_id)
+            .where(ProjectView.viewer_id == user.id)
+            .order_by(ProjectView.viewed_at)
+        )
+    ).all()
 
     names = await _usernames(
         db,
@@ -213,4 +222,6 @@ async def export_user_data(db: AsyncSession, user: User) -> dict[str, Any]:
         "followers": [{"username": names.get(f.follower_id), **_row(f, "created_at")} for f in followers],
         "challenges": [{"challenge": title, **_row(p, "joined_at")} for p, title in challenges],
         "events": [{"event": title, **_row(a, "registered_at")} for a, title in events],
+        # Public projects the user opened, once a day at most (project_views.py).
+        "project_views": [{"project": name, **_row(v, "project_id", "viewed_at")} for v, name in project_views],
     }
