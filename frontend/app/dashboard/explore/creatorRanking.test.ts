@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { creatorRankReason, type Producer } from "./creatorRanking";
+import type { Producer } from "@/types/explore";
+import { creatorRankReason } from "./creatorRanking";
 
 function creator(signals: Partial<Producer> = {}): Producer {
     return {
