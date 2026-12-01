@@ -151,7 +151,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                         className="w-fit focus-visible:outline-2 focus-visible:outline-foreground"
                                     >
                                         <Badge tone="inverse" className="h-5">
-                                            PR open
+                                            Proposed
                                         </Badge>
                                     </Link>
                                 )}

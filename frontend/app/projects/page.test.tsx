@@ -125,7 +125,7 @@ describe("ProjectPage", () => {
             renderPage();
 
             expect((await screen.findByRole("link", { name: "History" })).getAttribute("href")).toBe("/projects/history?id=p1");
-            expect(screen.getByRole("link", { name: "Pull requests" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
+            expect(screen.getByRole("link", { name: "Proposals" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
             expect(screen.getByRole("link", { name: /Project/ }).getAttribute("aria-current")).toBe("page");
         });
 
@@ -134,7 +134,7 @@ describe("ProjectPage", () => {
             stubApi("u1");
             renderPage();
 
-            expect((await screen.findByRole("link", { name: /Pull requests/ })).getAttribute("aria-current")).toBe("page");
+            expect((await screen.findByRole("link", { name: /Proposals/ })).getAttribute("aria-current")).toBe("page");
         });
 
         it("keep Settings for the owner only", async () => {

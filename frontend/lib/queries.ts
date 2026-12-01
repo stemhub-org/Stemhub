@@ -80,6 +80,32 @@ export function useCreateProject() {
     });
 }
 
+export type ProjectChanges = Partial<Pick<Project, "name" | "description" | "category" | "is_public">>;
+
+/** Owner only. Refreshes everything shown about the project, and the project lists. */
+export function useUpdateProject(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<Project, ApiError, ProjectChanges>({
+        mutationFn: (changes) => apiFetch<Project>(`/projects/${projectId}`, { method: "PUT", body: JSON.stringify(changes) }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+        },
+    });
+}
+
+/** Owner only. The project is hidden at once from the lists; its own pages are left by the caller. */
+export function useDeleteProject(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<void, ApiError, void>({
+        mutationFn: () => apiFetch<void>(`/projects/${projectId}`, { method: "DELETE" }),
+        onSuccess: () => {
+            queryClient.setQueryData<Project[]>(queryKeys.projects, (projects) =>
+                projects?.filter((project) => project.id !== projectId),
+            );
+        },
+    });
+}
+
 export interface ProjectSummaryResult {
     summary: ProjectSummaryResponse;
     /** The branch the summary is for: the requested one if it exists, else the first one, else "". */
@@ -198,6 +224,25 @@ export function useCollaborators(projectId: string) {
         queryKey: queryKeys.collaborators(projectId),
         queryFn: () => apiFetch<Collaborator[]>(`/projects/${projectId}/collaborators/`),
         enabled: Boolean(projectId),
+    });
+}
+
+export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
+
+export function useInviteCollaborator(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<Collaborator, ApiError, { username: string; role: CollaboratorRole }>({
+        mutationFn: (invite) =>
+            apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
+    });
+}
+
+export function useRemoveCollaborator(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<void, ApiError, string>({
+        mutationFn: (userId) => apiFetch<void>(`/projects/${projectId}/collaborators/${userId}`, { method: "DELETE" }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
     });
 }
 

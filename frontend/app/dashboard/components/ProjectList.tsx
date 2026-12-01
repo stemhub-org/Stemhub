@@ -23,7 +23,7 @@ export function ProjectList({ projects, currentUserId }: ProjectListProps) {
                 </h2>
                 <Link
                     href="/dashboard/projects"
-                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground"
+                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
                 >
                     View all
                     <ArrowRight size={12} aria-hidden="true" />

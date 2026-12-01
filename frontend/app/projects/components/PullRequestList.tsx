@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { GitPullRequest, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { usePullRequests } from "@/lib/queries";
+import { ArrowRight } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
+import { StatusLed, type LedStatus } from "@/components/ui/StatusLed";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { ActivityBranch } from "@/types/activity";
 import type { PullRequest, PullRequestStatus } from "@/types/pullRequest";
@@ -14,64 +13,53 @@ export function branchLabel(branch: ActivityBranch): string {
     return branch.is_deleted ? `${branch.name} (deleted)` : branch.name;
 }
 
-export function PullRequestStatusBadge({ status }: { status: PullRequestStatus }) {
-    const tone = status === "OPEN" ? "accent" : status === "MERGED" ? "inverse" : "neutral";
-    return (
-        <Badge tone={tone}>
-            {status}
-        </Badge>
-    );
+// a pull request is called a "proposal" on screen
+export const PROPOSAL_STATUS: Record<PullRequestStatus, { label: string; led: LedStatus }> = {
+    OPEN: { label: "Waiting for review", led: "active" },
+    MERGED: { label: "Accepted", led: "idle" },
+    CLOSED: { label: "Declined", led: "idle" },
+};
+
+export function ProposalStatus({ status }: { status: PullRequestStatus }) {
+    return <StatusLed status={PROPOSAL_STATUS[status].led} label={PROPOSAL_STATUS[status].label} />;
 }
 
-function PullRequestRow({ projectId, pullRequest }: { projectId: string; pullRequest: PullRequest }) {
+function ProposalRow({ projectId, pullRequest }: { projectId: string; pullRequest: PullRequest }) {
+    const author = pullRequest.author?.username ?? "Someone";
     return (
-        <li>
+        <li className="border-b border-line last:border-b-0">
             <Link
                 href={`/projects/pull-requests?id=${projectId}&pr=${pullRequest.id}`}
-                className="flex items-center gap-4 rounded-lg px-4 py-3 hover:bg-foreground/5 transition-colors"
+                className="grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:grid-cols-[minmax(0,1fr)_auto]"
             >
-                <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{pullRequest.title}</p>
-                    <p className="text-sm text-foreground-muted">
-                        {`${branchLabel(pullRequest.source_branch)} → ${branchLabel(pullRequest.target_branch)}`}
-                    </p>
-                    <p className="text-xs text-foreground-muted" title={formatDateTime(pullRequest.created_at)}>
-                        {`${pullRequest.author?.username ?? "Unknown"} · ${formatTimeAgo(pullRequest.created_at)}`}
-                    </p>
+                <div className="flex min-w-0 items-center gap-3">
+                    <Avatar alt={author} name={author} className="size-9 shrink-0" />
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <p title={pullRequest.title} className="truncate font-bold">
+                            {pullRequest.title}
+                        </p>
+                        <p className="flex min-w-0 items-center gap-1.5 text-sm text-foreground-muted">
+                            <span className="truncate">{branchLabel(pullRequest.source_branch)}</span>
+                            <ArrowRight size={14} aria-label="into" className="shrink-0" />
+                            <span className="truncate">{branchLabel(pullRequest.target_branch)}</span>
+                            <span className="shrink-0" title={formatDateTime(pullRequest.created_at)}>
+                                · {author} · {formatTimeAgo(pullRequest.created_at)}
+                            </span>
+                        </p>
+                    </div>
                 </div>
-                <PullRequestStatusBadge status={pullRequest.status} />
+                <ProposalStatus status={pullRequest.status} />
             </Link>
         </li>
     );
 }
 
-/** The project's pull requests, newest first. */
-export function PullRequestList({ projectId }: { projectId: string }) {
-    const { data, isPending, isError, error, refetch } = usePullRequests(projectId);
-
-    if (isPending) {
-        return <Loader2 className="mx-auto size-5 animate-spin text-accent" aria-label="Loading pull requests…" />;
-    }
-    if (isError) {
-        return <ErrorState title="Couldn't load the pull requests" error={error} onRetry={() => void refetch()} />;
-    }
-    if (data.length === 0) {
-        return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-                <GitPullRequest className="size-6 text-foreground-muted" aria-hidden="true" />
-                <p className="text-sm font-medium">No pull requests yet.</p>
-                <p className="max-w-sm text-sm text-foreground-muted">
-                    Open one to propose bringing a branch into another, then review and accept it here.
-                </p>
-            </div>
-        );
-    }
-
-    const newestFirst = [...data].sort((a, b) => b.created_at.localeCompare(a.created_at));
+export function PullRequestList({ projectId, pullRequests }: { projectId: string; pullRequests: PullRequest[] }) {
+    const newestFirst = [...pullRequests].sort((a, b) => b.created_at.localeCompare(a.created_at));
     return (
-        <ul className="divide-y divide-border-subtle">
+        <ul className="border border-line">
             {newestFirst.map((pullRequest) => (
-                <PullRequestRow key={pullRequest.id} projectId={projectId} pullRequest={pullRequest} />
+                <ProposalRow key={pullRequest.id} projectId={projectId} pullRequest={pullRequest} />
             ))}
         </ul>
     );

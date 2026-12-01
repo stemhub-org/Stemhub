@@ -5,7 +5,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "icon";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "remove" | "icon";
 type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,6 +22,8 @@ const variantClasses: Record<ButtonVariant, string> = {
     secondary: "border border-foreground text-foreground hover:bg-foreground hover:text-background",
     ghost: "text-foreground hover:bg-foreground/5",
     danger: "text-signal-text hover:bg-signal hover:text-ink",
+    // calm in a list of people or files, Signal only once the pointer is on it
+    remove: "text-foreground hover:bg-signal hover:text-ink",
     icon: "text-foreground-muted hover:text-foreground hover:bg-foreground/5",
 };
 

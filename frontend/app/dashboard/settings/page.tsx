@@ -528,7 +528,7 @@ function DeleteAccount({ user }: { user: UserProfile }) {
                                 After {DELETION_GRACE_DAYS} days, your account and your projects, with their files, are
                                 deleted for good.
                             </li>
-                            <li>Your versions and pull requests in other people&apos;s projects stay, without your name.</li>
+                            <li>Your versions and proposals in other people&apos;s projects stay, without your name.</li>
                             <li>Signing in again within {DELETION_GRACE_DAYS} days cancels the deletion.</li>
                         </ul>
                         <div className="space-y-2">

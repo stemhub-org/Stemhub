@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type ToastVariant = "success" | "error";
 
@@ -50,30 +51,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return (
         <ToastContext.Provider value={value}>
             {children}
-            <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 w-full max-w-sm pointer-events-none">
+            <div className="pointer-events-none fixed right-6 bottom-6 z-[100] flex w-full max-w-sm flex-col gap-2">
                 <AnimatePresence>
                     {toasts.map((t) => (
                         <motion.div
                             key={t.id}
-                            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.97 }}
-                            transition={{ duration: 0.2 }}
-                            className="pointer-events-auto flex items-start gap-3 rounded-lg border border-border-subtle bg-background-secondary dark:bg-background-tertiary p-4 shadow-2xl"
+                            role={t.variant === "error" ? "alert" : "status"}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                            className="pointer-events-auto flex items-start gap-3 border-[1.5px] border-foreground bg-background p-4"
                         >
-                            {t.variant === "success" ? (
-                                <CheckCircle2 size={18} className="text-green-500 shrink-0 mt-0.5" />
-                            ) : (
-                                <AlertCircle size={18} className="text-red-500 shrink-0 mt-0.5" />
-                            )}
+                            <span
+                                aria-hidden="true"
+                                className={cn("mt-1.5 size-2 shrink-0", t.variant === "success" ? "bg-accent" : "bg-signal")}
+                            />
                             <p className="flex-1 text-sm text-foreground">{t.message}</p>
                             <button
                                 type="button"
                                 onClick={() => dismiss(t.id)}
                                 aria-label="Dismiss"
-                                className="text-foreground-muted hover:text-foreground transition-colors"
+                                className="text-foreground-muted transition-colors hover:text-foreground"
                             >
-                                <X size={16} />
+                                <X size={16} aria-hidden="true" />
                             </button>
                         </motion.div>
                     ))}

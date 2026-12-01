@@ -2,10 +2,9 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { queryKeys, useBranchesDiffHistory, useCurrentUser, useProjectActivity, usePullRequests, useProjectSummary } from "@/lib/queries";
+import { useBranchesDiffHistory, useCurrentUser, useProjectActivity, usePullRequests, useProjectSummary } from "@/lib/queries";
 import { ProjectPageHeader } from "../components/ProjectPageHeader";
 import { ProjectTabs } from "../components/ProjectTabs";
 import type { Zoom } from "./arrangement";
@@ -44,7 +43,6 @@ function ProjectHistoryContent() {
 }
 
 function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; requestedBranchId: string | null }) {
-    const queryClient = useQueryClient();
     const summaryQuery = useProjectSummary(projectId, requestedBranchId);
     const { data: currentUser } = useCurrentUser();
     const { data: activity } = useProjectActivity(projectId);
@@ -102,8 +100,6 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
                 branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? "main"}
                 description={project.description || ""}
                 versionCount={activity?.total_versions}
-                projectId={projectId}
-                onUploadSuccess={() => void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) })}
             />
             <ProjectTabs projectId={projectId} active="history" showSettings={currentUser?.id === project.owner.id} />
 

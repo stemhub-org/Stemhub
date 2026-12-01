@@ -1,4 +1,4 @@
-import { AudioUploadButton } from "./AudioUploadButton";
+import type { ReactNode } from "react";
 
 interface ProjectPageHeaderProps {
     ownerUsername: string;
@@ -7,8 +7,8 @@ interface ProjectPageHeaderProps {
     description: string;
     /** all the versions of the project, undefined while loading */
     versionCount?: number;
-    projectId?: string;
-    onUploadSuccess?: () => void;
+    /** the tab's own action on the right, e.g. Upload preview on the Project tab */
+    action?: ReactNode;
 }
 
 export function ProjectPageHeader({
@@ -17,8 +17,7 @@ export function ProjectPageHeader({
     branchName,
     description,
     versionCount,
-    projectId,
-    onUploadSuccess,
+    action,
 }: ProjectPageHeaderProps) {
     return (
         <header className="flex flex-wrap items-end justify-between gap-6">
@@ -37,7 +36,7 @@ export function ProjectPageHeader({
                 </h1>
                 {description && <p className="mt-3 max-w-2xl text-foreground-muted">{description}</p>}
             </div>
-            <AudioUploadButton projectId={projectId} onSuccess={onUploadSuccess} />
+            {action}
         </header>
     );
 }

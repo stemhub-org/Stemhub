@@ -13,7 +13,7 @@ export function projectTabHref(projectId: string, tab: ProjectTab): string {
 const LABELS: Record<ProjectTab, string> = {
     project: "Project",
     history: "History",
-    "pull-requests": "Pull requests",
+    "pull-requests": "Proposals",
     settings: "Settings",
 };
 
