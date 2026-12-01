@@ -1,8 +1,22 @@
 "use client";
-import { useEffect, useRef, Suspense } from "react";
+
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BrandFigure } from "@/app/components/BrandMark";
 import { useToast } from "@/components/ToastProvider";
+import { StatusLed } from "@/components/ui/StatusLed";
 import { saveAccessToken } from "@/lib/authToken";
+
+function SigningIn() {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
+            <BrandFigure className="h-12 w-auto" />
+            <div role="status">
+                <StatusLed status="syncing" label="Signing you in" />
+            </div>
+        </div>
+    );
+}
 
 function AuthCallbackContent() {
     const router = useRouter();
@@ -25,18 +39,12 @@ function AuthCallbackContent() {
         router.push("/dashboard");
     }, [router, searchParams, toast]);
 
-    return (
-        <div className="flex min-h-screen items-center justify-center bg-background px-6">
-            <p className="text-foreground/50" style={{ fontFamily: "var(--font-jakarta)" }}>
-                Connection in progress...
-            </p>
-        </div>
-    );
+    return <SigningIn />;
 }
 
 export default function AuthCallback() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-foreground/50">Connection in progress...</div>}>
+        <Suspense fallback={<SigningIn />}>
             <AuthCallbackContent />
         </Suspense>
     );

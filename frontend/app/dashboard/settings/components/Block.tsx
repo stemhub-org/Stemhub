@@ -23,16 +23,3 @@ export function Block({ title, aside, danger = false, children }: BlockProps) {
         </section>
     );
 }
-
-/** A labelled field, label above in caps like the rest of the kit. */
-export function Field({ label, htmlFor, children, hint }: { label: string; htmlFor: string; children: ReactNode; hint?: ReactNode }) {
-    return (
-        <div className="flex min-w-0 flex-col gap-2">
-            <label htmlFor={htmlFor} className="caps-label text-foreground-muted">
-                {label}
-            </label>
-            {children}
-            {hint}
-        </div>
-    );
-}

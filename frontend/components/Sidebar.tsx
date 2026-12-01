@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
-import { ClipsIcon, FadersIcon, KeyIcon, PadsIcon, PeopleIcon, SignalIcon } from "@/components/StudioIcons";
+import { ClipsIcon, ExitIcon, FadersIcon, KeyIcon, PadsIcon, PeopleIcon, SignalIcon } from "@/components/StudioIcons";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { formatBytes } from "@/lib/format";
 import { useCurrentUser, useStorageUsage } from "@/lib/queries";
@@ -24,7 +24,7 @@ const adminNavigation = [
 ];
 
 const rowClasses =
-    "flex h-11 items-center gap-3 px-3 caps-label text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
+    "flex h-11 items-center gap-3 px-3 text-nav font-bold uppercase text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 // Back to app and Log out lead out of the page: their text lights up Lime at night, like the arrow links
 const exitClasses = `${rowClasses} dark:hover:text-accent`;
 
@@ -74,7 +74,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                                     onClick={onNavigate}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                        "flex h-11 items-center gap-3 px-3 caps-label transition-colors duration-150",
+                                        "flex h-11 items-center gap-3 px-3 text-nav font-bold uppercase transition-colors duration-150",
                                         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
                                         active
                                             ? "bg-background-tertiary text-foreground"
@@ -123,8 +123,8 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                     </>
                 )}
                 <button type="button" onClick={handleLogout} className={exitClasses}>
-                    <span className="flex size-7 shrink-0 items-center justify-center">
-                        <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="flex size-7 shrink-0 items-center justify-center text-foreground dark:text-primary">
+                        <ExitIcon />
                     </span>
                     Log out
                 </button>

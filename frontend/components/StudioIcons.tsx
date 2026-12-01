@@ -121,6 +121,15 @@ export function KeyIcon(props: IconProps) {
     );
 }
 
+/** A door frame and an arrow out, square-cornered: leaving the studio. */
+export function ExitIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M7 2.75H2.75v12.5H7M7.5 9h8M12.5 5.5L16 9l-3.5 3.5" strokeLinejoin="miter" />
+        </Icon>
+    );
+}
+
 /** A full disc, like a knob turned all the way: day. */
 export function DayIcon(props: IconProps) {
     return (

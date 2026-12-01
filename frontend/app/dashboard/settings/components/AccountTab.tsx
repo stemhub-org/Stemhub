@@ -7,13 +7,14 @@ import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle"
 import { useToast } from "@/components/ToastProvider";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { useChangeEmail, useChangePassword, useDeleteAccount } from "@/lib/account";
 import { apiFetchResponse, errorMessage } from "@/lib/api";
 import { filenameFromContentDisposition, saveBlob } from "@/lib/download";
 import { useLogout } from "@/lib/useLogout";
 import type { UserProfile } from "@/types/user";
-import { Block, Field } from "./Block";
+import { Block } from "./Block";
 
 const DELETION_GRACE_DAYS = 30;
 const EMPTY_PASSWORDS = { current_password: "", new_password: "", confirm_password: "" };
