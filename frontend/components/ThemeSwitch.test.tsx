@@ -9,10 +9,10 @@ describe("ThemeSwitch", () => {
     it("shows the current theme as pressed and switches on click", () => {
         render(<ThemeSwitch />);
 
-        expect(screen.getByRole("button", { name: "Ink" }).getAttribute("aria-pressed")).toBe("true");
-        expect(screen.getByRole("button", { name: "Paper" }).getAttribute("aria-pressed")).toBe("false");
+        expect(screen.getByRole("button", { name: "Night" }).getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByRole("button", { name: "Day" }).getAttribute("aria-pressed")).toBe("false");
 
-        fireEvent.click(screen.getByRole("button", { name: "Paper" }));
+        fireEvent.click(screen.getByRole("button", { name: "Day" }));
         expect(setTheme).toHaveBeenCalledWith("light");
     });
 });

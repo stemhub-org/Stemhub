@@ -59,12 +59,11 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
                         <span className="max-w-40 truncate text-sm font-semibold text-foreground">{username}</span>
                         <span className="caps-label text-foreground-muted">Beta</span>
                     </span>
-                    <Avatar
-                        src={user?.avatar_url}
-                        alt={username}
-                        name={username}
-                        className="size-10 object-cover"
-                    />
+                    {user ? (
+                        <Avatar src={user.avatar_url} alt={username} name={username} className="size-10 object-cover" />
+                    ) : (
+                        <span aria-hidden="true" className="size-10 bg-foreground/10" />
+                    )}
                 </Link>
             </div>
         </header>

@@ -41,6 +41,18 @@ const iconSizeClasses: Record<ButtonSize, string> = {
     lg: "h-12 w-12",
 };
 
+/** The button look, for links that act as buttons. */
+export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md"): string {
+    return cn(
+        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap caps-label",
+        "transition-[color,background-color,translate,box-shadow] duration-100",
+        variant === "primary" ? pressClasses.key : pressClasses.flat,
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+        variantClasses[variant],
+        variant === "icon" ? iconSizeClasses[size] : sizeClasses[size]
+    );
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ({ variant = "primary", size = "md", loading = false, icon, disabled, className, children, ...rest }, ref) => {
         return (
@@ -49,14 +61,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 disabled={disabled || loading}
                 aria-busy={loading || undefined}
                 className={cn(
-                    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap caps-label",
-                    "transition-[color,background-color,translate,box-shadow] duration-100",
-                    variant === "primary" ? pressClasses.key : pressClasses.flat,
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                    buttonClasses(variant, size),
                     "disabled:cursor-not-allowed",
                     !loading && "disabled:opacity-40",
-                    variantClasses[variant],
-                    variant === "icon" ? iconSizeClasses[size] : sizeClasses[size],
                     className
                 )}
                 {...rest}

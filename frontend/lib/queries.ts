@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
     ActivityStatsResponse,
     AssetSummary,
@@ -127,6 +127,16 @@ export function useProjectActivity(projectId: string) {
     return useQuery<ActivityStatsResponse, ApiError>({
         queryKey: queryKeys.projectActivity(projectId),
         queryFn: () => apiFetch<ActivityStatsResponse>(`/projects/${projectId}/stats/activity`),
+    });
+}
+
+/** The activity of several projects, one request each (there is no route for all of them at once). */
+export function useProjectsActivity(projectIds: string[]) {
+    return useQueries({
+        queries: projectIds.map((projectId) => ({
+            queryKey: queryKeys.projectActivity(projectId),
+            queryFn: () => apiFetch<ActivityStatsResponse>(`/projects/${projectId}/stats/activity`),
+        })),
     });
 }
 
