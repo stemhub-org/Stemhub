@@ -2,7 +2,7 @@
 // will look. Each block marks it "Example" and none of it links or posts anywhere. Delete this file
 // (and its uses) once explore gets its backend: likes, follows and challenges, and give those blocks
 // back an empty message through Panel's `empty`.
-import type { Challenge, CommunityEvent, ExploreProject, Producer } from "@/types/explore";
+import type { Challenge, CommunityEvent, ExploreProject } from "@/types/explore";
 
 const HOUR = 3600 * 1000;
 const at = (now: number, hours: number) => new Date(now + hours * HOUR).toISOString();
@@ -29,22 +29,6 @@ export function demoProjects(now: number): ExploreProject[] {
         owner: { id: `example-producer-${index}`, username: PRODUCER_NAMES[index] },
     }));
 }
-
-export const DEMO_PRODUCERS: Producer[] = [
-    [1200, ["Hip-Hop"]],
-    [840, ["Electronic", "House"]],
-    [610, ["Jazz"]],
-    [300, ["House", "Garage"]],
-    [120, ["Jazz", "Trip-hop"]],
-    [40, ["Pop"]],
-].map(([followers, genres], index) => ({
-    id: `example-producer-${index}`,
-    username: PRODUCER_NAMES[index],
-    avatar_url: null,
-    bio: null,
-    follower_count: followers as number,
-    genres: genres as string[],
-}));
 
 export function demoChallenges(now: number): Challenge[] {
     return [
