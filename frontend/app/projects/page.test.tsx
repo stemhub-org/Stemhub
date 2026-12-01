@@ -100,4 +100,51 @@ describe("ProjectPage", () => {
         expect(await screen.findByRole("heading", { name: "Activity" })).toBeTruthy();
         expect(await screen.findByText("Branch main was created")).toBeTruthy();
     });
+
+    describe("tabs", () => {
+        const summary = {
+            project: { id: "p1", name: "Night Drive", description: null, owner: { id: "u1", username: "jb" } },
+            branches: [{ id: "b-main", name: "main" }],
+            recent_versions: [],
+            latest_version_id: null,
+            has_preview: false,
+        };
+        const stubApi = (me: string) =>
+            vi.stubGlobal(
+                "fetch",
+                vi.fn(async (url: string) => {
+                    if (url.includes("/summary")) return json(summary);
+                    if (url.endsWith("/auth/me")) return json({ id: me, username: me });
+                    if (url.includes("/pull-requests")) return json([]);
+                    return json({ items: [], next_cursor: null });
+                }),
+            );
+
+        it("link to their own URL, History included", async () => {
+            stubApi("u1");
+            renderPage();
+
+            expect((await screen.findByRole("link", { name: "History" })).getAttribute("href")).toBe("/projects/history?id=p1");
+            expect(screen.getByRole("link", { name: "Proposals" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
+            expect(screen.getByRole("link", { name: /Project/ }).getAttribute("aria-current")).toBe("page");
+        });
+
+        it("open the tab named in the URL", async () => {
+            search = "id=p1&tab=pull-requests";
+            stubApi("u1");
+            renderPage();
+
+            expect((await screen.findByRole("link", { name: /Proposals/ })).getAttribute("aria-current")).toBe("page");
+        });
+
+        it("keep Settings for the owner only", async () => {
+            search = "id=p1&tab=settings";
+            stubApi("u2");
+            renderPage();
+
+            await screen.findByRole("link", { name: "History" });
+            await waitFor(() => expect(screen.queryByRole("link", { name: "Settings" })).toBeNull());
+            expect(screen.getByRole("link", { name: /Project/ }).getAttribute("aria-current")).toBe("page");
+        });
+    });
 });

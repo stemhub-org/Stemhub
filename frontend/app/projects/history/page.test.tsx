@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { ToastProvider } from "@/components/ToastProvider";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HistoryPage from "./page";
 
 let search = "";
-const replace = vi.fn();
 vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(search),
-    useRouter: () => ({ push: vi.fn(), replace }),
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     usePathname: () => "/projects/history",
 }));
 
 const branches = [
-    { id: "b-main", name: "main" },
-    { id: "b-feat", name: "feature" },
+    { id: "b-feat", name: "feature", created_at: "2026-11-06T09:00:00Z" },
+    { id: "b-main", name: "main", created_at: "2026-11-01T09:00:00Z" },
 ];
 const summary = {
     project: { id: "p1", name: "Night Drive", owner: { id: "u1", username: "jb" } },
@@ -24,6 +24,50 @@ const summary = {
     has_preview: false,
 };
 
+function entry(id: string, message: string, createdAt: string, branchName = "main", changes = 0) {
+    return {
+        version: {
+            id,
+            message,
+            created_at: createdAt,
+            branch_name: branchName,
+            author: { id: "u1", username: "jb" },
+            source_daw: "FL Studio",
+            source_project_filename: "beat.flp",
+        },
+        compared_to_version_id: null,
+        status: changes ? "compared" : "initial",
+        status_message: null,
+        summary: changes ? { total_changes: changes, inserts_changed: 1, slots_changed: 0, parameter_changes: changes } : null,
+        changes: Array.from({ length: changes }, (_, index) => ({
+            type: "insert_volume_changed",
+            insert_index: 3,
+            insert_name: "Kick",
+            slot_index: null,
+            before: 0.8,
+            after: 0.7,
+            message: `Volume change ${index + 1}`,
+        })),
+    };
+}
+
+const histories: Record<string, unknown> = {
+    "b-main": [entry("m2", "Louder kick", "2026-11-08T10:00:00Z", "main", 2), entry("m1", "First beat", "2026-11-02T10:00:00Z")],
+    "b-feat": [entry("f1", "Faster tempo", "2026-11-07T10:00:00Z", "feature")],
+};
+
+function serve(overrides: Record<string, () => Response> = {}) {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+            const branch = Object.keys(histories).find((id) => url.includes(`/branches/${id}/`));
+            if (branch) return overrides[branch]?.() ?? json(histories[branch]);
+            if (url.includes("pull-requests")) return json([]);
+            return json(summary);
+        }),
+    );
+}
+
 function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
@@ -31,73 +75,77 @@ function json(body: unknown, status = 200) {
 function renderPage() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const Wrapper = ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+            <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
     );
     return render(<HistoryPage />, { wrapper: Wrapper });
 }
 
 describe("HistoryPage", () => {
-    beforeEach(() => replace.mockReset());
-
-    it("opens the first branch and puts it in the URL when none is given", async () => {
+    beforeEach(() => {
         search = "id=p1";
-        vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("diff-history") ? json([]) : json(summary))));
+    });
+
+    it("shows main on top and selects its newest version", async () => {
+        serve();
 
         renderPage();
 
-        await waitFor(() => expect(replace).toHaveBeenCalledWith("/projects/history?id=p1&branch_id=b-main"));
-        expect(await screen.findByText("This branch does not have any versions yet.")).toBeTruthy();
+        const arrangement = await screen.findByRole("group", { name: "Arrangement" });
+        await within(arrangement).findByRole("button", { name: /^V1 on feature/ });
+        const names = within(arrangement).getAllByText(/^(main|feature)$/).map((node) => node.textContent);
+        expect(names).toEqual(["main", "feature"]);
+        expect(within(arrangement).getByRole("button", { name: /^V2 on main/ }).getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByRole("heading", { name: "Louder kick" })).toBeTruthy();
+        expect(screen.getByText("Mixer · 2 changes")).toBeTruthy();
     });
 
-    it("keeps the URL when the requested branch exists", async () => {
+    it("starts on the branch given in the URL", async () => {
         search = "id=p1&branch_id=b-feat";
-        vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("diff-history") ? json([]) : json(summary))));
+        serve();
 
         renderPage();
 
-        expect(await screen.findByText("This branch does not have any versions yet.")).toBeTruthy();
-        expect(replace).not.toHaveBeenCalled();
+        expect(await screen.findByRole("heading", { name: "Faster tempo" })).toBeTruthy();
     });
 
-    it("shows the error with a retry button when the history fails", async () => {
-        search = "id=p1&branch_id=b-main";
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (url: string) =>
-                url.includes("diff-history") ? json({ detail: "Parser crashed" }, 500) : json(summary),
-            ),
-        );
+    it("moves between versions with the arrow keys", async () => {
+        serve();
+        renderPage();
+        const newest = await screen.findByRole("button", { name: /^V2 on main/ });
+
+        fireEvent.keyDown(newest, { key: "ArrowLeft" });
+        expect(await screen.findByRole("heading", { name: "First beat" })).toBeTruthy();
+
+        fireEvent.keyDown(screen.getByRole("button", { name: /^V1 on main/ }), { key: "ArrowDown" });
+        expect(await screen.findByRole("heading", { name: "Faster tempo" })).toBeTruthy();
+    });
+
+    it("keeps the other branches when one fails, with a way to load it again", async () => {
+        serve({ "b-feat": () => json({ detail: "Parser crashed" }, 500) });
 
         renderPage();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("Parser crashed");
-        expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Load feature again" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Louder kick" })).toBeTruthy();
     });
 
-    it("gives each version's exact save time on hover", async () => {
-        search = "id=p1&branch_id=b-main";
-        const entry = {
-            version: {
-                id: "v1",
-                message: "First beat",
-                created_at: "2026-11-08T10:00:00Z",
-                branch_name: "main",
-                author: { id: "u1", username: "jb" },
-                source_daw: "FL Studio",
-                source_project_filename: "beat.flp",
-            },
-            compared_to_version_id: null,
-            status: "initial",
-            status_message: null,
-            summary: null,
-            changes: [],
-        };
-        vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("diff-history") ? json([entry]) : json(summary))));
+    it("tells what to do when nothing has been saved yet", async () => {
+        serve({ "b-main": () => json([]), "b-feat": () => json([]) });
+
+        renderPage();
+
+        expect(await screen.findByText("No versions yet.")).toBeTruthy();
+    });
+
+    it("gives the exact save time on hover", async () => {
+        serve();
 
         const { container } = renderPage();
 
-        await screen.findByText("First beat");
-        const time = container.querySelector("time");
+        await screen.findByRole("heading", { name: "Louder kick" });
+        const time = container.querySelector("section time");
         expect(time?.getAttribute("dateTime")).toBe("2026-11-08T10:00:00Z");
         expect(time?.getAttribute("title")).toBe(new Date("2026-11-08T10:00:00Z").toLocaleString());
     });

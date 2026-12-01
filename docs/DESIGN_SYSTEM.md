@@ -6,7 +6,7 @@ This page documents StemHub's visual identity: logo, color palette, and UI mocku
 
 ## Logo
 
-The logo ("Catch / Signal") is a figure catching three signal bars, next to the **STEMHUB®** wordmark set in Syne 800 uppercase. It replaces the 2025 purple waveform logo.
+The logo ("Catch / Signal") is a figure catching three signal bars, next to the **STEMHUB®** wordmark set in Syne 800 uppercase, slightly spaced out, with the ® in Plus Jakarta Sans (Syne draws it as a flat oval). The site and the app show the same lockup: the bare figure on the left, then the wordmark, with no tile around the figure. It replaces the 2025 purple waveform logo.
 
 In the web app, use the components in `frontend/app/components/BrandMark.tsx`:
 
@@ -14,7 +14,6 @@ In the web app, use the components in `frontend/app/components/BrandMark.tsx`:
 |-----------|-----|
 | `BrandFigure` | The figure alone, drawn in `currentColor` |
 | `Wordmark` | The STEMHUB® wordmark |
-| `BrandTile` | The app-icon tile (Paper figure on an Ink rounded square) |
 
 The figure's geometry is shared with the plugin (`paintLogoMark` in `plugin/stemhub/Source/src/ui/PluginTheme.cpp`): never redraw, outline or separate it, and change both places together.
 

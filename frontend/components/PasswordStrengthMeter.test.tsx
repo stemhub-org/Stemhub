@@ -19,7 +19,7 @@ describe("PasswordStrengthMeter", () => {
         const text = await meterText("password");
         expect(text).toContain("Very weak");
         expect(text).toContain("This is a heavily used password.");
-        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("bg-red-500"))).toHaveLength(1);
+        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("bg-signal"))).toHaveLength(1);
     });
 
     it("sees through a common password dressed up with capitals and symbols", async () => {
@@ -29,7 +29,7 @@ describe("PasswordStrengthMeter", () => {
     it("calls a long passphrase strong", async () => {
         const text = await meterText("correct horse battery staple violin");
         expect(text).toContain("Strong");
-        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("bg-green-500"))).toHaveLength(4);
+        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("lime-marker"))).toHaveLength(4);
     });
 
     it("penalizes a password built from the username", async () => {

@@ -16,3 +16,11 @@ export function formatTimeAgo(dateString: string, now: Date = new Date()): strin
 export function formatDateTime(dateString: string): string {
     return new Date(dateString).toLocaleString();
 }
+
+/** The part of the day a studio session falls in, for the dashboard title. */
+export function sessionOf(hour: number): "Morning" | "Afternoon" | "Evening" | "Night" {
+    if (hour >= 5 && hour < 12) return "Morning";
+    if (hour >= 12 && hour < 17) return "Afternoon";
+    if (hour >= 17 && hour < 22) return "Evening";
+    return "Night";
+}

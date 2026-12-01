@@ -1,13 +1,37 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
 import { queryKeys } from "@/lib/queries";
 import SettingsPage from "./page";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+// the open tab lives in the URL: a tiny store stands in for it, so clicking the menu re-renders the page
+const nav = vi.hoisted(() => {
+    let search = "";
+    const listeners = new Set<() => void>();
+    return {
+        get: () => search,
+        set: (next: string) => {
+            search = next;
+            listeners.forEach((listener) => listener());
+        },
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+    };
+});
+vi.mock("next/navigation", async () => {
+    const { useSyncExternalStore } = await import("react");
+    return {
+        useRouter: () => ({ push, replace: (url: string) => nav.set(url.split("?")[1] ?? "") }),
+        usePathname: () => "/dashboard/settings",
+        useSearchParams: () => new URLSearchParams(useSyncExternalStore(nav.subscribe, nav.get)),
+    };
+});
+beforeEach(() => nav.set(""));
 const saveBlob = vi.fn();
 vi.mock("@/lib/download", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/download")>()),
@@ -112,18 +136,85 @@ describe("SettingsPage profile tab", () => {
         const { client } = renderPage();
 
         fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "New bio" } });
-        fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
         expect(await screen.findByText("Profile saved.")).toBeTruthy();
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body))).toEqual({
             username: "jb",
-            avatar_url: null,
+            avatar_url: "",
             bio: "New bio",
             location: "Paris, France",
             website: "https://jb.example",
+            genres: [],
         });
         await waitFor(() => expect(client.getQueryData(queryKeys.currentUser)).toMatchObject({ bio: "New bio" }));
+    });
+
+    it("clears a field for real: an emptied bio is sent as an empty text, not dropped", async () => {
+        const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => (init?.method === "PUT" ? json({ ...user, bio: "" }) : json(user)));
+        vi.stubGlobal("fetch", fetchMock);
+        renderPage();
+
+        fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await screen.findByText("Profile saved.");
+        const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
+        expect(JSON.parse(String(init?.body)).bio).toBe("");
+    });
+
+    it("adds the country to a bare city when saving", async () => {
+        const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
+            if (String(url).startsWith("https://nominatim.openstreetmap.org/")) {
+                return json([{ place_id: 7, display_name: "Lyon, Auvergne-Rhône-Alpes, France", address: { city: "Lyon", country: "France" } }]);
+            }
+            return init?.method === "PUT" ? json(user) : json(user);
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        renderPage();
+
+        fireEvent.change(await screen.findByLabelText("Location"), { target: { value: "Lyon" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await screen.findByText("Profile saved.");
+        const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
+        expect(JSON.parse(String(init?.body)).location).toBe("Lyon, France");
+    });
+
+    it("picks production styles and saves them with the profile", async () => {
+        const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+            init?.method === "PUT" ? json({ ...user, genres: ["deep-house"] }) : json(user),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+        renderPage();
+
+        fireEvent.click(await screen.findByRole("button", { name: "Pick styles" }));
+        fireEvent.change(screen.getByPlaceholderText("Find a style"), { target: { value: "deep" } });
+        fireEvent.click(screen.getByRole("button", { name: "deep house" }));
+        fireEvent.click(screen.getByRole("button", { name: "Done · 1 picked" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await screen.findByText("Profile saved.");
+        const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
+        expect(JSON.parse(String(init?.body)).genres).toEqual(["deep-house"]);
+    });
+
+    it("suggests places while typing and fills the location with the chosen one", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string | URL) =>
+                String(url).startsWith("https://nominatim.openstreetmap.org/")
+                    ? json([{ place_id: 7, display_name: "Paris, Île-de-France, France" }])
+                    : json(user),
+            ),
+        );
+        renderPage();
+
+        fireEvent.change(await screen.findByLabelText("Location"), { target: { value: "Pari" } });
+        fireEvent.click(await screen.findByRole("button", { name: "Paris, France" }, { timeout: 2000 }));
+
+        expect((screen.getByLabelText("Location") as HTMLInputElement).value).toBe("Paris, France");
     });
 
     it("shows the backend's message when the save fails", async () => {
@@ -135,7 +226,7 @@ describe("SettingsPage profile tab", () => {
         );
         renderPage();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Save Changes" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
 
         expect(await screen.findByText("Username already taken")).toBeTruthy();
     });
@@ -155,7 +246,7 @@ describe("SettingsPage account tab", () => {
         await openAccountTab();
 
         fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: "new@stemhub.fr" } });
-        fireEvent.click(screen.getByRole("button", { name: "Change" }));
+        fireEvent.click(screen.getByRole("button", { name: "Change email" }));
 
         expect(await screen.findByText("Email updated.")).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledWith(
@@ -174,7 +265,7 @@ describe("SettingsPage account tab", () => {
         await openAccountTab();
 
         fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: "taken@stemhub.fr" } });
-        fireEvent.click(screen.getByRole("button", { name: "Change" }));
+        fireEvent.click(screen.getByRole("button", { name: "Change email" }));
 
         expect(await screen.findByText("Email already in use")).toBeTruthy();
     });
@@ -183,7 +274,7 @@ describe("SettingsPage account tab", () => {
         fireEvent.change(screen.getByLabelText("Current Password"), { target: { value: current } });
         fireEvent.change(screen.getByLabelText("New Password"), { target: { value: next } });
         fireEvent.change(screen.getByLabelText("Confirm New Password"), { target: { value: confirm } });
-        fireEvent.click(screen.getByRole("button", { name: "Update Password" }));
+        fireEvent.click(screen.getByRole("button", { name: "Update password" }));
     }
 
     it("refuses mismatched new passwords without calling the API", async () => {
@@ -241,8 +332,10 @@ describe("SettingsPage account deletion", () => {
     async function openDeletion() {
         renderPage();
         fireEvent.click(await screen.findByRole("button", { name: "Account" }));
-        fireEvent.click(await screen.findByRole("button", { name: "Delete Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Delete my account" }));
     }
+
+    const confirmButton = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }) as HTMLButtonElement;
 
     it("only deletes once the username is typed, then signs out with the date", async () => {
         const fetchMock = vi.fn(async (url: string) => {
@@ -253,10 +346,10 @@ describe("SettingsPage account deletion", () => {
         vi.stubGlobal("fetch", fetchMock);
         await openDeletion();
 
-        const deleteButton = screen.getByRole("button", { name: "Delete my account" }) as HTMLButtonElement;
+        const deleteButton = confirmButton();
         expect(deleteButton.disabled).toBe(true);
         fireEvent.change(screen.getByLabelText(/Type your username/), { target: { value: user.username } });
-        fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret123" } });
+        fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Password"), { target: { value: "secret123" } });
         expect(deleteButton.disabled).toBe(false);
         fireEvent.click(deleteButton);
 
@@ -278,7 +371,7 @@ describe("SettingsPage account deletion", () => {
         await openDeletion();
 
         fireEvent.change(screen.getByLabelText(/Type your username/), { target: { value: user.username } });
-        fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+        fireEvent.click(confirmButton());
 
         expect((await screen.findByRole("alert")).textContent).toBe("Incorrect password");
         expect(push).not.toHaveBeenCalled();
@@ -290,8 +383,8 @@ describe("SettingsPage account deletion", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-        expect(screen.queryByRole("button", { name: "Delete my account" })).toBeNull();
-        expect(screen.getByRole("button", { name: "Delete Account" })).toBeTruthy();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: "Delete my account" })).toBeTruthy();
     });
 });
 
@@ -377,7 +470,7 @@ describe("SettingsPage placeholders", () => {
         renderPage();
         fireEvent.click(await screen.findByRole("button", { name: "Storage" }));
 
-        expect(await screen.findByText("Free during the beta")).toBeTruthy();
+        expect(await screen.findByText(/Storage is free while StemHub is in beta/)).toBeTruthy();
         for (const fake of [/\$9\.99/, /PRO PLAN/, /100 GB/, /billing date/]) {
             expect(screen.queryByText(fake)).toBeNull();
         }
@@ -434,7 +527,7 @@ describe("SettingsPage storage", () => {
         expect(screen.getByText("Lo-fi sketches")).toBeTruthy();
         expect(screen.getByText("512.0 MB")).toBeTruthy();
         expect(screen.getByText("1 file")).toBeTruthy();
-        expect(screen.getByText("Free during the beta")).toBeTruthy();
+        expect(screen.getByText(/Storage is free while StemHub is in beta/)).toBeTruthy();
     });
 
     it("says so when the user has no project", async () => {

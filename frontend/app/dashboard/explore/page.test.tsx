@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
 import ExplorePage from "./page";
@@ -21,16 +22,28 @@ const event = {
     event_date: "2026-12-05T18:00:00Z",
     created_at: "2026-11-01T00:00:00Z",
 };
+const project = (id: string, name: string) => ({
+    id,
+    name,
+    description: null,
+    category: "Jazz",
+    tags: null,
+    like_count: 0,
+    created_at: "2026-11-01T00:00:00Z",
+    owner: { id: "u1", username: "mika.wav" },
+});
 
 function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function stubApi(post: (url: string) => Response) {
+function stubApi(responses: Record<string, () => Response> = {}, post: (url: string) => Response = () => json({ ok: true })) {
     vi.stubGlobal(
         "fetch",
         vi.fn(async (url: string, init?: RequestInit) => {
             if (init?.method === "POST") return post(url);
+            const match = Object.keys(responses).find((part) => url.includes(part));
+            if (match) return responses[match]();
             if (url.includes("/community/challenges")) return json([challenge]);
             if (url.includes("/community/events")) return json([event]);
             return json([]);
@@ -38,89 +51,111 @@ function stubApi(post: (url: string) => Response) {
     );
 }
 
-async function openCommunityTab() {
-    render(<ExplorePage />, { wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider> });
-    fireEvent.click(await screen.findByRole("button", { name: /Community/ }));
+function renderPage() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<ExplorePage />, {
+        wrapper: ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+        ),
+    });
 }
 
-function creator(username: string, signals: Record<string, number>) {
-    return {
-        id: username, username, avatar_url: null, bio: null, genres: [], follower_count: 0, public_project_count: 1,
-        views_30d: 0, views_7d: 0, new_followers_7d: 0, versions_7d: 0, trending_score: 0, ...signals,
-    };
-}
+const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 
-describe("ExplorePage top creators", () => {
-    function stubCreators() {
-        const fetchMock = vi.fn(async (url: string) => {
-            if (url.includes("/explore/producers?sort=trending")) {
-                return json([creator("rising", { views_7d: 12, new_followers_7d: 2, trending_score: 22 })]);
-            }
-            if (url.includes("/explore/producers?sort=most_viewed")) {
-                return json([creator("veteran", { views_30d: 250 })]);
-            }
-            return json([]);
+describe("ExplorePage", () => {
+    it("says why the activity feed is empty", async () => {
+        stubApi();
+        renderPage();
+
+        expect(await screen.findByText(/This feed shows the new public projects of the producers you follow/)).toBeTruthy();
+    });
+
+    it("moves between tabs with the arrow keys", () => {
+        stubApi();
+        renderPage();
+
+        fireEvent.keyDown(screen.getByRole("tab", { name: "Activity feed" }), { key: "ArrowRight" });
+
+        expect(screen.getByRole("tab", { name: "Discover" }).getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("opens a public project from its card and hides producers without a name", async () => {
+        stubApi({
+            "/explore/projects": () => json([project("p1", "Night Bus")]),
+            "/explore/producers": () => json([
+                { id: "u1", username: "mika.wav", avatar_url: null, bio: null, follower_count: 0, genres: ["House"] },
+                { id: "u2", username: " ", avatar_url: null, bio: null, follower_count: 0, genres: null },
+            ]),
         });
-        vi.stubGlobal("fetch", fetchMock);
-        return fetchMock;
-    }
+        renderPage();
+        openTab("Discover");
 
-    async function openDiscoverTab() {
-        render(<ExplorePage />, { wrapper: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider> });
-        fireEvent.click(await screen.findByRole("button", { name: /Discover/ }));
-    }
-
-    it("shows trending creators with this week's activity", async () => {
-        stubCreators();
-        await openDiscoverTab();
-
-        expect(await screen.findByText("rising")).toBeTruthy();
-        expect(screen.getByText("12 views · +2 followers this week")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Trending" }).getAttribute("aria-pressed")).toBe("true");
+        expect((await screen.findByRole("link", { name: /Night Bus/ })).getAttribute("href")).toBe("/projects?id=p1");
+        const producers = await screen.findByRole("region", { name: "Trending producers" });
+        expect(within(producers).getAllByRole("listitem")).toHaveLength(1);
     });
 
-    it("switches to the most viewed creators, loading them once", async () => {
-        const fetchMock = stubCreators();
-        await openDiscoverTab();
-        await screen.findByText("rising");
+    it("shows an error it can retry when a section fails", async () => {
+        stubApi({ "/explore/projects": () => json({ detail: "Server down" }, 503) });
+        renderPage();
+        openTab("Discover");
 
-        fireEvent.click(screen.getByRole("button", { name: "Most viewed" }));
-        expect(await screen.findByText("veteran")).toBeTruthy();
-        expect(screen.getByText("250 views in 30 days")).toBeTruthy();
-        expect(screen.getByText("Most viewed in the last 30 days")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: "Trending" }));
-        fireEvent.click(screen.getByRole("button", { name: "Most viewed" }));
-        const mostViewedCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes("sort=most_viewed"));
-        expect(mostViewedCalls).toHaveLength(1);
+        expect((await screen.findByRole("alert")).textContent).toContain("Server down");
+        expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     });
-});
 
-describe("ExplorePage community", () => {
     it("confirms joining a challenge in a toast", async () => {
-        stubApi(() => json({ ok: true }));
-        await openCommunityTab();
+        stubApi();
+        renderPage();
+        openTab("Community");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Join Now" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
 
         expect(await screen.findByText("You joined “Flip this sample”.")).toBeTruthy();
     });
 
     it("shows why joining a challenge failed", async () => {
-        stubApi(() => json({ detail: "Already joined" }, 400));
-        await openCommunityTab();
+        stubApi({}, () => json({ detail: "Already joined" }, 400));
+        renderPage();
+        openTab("Community");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Join Now" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
 
         expect(await screen.findByText("Already joined")).toBeTruthy();
     });
 
     it("confirms registering for an event in a toast", async () => {
-        stubApi(() => json({ ok: true }));
-        await openCommunityTab();
+        stubApi();
+        renderPage();
+        openTab("Community");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Register for Event" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Register" }));
 
         expect(await screen.findByText("You're registered for “Mixing live”.")).toBeTruthy();
+    });
+
+    it("fills empty blocks with examples that are marked as such and lead nowhere", async () => {
+        stubApi({ "/explore/projects": () => json([]), "/explore/producers": () => json([]) });
+        renderPage();
+        openTab("Discover");
+
+        const hot = await screen.findByRole("region", { name: "Hot this week" });
+        expect(await within(hot).findByText("Example")).toBeTruthy();
+        expect(within(hot).getByText("Pass the aux")).toBeTruthy();
+        expect(within(hot).queryByRole("link")).toBeNull();
+    });
+
+    it("never posts for an example challenge", async () => {
+        stubApi({ "/community": () => json([]) });
+        renderPage();
+        openTab("Community");
+
+        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
+
+        expect(await screen.findByText("This is an example. Real ones will show up here.")).toBeTruthy();
+        const calls = vi.mocked(fetch).mock.calls as unknown as [string, RequestInit | undefined][];
+        expect(calls.some(([, init]) => init?.method === "POST")).toBe(false);
     });
 });

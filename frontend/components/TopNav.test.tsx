@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/lib/queries";
 import TopNav from "./TopNav";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => "/dashboard",
+    useSearchParams: () => new URLSearchParams(),
+}));
 
 describe("TopNav", () => {
     it("shows the signed-in user and follows updates to the cached user", async () => {
@@ -23,6 +27,7 @@ describe("TopNav", () => {
         render(<TopNav />, { wrapper: Wrapper });
 
         expect(await screen.findByText("jb")).toBeTruthy();
+        expect(screen.queryByText("Producer")).toBeNull();
         // No plans exist: the header says beta, not an invented plan.
         expect(screen.getByText("Beta")).toBeTruthy();
         expect(screen.queryByText("Free Plan")).toBeNull();
@@ -37,9 +42,9 @@ describe("TopNav", () => {
 });
 
 describe("TopNav brand", () => {
-    it("shows the same StemHub logo as the sidebar when the sidebar is closed", () => {
+    it("shows the StemHub logo for screens where the sidebar is a drawer", () => {
         vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
-        render(<TopNav onToggleSidebar={vi.fn()} sidebarOpen={false} />, {
+        render(<TopNav onOpenMenu={vi.fn()} />, {
             wrapper: ({ children }: { children: ReactNode }) => (
                 <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
             ),

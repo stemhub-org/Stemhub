@@ -60,4 +60,64 @@ describe("DashboardPage", () => {
 
         expect(await screen.findByText("Night Drive")).toBeTruthy();
     });
+
+    it("counts your projects, the shared ones and the public ones from the API", async () => {
+        const now = new Date().toISOString();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => {
+                if (url.endsWith("/auth/me")) return json({ id: "u1", username: "jb" });
+                if (url.endsWith("/projects/")) {
+                    return json([
+                        { id: "p1", owner_id: "u1", name: "Night Drive", is_public: true, created_at: now, is_deleted: false },
+                        { id: "p2", owner_id: "u1", name: "Soft Launch", is_public: false, created_at: now, is_deleted: false },
+                        { id: "p3", owner_id: "u2", name: "Their Beat", is_public: false, created_at: now, is_deleted: false },
+                    ]);
+                }
+                return json({ total_bytes: 0, projects: [], daily_activity: [], total_versions: 0, total_contributors: 0 });
+            }),
+        );
+
+        renderPage();
+
+        const figures = await screen.findAllByRole("definition");
+        expect(figures.map((figure) => figure.textContent)).toEqual(
+            expect.arrayContaining(["2", "1 public · 1 private", "1"])
+        );
+        expect(screen.getByText("Shared")).toBeTruthy();
+    });
+
+    it("tells a new producer how projects get here", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) =>
+                url.endsWith("/auth/me") ? json({ id: "u1", username: "jb" }) : json(url.endsWith("/projects/") ? [] : { total_bytes: 0, projects: [] }),
+            ),
+        );
+
+        renderPage();
+
+        expect(await screen.findByText("No projects yet.")).toBeTruthy();
+        expect(screen.getByText(/Save in FL Studio/)).toBeTruthy();
+    });
+
+    it("offers to continue the project you opened last", async () => {
+        localStorage.setItem("stemhub.recent-projects", JSON.stringify(["p1"]));
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => {
+                if (url.endsWith("/auth/me")) return json({ id: "u1", username: "jb" });
+                if (url.endsWith("/projects/")) {
+                    return json([{ id: "p1", owner_id: "u1", name: "Night Drive", created_at: new Date().toISOString(), is_deleted: false }]);
+                }
+                return json({ total_bytes: 0, projects: [], daily_activity: [], total_versions: 0, total_contributors: 0 });
+            }),
+        );
+
+        renderPage();
+
+        const panel = await screen.findByRole("group", { name: "Continue where you left off" });
+        expect(panel.querySelector("a")?.getAttribute("href")).toBe("/projects?id=p1");
+        localStorage.clear();
+    });
 });
