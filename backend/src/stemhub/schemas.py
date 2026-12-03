@@ -686,12 +686,20 @@ class PlatformUpdateResponse(BaseModel):
         from_attributes = True
     
 class ProducerResponse(BaseModel):
+    """A creator of the explore page, with what their rank is based on
+    (see stemhub.creator_ranking)."""
     id: UUID
     username: str
     avatar_url: Optional[str] = None
     bio: Optional[str] = None
     follower_count: int = 0
     genres: Optional[list[str]] = None
+    public_project_count: int = 0
+    views_30d: int = 0
+    views_7d: int = 0
+    new_followers_7d: int = 0
+    versions_7d: int = 0
+    trending_score: float = 0
 
     class Config:
         from_attributes = True

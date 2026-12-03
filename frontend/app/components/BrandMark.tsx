@@ -51,22 +51,12 @@ export function BrandFigure({ className, title }: { className?: string; title?: 
   );
 }
 
-// App-icon tile: a rounded square with the figure on the full 100×100 grid.
-export function BrandTile({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <rect width="100" height="100" rx="24" fill="var(--color-ink)" />
-      <g fill="var(--color-paper)" color="var(--color-paper)">
-        <FigureParts />
-      </g>
-    </svg>
-  );
-}
-
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`font-display font-extrabold uppercase tracking-[-0.02em] ${className}`}>
-      StemHub<sup className="ml-0.5 text-[0.4em]">®</sup>
+    <span className={`font-display font-extrabold uppercase tracking-[0.02em] ${className}`}>
+      StemHub
+      {/* Syne draws ® as a flat oval at this size, Jakarta keeps it round */}
+      <span className="relative -top-[0.55em] ml-[0.12em] font-(family-name:--font-jakarta) text-[0.7em] font-bold">®</span>
     </span>
   );
 }

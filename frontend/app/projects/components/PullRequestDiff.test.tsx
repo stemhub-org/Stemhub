@@ -39,7 +39,7 @@ describe("PullRequestDiff", () => {
 
         expect(await screen.findByText("2 changes · 1 insert · 1 effect slot")).toBeTruthy();
         const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
-        expect(headers).toEqual(["Change", "main", "drop-plus-fort"]);
+        expect(headers).toEqual(["Change", "main now", "drop-plus-fort"]);
         expect(screen.getByText('Insert 1 "Kick"')).toBeTruthy();
 
         const volumeRow = screen.getByRole("row", { name: /Volume/ });
@@ -63,7 +63,7 @@ describe("PullRequestDiff", () => {
     it("says so when the mixers are identical", async () => {
         renderDiff(diff({ summary: { total_changes: 0, inserts_changed: 0, slots_changed: 0, parameter_changes: 0 } }));
 
-        expect(await screen.findByText("No mixer changes.")).toBeTruthy();
+        expect(await screen.findByText("Same mixer on both sides. The changes are elsewhere in the project.")).toBeTruthy();
         expect(screen.queryByRole("table")).toBeNull();
     });
 
@@ -72,9 +72,9 @@ describe("PullRequestDiff", () => {
         expect(await screen.findByText("Only FL Studio projects can be compared")).toBeTruthy();
     });
 
-    it("warns when the target branch moved since the pull request was opened", async () => {
+    it("warns when the target branch moved since the proposal was sent", async () => {
         renderDiff(diff({ status: "target_moved" }));
-        expect(await screen.findByText(/main has new versions since this pull request was opened/)).toBeTruthy();
+        expect(await screen.findByText(/main has new versions since this proposal was sent/)).toBeTruthy();
     });
 
     it("says which branch has no version", async () => {

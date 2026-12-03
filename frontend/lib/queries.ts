@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
     ActivityStatsResponse,
     AssetSummary,
@@ -10,6 +10,7 @@ import type {
     TopContributorsResponse,
     VersionDiffHistoryEntry,
 } from "@/types/project";
+import type { Challenge, CommunityEvent, CreatorSort, ExploreFeedItem, ExploreProject, PlatformUpdate, Producer } from "@/types/explore";
 import type { AcceptPullRequest, NewPullRequest, PullRequest, PullRequestMixerDiff } from "@/types/pullRequest";
 import type { StorageUsage, UserProfile } from "@/types/user";
 import { ApiError, apiFetch } from "./api";
@@ -35,6 +36,7 @@ export const queryKeys = {
     /** Under its pull request's key: invalidating the pull request reloads its diff too. */
     pullRequestDiff: (pullRequestId: string) => ["pull-requests", pullRequestId, "diff"] as const,
     collaborators: (projectId: string) => ["projects", projectId, "collaborators"] as const,
+    explore: (part: string) => ["explore", part] as const,
 };
 
 export function useCurrentUser() {
@@ -64,6 +66,7 @@ export interface NewProject {
     name: string;
     description: string | null;
     category: string;
+    is_public?: boolean;
 }
 
 export function useCreateProject() {
@@ -74,6 +77,32 @@ export function useCreateProject() {
         onSuccess: (created) => {
             queryClient.setQueryData<Project[]>(queryKeys.projects, (projects) =>
                 projects ? [created, ...projects] : projects,
+            );
+        },
+    });
+}
+
+export type ProjectChanges = Partial<Pick<Project, "name" | "description" | "category" | "is_public">>;
+
+/** Owner only. Refreshes everything shown about the project, and the project lists. */
+export function useUpdateProject(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<Project, ApiError, ProjectChanges>({
+        mutationFn: (changes) => apiFetch<Project>(`/projects/${projectId}`, { method: "PUT", body: JSON.stringify(changes) }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+        },
+    });
+}
+
+/** Owner only. The project is hidden at once from the lists; its own pages are left by the caller. */
+export function useDeleteProject(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<void, ApiError, void>({
+        mutationFn: () => apiFetch<void>(`/projects/${projectId}`, { method: "DELETE" }),
+        onSuccess: () => {
+            queryClient.setQueryData<Project[]>(queryKeys.projects, (projects) =>
+                projects?.filter((project) => project.id !== projectId),
             );
         },
     });
@@ -130,6 +159,16 @@ export function useProjectActivity(projectId: string) {
     });
 }
 
+/** The activity of several projects, one request each (there is no route for all of them at once). */
+export function useProjectsActivity(projectIds: string[]) {
+    return useQueries({
+        queries: projectIds.map((projectId) => ({
+            queryKey: queryKeys.projectActivity(projectId),
+            queryFn: () => apiFetch<ActivityStatsResponse>(`/projects/${projectId}/stats/activity`),
+        })),
+    });
+}
+
 export function useTopContributors(projectId: string) {
     return useQuery<TopContributorsResponse, ApiError>({
         queryKey: queryKeys.topContributors(projectId),
@@ -145,11 +184,13 @@ export function useVersionAssets(versionId: string | null) {
     });
 }
 
-export function useBranchDiffHistory(branchId: string) {
-    return useQuery<VersionDiffHistoryEntry[], ApiError>({
-        queryKey: queryKeys.branchDiffHistory(branchId),
-        queryFn: () => apiFetch<VersionDiffHistoryEntry[]>(`/branches/${branchId}/versions/diff-history`),
-        enabled: Boolean(branchId),
+/** The history of several branches, one request each, so every branch shows up as soon as its own is back. */
+export function useBranchesDiffHistory(branchIds: string[]) {
+    return useQueries({
+        queries: branchIds.map((branchId) => ({
+            queryKey: queryKeys.branchDiffHistory(branchId),
+            queryFn: () => apiFetch<VersionDiffHistoryEntry[]>(`/branches/${branchId}/versions/diff-history`),
+        })),
     });
 }
 
@@ -185,6 +226,25 @@ export function useCollaborators(projectId: string) {
         queryKey: queryKeys.collaborators(projectId),
         queryFn: () => apiFetch<Collaborator[]>(`/projects/${projectId}/collaborators/`),
         enabled: Boolean(projectId),
+    });
+}
+
+export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
+
+export function useInviteCollaborator(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<Collaborator, ApiError, { username: string; role: CollaboratorRole }>({
+        mutationFn: (invite) =>
+            apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
+    });
+}
+
+export function useRemoveCollaborator(projectId: string) {
+    const queryClient = useQueryClient();
+    return useMutation<void, ApiError, string>({
+        mutationFn: (userId) => apiFetch<void>(`/projects/${projectId}/collaborators/${userId}`, { method: "DELETE" }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
     });
 }
 
@@ -242,4 +302,52 @@ export function useAcceptPullRequest(projectId: string) {
             }),
         ({ pullRequestId }) => pullRequestId,
     );
+}
+
+// ── Explore and community ──
+
+export function useExploreFeed() {
+    return useQuery<ExploreFeedItem[], ApiError>({
+        queryKey: queryKeys.explore("feed"),
+        queryFn: () => apiFetch("/explore/feed"),
+    });
+}
+
+/** Creators with a public project, ranked as asked: see docs/explore-creator-ranking.md. Each ranking is loaded once. */
+export function useExploreProducers(sort: CreatorSort = "trending") {
+    return useQuery<Producer[], ApiError>({
+        queryKey: queryKeys.explore(`producers:${sort}`),
+        queryFn: () => apiFetch(`/explore/producers?sort=${sort}`),
+        // rankings cover 7 and 30 days: switching back and forth doesn't need a new request
+        staleTime: 5 * 60_000,
+    });
+}
+
+/** Public projects, the most liked first. */
+export function useExploreProjects() {
+    return useQuery<ExploreProject[], ApiError>({
+        queryKey: queryKeys.explore("projects"),
+        queryFn: () => apiFetch("/explore/projects?sort_by=trending"),
+    });
+}
+
+export function useChangelog() {
+    return useQuery<PlatformUpdate[], ApiError>({
+        queryKey: queryKeys.explore("changelog"),
+        queryFn: () => apiFetch("/explore/changelog"),
+    });
+}
+
+export function useChallenges() {
+    return useQuery<Challenge[], ApiError>({
+        queryKey: queryKeys.explore("challenges"),
+        queryFn: () => apiFetch("/community/challenges?status=active"),
+    });
+}
+
+export function useCommunityEvents() {
+    return useQuery<CommunityEvent[], ApiError>({
+        queryKey: queryKeys.explore("events"),
+        queryFn: () => apiFetch("/community/events"),
+    });
 }

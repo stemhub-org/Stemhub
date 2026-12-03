@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { UploadCloud, Loader2 } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 
@@ -15,25 +16,21 @@ export function AudioUploadButton({ projectId, onSuccess }: AudioUploadButtonPro
     const fileInputRef = useRef<HTMLInputElement>(null);
     const toast = useToast();
 
-    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file || !projectId) return;
 
         try {
             setIsUploading(true);
-
             const formData = new FormData();
             formData.append("preview", file);
-
             await apiFetch(`/projects/${projectId}/preview`, { method: "POST", body: formData });
             onSuccess?.();
         } catch (error) {
             toast.error(errorMessage(error, "Failed to upload project preview. Please try again."));
         } finally {
             setIsUploading(false);
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
+            if (fileInputRef.current) fileInputRef.current.value = "";
         }
     };
 
@@ -48,19 +45,14 @@ export function AudioUploadButton({ projectId, onSuccess }: AudioUploadButtonPro
                 disabled={!projectId || isUploading}
                 aria-hidden="true"
             />
-            <button
-                type="button"
+            <Button
+                icon={<Upload size={16} aria-hidden="true" />}
+                loading={isUploading}
+                disabled={!projectId}
                 onClick={() => fileInputRef.current?.click()}
-                disabled={!projectId || isUploading}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {isUploading ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden />
-                ) : (
-                    <UploadCloud className="size-4" aria-hidden />
-                )}
-                {isUploading ? "Uploading..." : "Upload Preview"}
-            </button>
+                {isUploading ? "Uploading…" : "Upload preview"}
+            </Button>
         </>
     );
 }

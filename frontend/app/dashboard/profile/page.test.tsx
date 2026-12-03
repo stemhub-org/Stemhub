@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
-import { queryKeys } from "@/lib/queries";
 import ProfilePage from "./page";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 
 const user = {
     id: "u1",
@@ -44,15 +42,15 @@ function renderPage() {
     return { client, ...render(<ProfilePage />, { wrapper: Wrapper }) };
 }
 
-function stubApi(overrides: { me?: () => Response; put?: (body: unknown) => Response } = {}) {
-    const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
-        if (String(url).startsWith("https://nominatim.openstreetmap.org/")) {
-            return json([{ place_id: 7, display_name: "Paris, Île-de-France, France" }]);
-        }
+function stubApi(overrides: { me?: () => Response } = {}) {
+    const fetchMock = vi.fn(async (url: string | URL) => {
         url = String(url);
-        if (init?.method === "PUT") return overrides.put ? overrides.put(JSON.parse(String(init.body))) : json(user);
         if (url.endsWith("/auth/me")) return overrides.me ? overrides.me() : json(user);
         if (url.endsWith("/projects/")) return json(projects);
+        if (url.endsWith("/stats/activity")) {
+            const today = new Date().toISOString().slice(0, 10);
+            return json({ daily_activity: [{ date: today, count: 3 }], total_versions: 3, total_contributors: 1 });
+        }
         throw new Error(`Unexpected request ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -68,6 +66,7 @@ describe("ProfilePage", () => {
         expect(await screen.findByRole("heading", { name: "jb" })).toBeTruthy();
         expect(screen.getByText("Beats at night")).toBeTruthy();
         expect(screen.getByText("house")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "jb.example" }).getAttribute("href")).toBe("https://jb.example");
         expect(await screen.findByText("Night Drive")).toBeTruthy();
         expect(screen.queryByText("Trashed")).toBeNull();
         expect(screen.getByText("Projects").nextElementSibling?.textContent).toBe("1");
@@ -94,94 +93,31 @@ describe("ProfilePage", () => {
     });
 });
 
-describe("ProfilePage editing", () => {
-    it("saves the edited profile and leaves edit mode", async () => {
-        let sent: unknown;
-        stubApi({
-            put: (body) => {
-                sent = body;
-                return json({ ...user, bio: "Late-night house" });
-            },
-        });
-        const { client } = renderPage();
-
-        fireEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
-        fireEvent.change(screen.getByPlaceholderText("Write a short summary about yourself..."), {
-            target: { value: "Late-night house" },
-        });
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-        expect(await screen.findByText("Profile saved.")).toBeTruthy();
-        expect(sent).toEqual({
-            username: "jb",
-            location: "Paris, France",
-            website: "jb.example",
-            avatar_url: null,
-            bio: "Late-night house",
-            genres: ["house"],
-        });
-        expect(screen.getByRole("button", { name: "Edit Profile" })).toBeTruthy();
-        await waitFor(() =>
-            expect(client.getQueryData(queryKeys.currentUser)).toMatchObject({ bio: "Late-night house" }),
-        );
-    });
-
-    it("stays in edit mode and shows the backend's message when the save fails", async () => {
-        stubApi({ put: () => json({ detail: "Username already taken" }, 400) });
-        renderPage();
-
-        fireEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-        expect(await screen.findByText("Username already taken")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
-    });
-});
-
-describe("ProfilePage production styles", () => {
-    it("saves only the selected styles and closes the picker", async () => {
-        let sent: unknown;
-        stubApi({
-            put: (body) => {
-                sent = body;
-                return json({ ...user, genres: ["house", "techno"] });
-            },
-        });
-        renderPage();
-
-        fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-        fireEvent.click(screen.getByRole("button", { name: "techno" }));
-        fireEvent.click(screen.getByRole("button", { name: "Confirm Selection" }));
-
-        expect(await screen.findByText("Production styles saved.")).toBeTruthy();
-        expect(sent).toEqual({ genres: ["house", "techno"] });
-        expect(screen.queryByRole("button", { name: "Confirm Selection" })).toBeNull();
-    });
-
-    it("keeps the picker open and shows the backend's message on failure", async () => {
-        stubApi({ put: () => json({ detail: "Too many styles" }, 422) });
-        renderPage();
-
-        fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-        fireEvent.click(screen.getByRole("button", { name: "Confirm Selection" }));
-
-        expect(await screen.findByText("Too many styles")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Confirm Selection" })).toBeTruthy();
-    });
-});
-
-describe("ProfilePage location", () => {
-    it("suggests places while typing and fills the field with the chosen one", async () => {
+describe("ProfilePage, a showcase edited in Settings", () => {
+    it("sends every edit to Settings instead of editing in place", async () => {
         stubApi();
+
         renderPage();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
-        const field = screen.getByPlaceholderText("Location (e.g. Paris, France)") as HTMLInputElement;
-        fireEvent.change(field, { target: { value: "Paris" } });
+        expect((await screen.findByRole("link", { name: "Edit profile" })).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
+        expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
+        expect(screen.queryByRole("textbox")).toBeNull();
+    });
 
-        fireEvent.click(await screen.findByRole("button", { name: "Paris, Île-de-France, France" }, { timeout: 2000 }));
+    it("underlines the name with a meter of the producer's saves", async () => {
+        stubApi();
 
-        expect(field.value).toBe("Paris, Île-de-France, France");
-        expect(screen.queryByRole("button", { name: "Paris, Île-de-France, France" })).toBeNull();
+        renderPage();
+
+        expect(await screen.findByRole("img", { name: "3 versions saved in the last 20 weeks" })).toBeTruthy();
+    });
+
+    it("never shows the producer's email", async () => {
+        stubApi();
+
+        renderPage();
+
+        await screen.findByRole("heading", { name: "jb" });
+        expect(screen.queryByText("jb@stemhub.fr")).toBeNull();
     });
 });

@@ -1,49 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { authFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/authToken";
+import { useCurrentUser } from "@/lib/queries";
 
-interface UserMe {
-    id: string;
-    email: string;
-    username: string;
-    is_admin: boolean;
-    is_active: boolean;
-}
-
-export default function AdminGuard({ children }: { children: React.ReactNode }) {
+/** Shows the admin pages to admins only; anyone else is sent back to the app or to sign in. */
+export default function AdminGuard({ children }: { children: ReactNode }) {
     const router = useRouter();
-    const [ready, setReady] = useState(false);
+    const { data: user, isError } = useCurrentUser();
 
     useEffect(() => {
-        const token = getAccessToken();
-        if (!token) {
-            router.replace("/login");
-            return;
-        }
+        if (!getAccessToken() || isError) router.replace("/login");
+        else if (user && !user.is_admin) router.replace("/dashboard");
+    }, [router, user, isError]);
 
-        authFetch<UserMe>("/auth/me")
-            .then((user) => {
-                if (!user.is_admin) {
-                    router.replace("/dashboard");
-                } else {
-                    setReady(true);
-                }
-            })
-            .catch(() => {
-                router.replace("/login");
-            });
-    }, [router]);
-
-    if (!ready) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-[#F1F1F1]">
-                <div className="w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-            </div>
-        );
-    }
-
+    if (!user?.is_admin) return <div aria-hidden="true" className="h-screen bg-background" />;
     return <>{children}</>;
 }

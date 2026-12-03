@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ToastProvider";
 import PullRequestPage from "./page";
 
 let search = "id=p1&pr=pr1";
@@ -91,102 +92,107 @@ function renderPage({ me = "owner", collaborators = [], pr = pullRequest(), acce
     vi.stubGlobal("fetch", fetchMock);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<PullRequestPage />, {
-        wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+        wrapper: ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                <ToastProvider>{children}</ToastProvider>
+            </QueryClientProvider>
+        ),
     });
     return fetchMock;
+}
+
+/** Accept asks for a confirmation first. */
+async function accept() {
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
 }
 
 const editor = { project_id: "p1", user_id: "ed", role: "Editor", created_at: "", user: null };
 const viewer = { project_id: "p1", user_id: "vi", role: "Viewer", created_at: "", user: null };
 
-describe("PullRequestPage", () => {
+describe("PullRequestPage (a proposal on screen)", () => {
     beforeEach(() => {
         search = "id=p1&pr=pr1";
     });
 
-    it("shows the pull request with its author, branches and description", async () => {
+    it("shows the proposal with its author, branches and description", async () => {
         renderPage();
 
         expect(await screen.findByRole("heading", { name: "Louder drop" })).toBeTruthy();
-        expect(screen.getByText("drop-plus-fort → main")).toBeTruthy();
-        expect(screen.getByText(/jb opened this/)).toBeTruthy();
+        expect(screen.getByLabelText("into").parentElement?.textContent).toBe("drop-plus-fortmain");
+        expect(screen.getByText(/proposed it/).textContent).toMatch(/^jb proposed it/);
         expect(screen.getByText("Kick +2 dB")).toBeTruthy();
-        expect(screen.getByRole("link", { name: /Back to project/ }).getAttribute("href")).toBe("/projects?id=p1");
     });
 
-    it("shows the signed-in user in the header", async () => {
-        renderPage({ me: "raprap" });
-
-        expect(await screen.findByText("raprap")).toBeTruthy();
-        expect(screen.queryByText("Producer")).toBeNull();
-    });
-
-    it("gives the owner Close and Accept", async () => {
+    it("gives the owner Decline and Accept", async () => {
         renderPage();
 
         expect(await screen.findByRole("button", { name: "Accept" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
     });
 
-    it("gives an Editor Close only, and a Viewer nothing", async () => {
+    it("gives an Editor Decline only", async () => {
         renderPage({ me: "ed", collaborators: [editor] });
-        expect(await screen.findByRole("button", { name: "Close" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Decline" })).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     });
 
     it("gives a Viewer no button", async () => {
         renderPage({ me: "vi", collaborators: [viewer] });
         await screen.findByRole("heading", { name: "Louder drop" });
-        expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     });
 
-    it("shows no button on a merged pull request", async () => {
+    it("shows no button on an accepted proposal", async () => {
         renderPage({ pr: pullRequest({ status: "MERGED", closed_by: "owner", closed_at: new Date().toISOString() }) });
-        expect(await screen.findByText("MERGED")).toBeTruthy();
+        expect(await screen.findByText("Accepted")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     });
 
-    it("accepts the pull request and shows it merged", async () => {
+    it("accepts the proposal after a confirmation and shows it accepted", async () => {
         const fetchMock = renderPage();
 
         fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/accept"))).toBe(false);
+        fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
 
-        expect(await screen.findByText("MERGED")).toBeTruthy();
+        expect(await screen.findByText("Accepted")).toBeTruthy();
+        expect(screen.getByText(/drop-plus-fort is now in main/)).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledWith(
             "http://localhost:8000/pull-requests/pr1/accept",
             expect.objectContaining({ method: "POST" }),
         );
     });
 
-    it("shows what accepting an open pull request would change in the mixer", async () => {
+    it("shows what accepting an open proposal would change in the mixer", async () => {
         renderPage();
 
-        expect(await screen.findByRole("heading", { name: "Changes" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "What changes in the mixer" })).toBeTruthy();
         expect(await screen.findByRole("row", { name: /Volume/ })).toBeTruthy();
         expect(screen.getByRole("columnheader", { name: "drop-plus-fort" })).toBeTruthy();
     });
 
-    it("removes the changes once the pull request is accepted", async () => {
+    it("removes the changes once the proposal is accepted", async () => {
         renderPage();
         await screen.findByRole("row", { name: /Volume/ });
 
-        fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        await accept();
 
-        expect(await screen.findByText("MERGED")).toBeTruthy();
+        expect(await screen.findByText("Accepted")).toBeTruthy();
         expect(screen.queryByRole("table")).toBeNull();
-        expect(screen.getByRole("link", { name: "View history" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "See the history" })).toBeTruthy();
     });
 
     it("accepts the source version whose changes are on screen", async () => {
         const fetchMock = renderPage();
         await screen.findByRole("row", { name: /Volume/ });
 
-        fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        await accept();
 
-        await screen.findByText("MERGED");
-        const accept = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/pull-requests/pr1/accept"));
-        expect(JSON.parse(accept?.[1]?.body as string)).toEqual({ expected_source_head_version_id: "v-feat" });
+        await screen.findByText("Accepted");
+        const request = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/pull-requests/pr1/accept"));
+        expect(JSON.parse(request?.[1]?.body as string)).toEqual({ expected_source_head_version_id: "v-feat" });
     });
 
     it("cannot accept before the reviewed source version has loaded", async () => {
@@ -200,7 +206,8 @@ describe("PullRequestPage", () => {
         await act(async () => { resolveDiff(json(mixerDiff)); });
         await waitFor(() => expect((accept as HTMLButtonElement).disabled).toBe(false));
         fireEvent.click(accept);
-        await screen.findByText("MERGED");
+        fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
+        await screen.findByText("Accepted");
         const request = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/accept"));
         expect(JSON.parse(request?.[1]?.body as string)).toEqual({ expected_source_head_version_id: "v-feat" });
     });
@@ -213,7 +220,7 @@ describe("PullRequestPage", () => {
 
     it.each(["no_source_version", "target_moved"])("cannot accept a review in state %s", async (status) => {
         renderPage({ diff: () => json({ status, head_version_id: status === "target_moved" ? "v-feat" : null }) });
-        await waitFor(() => expect(screen.queryByLabelText("Loading changes…")).toBeNull());
+        await screen.findByText(/has no version yet|since this proposal was sent/);
         const accept = await screen.findByRole("button", { name: "Accept" });
         expect((accept as HTMLButtonElement).disabled).toBe(true);
     });
@@ -223,40 +230,40 @@ describe("PullRequestPage", () => {
         const fetchMock = renderPage({ accept: () => json({ detail: refusal }, 409) });
         await screen.findByRole("row", { name: /Volume/ });
 
-        fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        await accept();
 
         expect(await screen.findByText(refusal)).toBeTruthy();
         await waitFor(() => expect(diffRequests(fetchMock)).toHaveLength(2));
     });
 
-    it("points an accepted pull request to the target branch's history instead of a diff", async () => {
+    it("points an accepted proposal to the target branch's history instead of a diff", async () => {
         const fetchMock = renderPage({ pr: pullRequest({ status: "MERGED", closed_at: new Date().toISOString() }) });
 
-        const link = await screen.findByRole("link", { name: "View history" });
+        const link = await screen.findByRole("link", { name: "See the history" });
         expect(link.getAttribute("href")).toBe("/projects/history?id=p1&branch_id=b-main");
-        expect(screen.getByText(/The accepted changes are in the history of main/)).toBeTruthy();
-        expect(screen.queryByRole("heading", { name: "Changes" })).toBeNull();
+        expect(screen.getByText(/The accepted changes are a version in the history of main/)).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "What changes in the mixer" })).toBeNull();
         expect(diffRequests(fetchMock)).toHaveLength(0);
     });
 
-    it("says a closed pull request applied nothing", async () => {
+    it("says a declined proposal changed nothing", async () => {
         const fetchMock = renderPage({ pr: pullRequest({ status: "CLOSED", closed_at: new Date().toISOString() }) });
 
-        expect(await screen.findByText("This pull request was closed: nothing was applied.")).toBeTruthy();
-        expect(screen.queryByRole("link", { name: "View history" })).toBeNull();
+        expect(await screen.findByText("This proposal was declined: nothing was changed.")).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "See the history" })).toBeNull();
         expect(diffRequests(fetchMock)).toHaveLength(0);
     });
 
-    it("shows the server's refusal and keeps the pull request open", async () => {
+    it("shows the server's refusal and keeps the proposal open", async () => {
         renderPage({ accept: () => json({ detail: "The target branch has new versions since this pull request was opened" }, 409) });
 
-        fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        await accept();
 
         expect(await screen.findByText("The target branch has new versions since this pull request was opened")).toBeTruthy();
-        expect(screen.getByText("OPEN")).toBeTruthy();
+        expect(screen.getByText("Waiting for review")).toBeTruthy();
     });
 
-    it("reloads the pull request when someone else already closed it", async () => {
+    it("reloads the proposal when someone else already declined it", async () => {
         let closedElsewhere = false;
         const closed = pullRequest({ status: "CLOSED", closed_by: "ed", closed_at: new Date().toISOString() });
         renderPage({
@@ -271,20 +278,20 @@ describe("PullRequestPage", () => {
             closedElsewhere && new URL(String(url)).pathname === "/pull-requests/pr1" ? json(closed) : original(url, init),
         );
 
-        fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+        await accept();
 
-        expect(await screen.findByText("CLOSED")).toBeTruthy();
+        expect(await screen.findByText("Declined")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     });
 
     it("marks a deleted source branch", async () => {
         renderPage({ pr: pullRequest({ source_branch: { ...feature, is_deleted: true } }) });
-        expect(await screen.findByText("drop-plus-fort (deleted) → main")).toBeTruthy();
+        expect(await screen.findByText("drop-plus-fort (deleted)")).toBeTruthy();
     });
 
-    it("says so when the pull request id is missing", async () => {
+    it("says so when the proposal id is missing", async () => {
         search = "id=p1";
         renderPage();
-        expect(await screen.findByText("Pull request not found.")).toBeTruthy();
+        expect(await screen.findByText("This proposal doesn't exist.")).toBeTruthy();
     });
 });

@@ -1,5 +1,8 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ToastProvider";
 import { API_URL } from "@/lib/api";
 import RegisterPage from "./page";
 
@@ -10,17 +13,26 @@ function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
+function renderPage() {
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={new QueryClient()}>
+            <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
+    );
+    return render(<RegisterPage />, { wrapper: Wrapper });
+}
+
 function submitRegister({
     username = "jboshra",
     password = "secret123",
     confirmPassword = password,
     acceptTerms = true,
 }: { username?: string; password?: string; confirmPassword?: string; acceptTerms?: boolean } = {}) {
-    render(<RegisterPage />);
-    fireEvent.change(screen.getByPlaceholderText("Username"), { target: { value: username } });
-    fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "jb@stemhub.io" } });
-    fireEvent.change(screen.getByPlaceholderText("Password"), { target: { value: password } });
-    fireEvent.change(screen.getByPlaceholderText("Confirm password"), { target: { value: confirmPassword } });
+    renderPage();
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: username } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jb@stemhub.io" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: confirmPassword } });
     if (acceptTerms) fireEvent.click(screen.getByRole("checkbox", { name: /I accept the Terms of Service/ }));
     fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
 }
@@ -28,13 +40,16 @@ function submitRegister({
 describe("RegisterPage", () => {
     beforeEach(() => push.mockReset());
 
-    it("creates the account and goes to the login page", async () => {
-        const fetchMock = vi.fn(async () => json({ id: "u1" }, 201));
+    it("creates the account, signs in with it and opens the dashboard", async () => {
+        const fetchMock = vi.fn(async (url: string) =>
+            url.endsWith("/auth/login") ? json({ access_token: "tok", token_type: "bearer" }) : json({ id: "u1" }, 201),
+        );
         vi.stubGlobal("fetch", fetchMock);
 
         submitRegister();
 
-        await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+        await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+        expect(sessionStorage.getItem("access_token")).toBe("tok");
         expect(fetchMock).toHaveBeenCalledWith(
             `${API_URL}/auth/register`,
             expect.objectContaining({
@@ -42,6 +57,28 @@ describe("RegisterPage", () => {
                 body: JSON.stringify({ username: "jboshra", email: "jb@stemhub.io", password: "secret123", accept_terms: true }),
             }),
         );
+    });
+
+    it("sends a new account to the login page when signing in right after fails", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => (url.endsWith("/auth/login") ? json({ detail: "Try later" }, 503) : json({ id: "u1" }, 201))),
+        );
+
+        submitRegister();
+
+        await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+    });
+
+    it("shows the backend's message under the field it is about", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "Username already taken" }, 400)));
+
+        submitRegister();
+
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toBe("Username already taken");
+        expect(alert.id).toBe("register-username-error");
+        expect(screen.getByLabelText("Username").getAttribute("aria-invalid")).toBe("true");
     });
 
     it("shows the backend's validation message", async () => {
@@ -79,15 +116,15 @@ describe("RegisterPage", () => {
     });
 
     it("lets password managers fill and save the account", () => {
-        render(<RegisterPage />);
-        expect(screen.getByPlaceholderText("Username").getAttribute("autocomplete")).toBe("username");
-        expect(screen.getByPlaceholderText("Email").getAttribute("autocomplete")).toBe("email");
-        expect(screen.getByPlaceholderText("Password").getAttribute("autocomplete")).toBe("new-password");
-        expect(screen.getByPlaceholderText("Confirm password").getAttribute("autocomplete")).toBe("new-password");
+        renderPage();
+        expect(screen.getByLabelText("Username").getAttribute("autocomplete")).toBe("username");
+        expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("email");
+        expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe("new-password");
+        expect(screen.getByLabelText("Confirm password").getAttribute("autocomplete")).toBe("new-password");
     });
 
     it("links the terms and privacy policy in a new tab, so the form is kept", () => {
-        render(<RegisterPage />);
+        renderPage();
         for (const [name, href] of [["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"]]) {
             const link = screen.getByRole("link", { name });
             expect(link.getAttribute("href")).toBe(href);

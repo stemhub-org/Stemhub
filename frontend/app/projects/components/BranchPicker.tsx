@@ -47,29 +47,29 @@ export function BranchPicker({
                 <button
                     type="button"
                     onClick={() => setIsOpen((prev) => !prev)}
-                    className="flex items-center gap-2 rounded-xl bg-background-secondary dark:bg-background-tertiary border border-border-subtle px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary"
+                    className="flex h-10 items-center gap-2 border border-line px-3 caps-label text-foreground transition-colors duration-150 hover:border-border-hover focus-visible:outline-2 focus-visible:outline-foreground"
                     aria-expanded={isOpen}
                     aria-haspopup="listbox"
                     aria-label="Select branch"
                 >
-                    <GitBranch className="size-4 text-foreground/60" aria-hidden />
+                    <GitBranch size={14} aria-hidden="true" />
                     <span>{selectedBranchName}</span>
                     <ChevronDown
-                        className={`size-4 text-foreground/60 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                        className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
                         aria-hidden
                     />
                 </button>
                 {isOpen && (
                     <ul
                         role="listbox"
-                        className="absolute left-0 top-full z-10 mt-1 min-w-[12rem] rounded-xl bg-background-secondary dark:bg-background-tertiary border border-border-subtle py-1 shadow-lg"
+                        className="absolute left-0 top-full z-10 mt-1 min-w-[14rem] border-[1.5px] border-foreground bg-background py-1 shadow-[5px_5px_0_var(--panel-shadow)]"
                     >
                         {branches.map((branch) => (
                             <li
                                 key={branch.id}
                                 role="option"
                                 aria-selected={selectedBranchId === branch.id}
-                                className="flex items-center justify-between hover:bg-background-tertiary"
+                                className="flex items-center justify-between hover:bg-background-secondary"
                             >
                                 <button
                                     type="button"
@@ -77,9 +77,9 @@ export function BranchPicker({
                                         onBranchChange(branch.id);
                                         setIsOpen(false);
                                     }}
-                                    className={`flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors ${selectedBranchId === branch.id ? "font-medium text-accent" : "text-foreground"}`}
+                                    className={`flex h-10 w-full items-center gap-2 px-3 text-left text-sm ${selectedBranchId === branch.id ? "font-semibold text-foreground" : "text-foreground-muted hover:text-foreground"}`}
                                 >
-                                    <GitBranch className="size-4 shrink-0 text-foreground/60" aria-hidden />
+                                    <GitBranch size={14} className="shrink-0" aria-hidden="true" />
                                     {branch.name}
                                 </button>
                                 {isOwner && branch.name !== "main" && (
@@ -91,16 +91,17 @@ export function BranchPicker({
                                                 onDelete(branch.id);
                                             }
                                         }}
-                                        className="px-3 py-2 text-foreground/40 hover:text-red-500 transition-colors"
-                                        title="Delete Branch"
+                                        className="flex size-10 items-center justify-center text-foreground-muted transition-colors hover:text-signal-text"
+                                        title="Delete branch"
+                                        aria-label={`Delete branch ${branch.name}`}
                                     >
-                                        <Trash2 className="size-4" />
+                                        <Trash2 size={14} aria-hidden="true" />
                                     </button>
                                 )}
                             </li>
                         ))}
                         {onCreate && (
-                            <li className="border-t border-border-subtle p-2 mt-1">
+                            <li className="mt-1 border-t border-line p-2">
                                 {isCreating ? (
                                     <form 
                                         onSubmit={async (e) => {
@@ -125,7 +126,7 @@ export function BranchPicker({
                                             value={newBranchName}
                                             onChange={e => setNewBranchName(e.target.value)}
                                             placeholder="New branch name..."
-                                            className="w-full bg-background-secondary dark:bg-background-tertiary border border-border-subtle rounded px-2 py-1.5 text-sm focus:outline-none focus:border-accent"
+                                            className="h-10 w-full border-[1.5px] border-foreground/30 bg-background px-3 text-sm hover:border-foreground/60 focus:border-foreground focus:outline-none"
                                             disabled={isSubmitting}
                                             autoFocus
                                         />
@@ -136,7 +137,7 @@ export function BranchPicker({
                                                     setIsCreating(false);
                                                     setNewBranchName("");
                                                 }} 
-                                                className="px-2 py-1 text-xs font-medium text-foreground/60 hover:text-foreground transition-colors disabled:opacity-50"
+                                                className="h-9 px-3 caps-label text-foreground-muted hover:text-foreground disabled:opacity-40"
                                                 disabled={isSubmitting}
                                             >
                                                 Cancel
@@ -144,7 +145,7 @@ export function BranchPicker({
                                             <button 
                                                 type="submit" 
                                                 disabled={!newBranchName.trim() || isSubmitting} 
-                                                className="px-3 py-1 text-xs font-medium bg-accent text-accent-foreground rounded hover:bg-accent/90 disabled:opacity-50 transition-colors"
+                                                className="h-9 border-[1.5px] border-ink bg-primary px-3 caps-label text-primary-foreground disabled:opacity-40"
                                             >
                                                 {isSubmitting ? "Creating..." : "Create"}
                                             </button>
@@ -154,9 +155,9 @@ export function BranchPicker({
                                     <button
                                         type="button"
                                         onClick={() => setIsCreating(true)}
-                                        className="flex w-full items-center gap-2 px-2 py-2 text-left text-sm font-medium text-accent/90 transition-colors hover:text-accent hover:bg-accent/10 rounded"
+                                        className="flex h-10 w-full items-center gap-2 px-2 text-left caps-label text-foreground transition-colors hover:bg-background-secondary"
                                     >
-                                        <Plus className="size-4 shrink-0" />
+                                        <Plus size={14} className="shrink-0" aria-hidden="true" />
                                         Create new branch
                                     </button>
                                 )}
@@ -165,10 +166,9 @@ export function BranchPicker({
                     </ul>
                 )}
             </div>
-            <div className="flex items-center gap-2 text-sm text-foreground/70">
-                <GitBranch className="size-4 shrink-0 text-foreground/60" aria-hidden />
+            <div className="flex items-center gap-2 caps-label text-foreground-muted">
                 <span>
-                    {branches.length} {branches.length === 1 ? "Branch" : "Branches"}
+                    {branches.length} {branches.length === 1 ? "branch" : "branches"}
                 </span>
             </div>
         </div>

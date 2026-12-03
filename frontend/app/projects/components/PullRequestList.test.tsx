@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { PullRequest } from "@/types/pullRequest";
 import { PullRequestList } from "./PullRequestList";
 
 const main = { id: "b-main", name: "main", is_deleted: false };
@@ -31,38 +30,39 @@ function pullRequest(overrides: Record<string, unknown> = {}) {
     };
 }
 
-function renderList(body: unknown) {
-    vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })),
-    );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<PullRequestList projectId="p1" />, {
-        wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
-    });
+function renderList(pullRequests: ReturnType<typeof pullRequest>[]) {
+    render(<PullRequestList projectId="p1" pullRequests={pullRequests as PullRequest[]} />);
 }
 
-describe("PullRequestList", () => {
-    it("lists each pull request with its branches, author and status, linking to its page", async () => {
+describe("PullRequestList (proposals on screen)", () => {
+    it("lists each proposal with its branches, author and status, linking to its page", () => {
         renderList([pullRequest()]);
 
-        const link = await screen.findByRole("link", { name: /Louder drop/ });
+        const link = screen.getByRole("link", { name: /Louder drop/ });
         expect(link.getAttribute("href")).toBe("/projects/pull-requests?id=p1&pr=pr1");
-        expect(screen.getByText("drop-plus-fort → main")).toBeTruthy();
-        expect(screen.getByText(/jb/)).toBeTruthy();
-        expect(screen.getByText("OPEN")).toBeTruthy();
+        expect(link.textContent).toContain("drop-plus-fort");
+        expect(link.textContent).toContain("· jb ·");
+        expect(screen.getByText("Waiting for review")).toBeTruthy();
     });
 
-    it("shows Unknown without an author and marks deleted branches", async () => {
+    it("says Someone without an author and marks deleted branches", () => {
         renderList([pullRequest({ author: null, source_branch: { ...feature, is_deleted: true } })]);
 
-        expect(await screen.findByText("drop-plus-fort (deleted) → main")).toBeTruthy();
-        expect(screen.getByText(/Unknown/)).toBeTruthy();
+        expect(screen.getByText("drop-plus-fort (deleted)")).toBeTruthy();
+        expect(screen.getByText(/· Someone ·/)).toBeTruthy();
     });
 
-    it("says so when there is none", async () => {
-        renderList([]);
+    it("puts the newest first and names each status in words", () => {
+        renderList([
+            pullRequest({ id: "old", title: "Old", status: "CLOSED", created_at: "2026-11-01T00:00:00Z" }),
+            pullRequest({ id: "new", title: "New", status: "MERGED", created_at: "2026-11-20T00:00:00Z" }),
+        ]);
 
-        expect(await screen.findByText("No pull requests yet.")).toBeTruthy();
+        expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+            "/projects/pull-requests?id=p1&pr=new",
+            "/projects/pull-requests?id=p1&pr=old",
+        ]);
+        expect(screen.getByText("Accepted")).toBeTruthy();
+        expect(screen.getByText("Declined")).toBeTruthy();
     });
 });

@@ -1,255 +1,131 @@
 "use client";
 
-import type React from "react";
 import { useState } from "react";
-import Link from "next/link";
-import { useTheme } from "next-themes";
-import { Heart, History, Clock, Activity, Folder, Search, Plus, User, Loader2 } from "lucide-react";
-import { errorMessage } from "@/lib/api";
-import { useCreateProject, useCurrentUser, useProjects } from "@/lib/queries";
-import { useToast } from "@/components/ToastProvider";
-import { Avatar } from "@/components/ui/Avatar";
+import { Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Input } from "@/components/ui/Input";
 import NewProjectModal from "@/components/NewProjectModal";
+import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
+import type { Project } from "@/types/project";
+import { METER_DAYS, ProjectRow } from "./components/ProjectRow";
+
+type Filter = "all" | "mine" | "shared" | "public" | "private";
+type Sort = "newest" | "name" | "versions";
+
+const SORTS = [
+    { value: "newest", label: "Newest" },
+    { value: "name", label: "Name" },
+    { value: "versions", label: "Versions" },
+] as const;
 
 export default function DashboardProjectsPage() {
-    const userQuery = useCurrentUser();
+    const { data: user } = useCurrentUser();
     const projectsQuery = useProjects();
-    const createProject = useCreateProject();
-    const [searchQuery, setSearchQuery] = useState("");
-    const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+    const [query, setQuery] = useState("");
+    const [filter, setFilter] = useState<Filter>("all");
+    const [sort, setSort] = useState<Sort>("newest");
     const [showNewProject, setShowNewProject] = useState(false);
-    const [newProjectName, setNewProjectName] = useState("");
-    const [newProjectDesc, setNewProjectDesc] = useState("");
-    const [newProjectCategory, setNewProjectCategory] = useState("General");
 
-    const { resolvedTheme } = useTheme();
-    const isDark = resolvedTheme === "dark";
-    const toast = useToast();
+    const projects = projectsQuery.data ?? [];
+    const activity = useProjectsActivity(projects.map((project) => project.id));
+    const activityOf = (id: string) => activity[projects.findIndex((project) => project.id === id)]?.data;
 
-    const handleCreateProject = async () => {
-        if (!newProjectName.trim()) return;
-        try {
-            await createProject.mutateAsync({
-                name: newProjectName.trim(),
-                description: newProjectDesc.trim() || null,
-                category: newProjectCategory,
-            });
-            setShowNewProject(false);
-            setNewProjectName("");
-            setNewProjectDesc("");
-            setNewProjectCategory("General");
-        } catch (err) {
-            toast.error(errorMessage(err, "Failed to create project"));
-        }
+    const isShared = (project: Project) => project.owner_id !== user?.id;
+    const filters: Record<Filter, (project: Project) => boolean> = {
+        all: () => true,
+        mine: (project) => !isShared(project),
+        shared: isShared,
+        public: (project) => project.is_public,
+        private: (project) => !project.is_public,
     };
+    const filterOptions = (["all", "mine", "shared", "public", "private"] as const).map((value) => ({
+        value,
+        label: `${value === "shared" ? "Shared with you" : value[0].toUpperCase() + value.slice(1)} ${projects.filter(filters[value]).length}`,
+    }));
 
-    const user = userQuery.data;
-    const projects = [...(projectsQuery.data ?? [])].sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    const needle = query.trim().toLowerCase();
+    const shown = projects
+        .filter(filters[filter])
+        .filter((project) => !needle || [project.name, project.description, project.category].some((field) => field?.toLowerCase().includes(needle)))
+        .sort((a, b) => {
+            if (sort === "name") return a.name.localeCompare(b.name);
+            if (sort === "versions") return (activityOf(b.id)?.total_versions ?? 0) - (activityOf(a.id)?.total_versions ?? 0);
+            return b.created_at.localeCompare(a.created_at);
+        });
 
-    const filteredProjects = projects.filter(p => 
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffInMs = now.getTime() - date.getTime();
-        const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
-        
-        if (diffInDays === 0) return "Updated today";
-        if (diffInDays === 1) return "Updated 1d ago";
-        if (diffInDays < 30) return `Updated ${diffInDays}d ago`;
-        
-        return new Intl.DateTimeFormat("en-US", {
-            month: "short",
-            day: "numeric",
-            year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined
-        }).format(date);
-    };
-
-    if (userQuery.isPending || projectsQuery.isPending) {
+    if (projectsQuery.isError) {
         return (
-            <div className="flex justify-center items-center min-h-[60vh]">
-                <Loader2 className="size-10 animate-spin text-accent" />
-            </div>
-        );
-    }
-
-    if (userQuery.isError || projectsQuery.isError) {
-        return (
-            <div className="max-w-6xl mx-auto pt-6">
-                <ErrorState
-                    title="Error loading your projects"
-                    error={userQuery.error ?? projectsQuery.error}
-                    onRetry={() => {
-                        userQuery.refetch();
-                        projectsQuery.refetch();
-                    }}
-                />
-            </div>
+            <ErrorState
+                title="Couldn't load your projects"
+                error={projectsQuery.error}
+                onRetry={() => projectsQuery.refetch()}
+                className="mx-auto max-w-xl"
+            />
         );
     }
 
     return (
-        <div className="max-w-6xl mx-auto pt-6 pb-10">
-            <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-10">
-                <aside className="w-full md:w-62 flex-shrink-0">
-                    <div className="flex flex-col items-center md:items-start gap-4">
-                        <div className={`h-60 w-60 overflow-hidden rounded-full bg-accent flex items-center justify-center border-2 ${isDark ? "border-transparent" : "border-white"}`}>
-                            <Avatar
-                                src={user?.avatar_url}
-                                alt={`${user?.username ?? "Your"}'s avatar`}
-                                className="h-full w-full object-cover rounded-full"
-                                fallback={
-                                    <span className="flex h-24 w-24 items-center justify-center rounded-full bg-accent-foreground/15">
-                                        <User className="h-14 w-14 text-accent-foreground" aria-hidden />
-                                    </span>
-                                }
-                            />
-                        </div>
-                        <div className="space-y-2 text-center md:text-left">
-                            <h1
-                                className="text-3xl font-medium tracking-tight"
-                                style={{ fontFamily: "var(--font-syne)" }}
-                            >
-                                {user?.username || "Unknown User"}
-                            </h1>
-                            <p className="text-base text-foreground-muted">@{user?.username}</p>
-                            <p className="text-sm text-foreground-muted">
-                                <span className="font-medium text-foreground">0</span> followers ·{" "}
-                                <span className="font-medium text-foreground">0</span> following
-                            </p>
-                            <Link
-                                href="/dashboard/profile"
-                                className={`mt-2 inline-block w-full rounded-lg border border-border-subtle px-4 py-2 text-center text-sm font-medium transition-colors ${
-                                    "bg-background-secondary dark:bg-background-tertiary text-foreground hover:bg-background-tertiary dark:hover:bg-background-tertiary/80 hover:border-accent/40"
-                                }`}
-                            >
-                                View profile
-                            </Link>
-                        </div>
-                    </div>
-                </aside>
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+            <header className="flex flex-wrap items-end justify-between gap-6">
+                <div>
+                    <p className="caps-label text-foreground-muted">
+                        {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : " "}
+                    </p>
+                    <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">Projects</h1>
+                </div>
+                <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
+                    New project
+                </Button>
+            </header>
 
-                <section className="flex-1 space-y-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                        <div className="relative w-full sm:flex-1">
-                            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground-muted">
-                                <Search className="size-4" aria-hidden />
-                            </span>
-                            <input
-                                type="text"
-                                placeholder="Find a project..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full rounded-md border border-border-subtle bg-background-secondary/80 dark:bg-background-tertiary/80 py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-border-hover"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setShowNewProject(true)}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2 text-base font-medium text-foreground bg-accent/15 border border-accent/35 backdrop-blur-xl shadow-[var(--shadow-glow-accent)] hover:bg-accent/35 hover:border-accent/50 transition-all duration-300"
-                        >
-                            <Plus className="size-4" aria-hidden />
-                            New
-                        </button>
-                    </div>
-
-                    <ul
-                        className="divide-y divide-border-subtle border border-border-subtle rounded-md bg-background-secondary/60 dark:bg-background-tertiary/60"
-                        role="list"
-                    >
-                        {filteredProjects.length === 0 ? (
-                            <li className="px-4 py-8 text-center text-foreground-muted">
-                                {searchQuery ? "No projects found matching your search." : "You don't have any projects yet."}
-                            </li>
-                        ) : (
-                            filteredProjects.map((project) => {
-                                const isFavorite = !!favorites[project.id];
-    
-                                return (
-                                    <li
-                                        key={project.id}
-                                        className="px-4 py-3 hover:bg-background-tertiary/70 transition-colors"
-                                    >
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div className="min-w-0 flex-1 space-y-0.5">
-                                                <div className="flex items-baseline gap-2">
-                                                    <Folder className="size-4 text-accent" aria-hidden />
-                                                    <Link
-                                                        href={`/projects?id=${project.id}`}
-                                                        className="text-lg font-medium text-foreground hover:text-accent transition-colors"
-                                                    >
-                                                        {project.name}
-                                                    </Link>
-                                                    <span className="text-xs uppercase tracking-wide text-foreground-muted">
-                                                        {project.is_public ? "Public" : "Private"}
-                                                    </span>
-                                                </div>
-                                                <p className="mt-0.5 text-sm text-foreground-muted truncate">
-                                                    {project.description || "No description provided."}
-                                                </p>
-                                                <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-foreground-muted">
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <Clock className="size-3.5" aria-hidden />
-                                                        {formatDate(project.created_at)}
-                                                    </span>
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <History className="size-3.5" aria-hidden />
-                                                        0 versions
-                                                    </span>
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <Activity className="size-3.5" aria-hidden />
-                                                        0 stars
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-background px-3 py-1 text-sm font-medium text-foreground-muted hover:border-accent/40 hover:text-foreground transition-colors"
-                                                onClick={() =>
-                                                    setFavorites((prev) => ({
-                                                        ...prev,
-                                                        [project.id]: !isFavorite,
-                                                    }))
-                                                }
-                                            >
-                                                <Heart
-                                                    className={`size-3.5 ${
-                                                        isFavorite
-                                                            ? "text-red-500 fill-red-500"
-                                                            : "text-foreground-muted"
-                                                    }`}
-                                                    aria-hidden
-                                                />
-                                                Favorite
-                                            </button>
-                                        </div>
-                                    </li>
-                                );
-                            })
-                        )}
-                    </ul>
-                </section>
+            <div className="flex flex-col gap-4">
+                <label className="relative block">
+                    <span className="sr-only">Find a project</span>
+                    <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                    <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a project" className="pl-9" />
+                </label>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <ChoiceChips legend="Show" hideLegend options={filterOptions} value={filter} onChange={setFilter} />
+                    <ChoiceChips legend="Sort by" hideLegend variant="joined" options={SORTS} value={sort} onChange={setSort} />
+                </div>
             </div>
 
-            <NewProjectModal
-                open={showNewProject}
-                onClose={() => setShowNewProject(false)}
-                name={newProjectName}
-                onNameChange={setNewProjectName}
-                description={newProjectDesc}
-                onDescriptionChange={setNewProjectDesc}
-                category={newProjectCategory}
-                onCategoryChange={setNewProjectCategory}
-                creating={createProject.isPending}
-                onCreate={handleCreateProject}
-            />
+            {!projectsQuery.data && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
+
+            {projectsQuery.data && projects.length === 0 && (
+                <section className="flex flex-col items-start gap-3 border border-line p-8">
+                    <p className="text-lg font-bold">No projects yet.</p>
+                    <p className="max-w-md text-foreground-muted">Save in FL Studio and it shows up here, or start an empty one with New project.</p>
+                </section>
+            )}
+
+            {projects.length > 0 && shown.length === 0 && (
+                <p role="status" className="border border-line p-8 text-foreground-muted">
+                    {needle ? `Nothing matches “${query.trim()}”.` : "No project in this list."}
+                </p>
+            )}
+
+            {shown.length > 0 && (
+                <ul className="border border-line">
+                    {shown.map((project) => {
+                        const stats = activityOf(project.id);
+                        return (
+                            <li key={project.id} className="border-b border-line last:border-b-0">
+                                <ProjectRow
+                                    project={project}
+                                    shared={isShared(project)}
+                                    recentSaves={stats?.daily_activity.slice(-METER_DAYS).map((day) => day.count)}
+                                    versions={stats?.total_versions}
+                                />
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+
+            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );
 }
-

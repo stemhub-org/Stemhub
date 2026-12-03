@@ -21,6 +21,7 @@ from stemhub.security import UNUSABLE_PASSWORD_HASH, get_password_hash
 SECTIONS = {
     "format_version", "exported_at", "account", "linked_accounts", "terms_acceptances", "sessions",
     "sign_in_attempts", "projects", "contributions", "following", "followers", "challenges", "events",
+    "project_views",
 }
 
 

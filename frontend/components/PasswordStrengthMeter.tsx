@@ -8,12 +8,13 @@ import {
     type StrengthScore,
 } from "@/lib/passwordStrength";
 
+// the kit's colours: Signal for a weak one, Slate in between, Lime once it's good; the word always says it too
 const LEVELS: Record<StrengthScore, { label: string; color: string }> = {
-    0: { label: "Very weak", color: "bg-red-500" },
-    1: { label: "Weak", color: "bg-orange-500" },
-    2: { label: "Fair", color: "bg-yellow-500" },
-    3: { label: "Good", color: "bg-green-500" },
-    4: { label: "Strong", color: "bg-green-500" },
+    0: { label: "Very weak", color: "bg-signal" },
+    1: { label: "Weak", color: "bg-signal" },
+    2: { label: "Fair", color: "bg-slate" },
+    3: { label: "Good", color: "lime-marker" },
+    4: { label: "Strong", color: "lime-marker" },
 };
 
 interface Props {
@@ -50,21 +51,21 @@ export function PasswordStrengthMeter({ password, userInputs = [], id }: Props) 
     const filled = Math.max(strength.score, 1);
 
     return (
-        <div id={id} aria-live="polite" className="space-y-1.5 pl-1" style={{ fontFamily: "var(--font-jakarta)" }}>
+        <div id={id} aria-live="polite" className="flex flex-col gap-1.5">
             <div className="flex gap-1" aria-hidden="true">
                 {[1, 2, 3, 4].map((segment) => (
                     <div
                         key={segment}
                         data-testid="strength-segment"
-                        className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                        className={`h-1.5 flex-1 transition-colors duration-300 ${
                             filled >= segment ? level.color : "bg-foreground/[0.08]"
                         }`}
                     />
                 ))}
             </div>
-            <p className="text-xs font-light text-foreground/50">
-                Password strength: <span className="text-foreground/80">{level.label}</span>
-                {advice && <span className="text-foreground/40"> · {advice}</span>}
+            <p className="text-xs text-foreground-muted">
+                Password strength: <span className="font-bold text-foreground">{level.label}</span>
+                {advice && <span> · {advice}</span>}
             </p>
         </div>
     );
