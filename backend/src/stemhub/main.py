@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from .auth import router as auth_router
 from .routers.activity import router as activity_router
 from .routers.admin import router as admin_router
+from .routers.beta import router as beta_router
 from .routers.blobs import router as blobs_router
 from .routers.branches import router as branches_router
 from .routers.collaborators import router as collaborators_router
@@ -84,6 +85,7 @@ app.include_router(collaborators_router)
 app.include_router(stats_router)
 app.include_router(activity_router)
 app.include_router(admin_router)
+app.include_router(beta_router)
 app.include_router(explore_router)
 app.include_router(community_router)
 app.include_router(blobs_router)
