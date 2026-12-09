@@ -54,8 +54,8 @@ for origin in (
     os.getenv("FRONTEND_URL", "http://localhost:3000"),
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    # The StemHub desktop app: built (desktop/src/main/routes.ts), and its
-    # dev server (desktop/electron.vite.config.ts).
+    # The StemHub desktop app (stemhub-org/stemhub-desktop): built (src/main/routes.ts),
+    # and its dev server (electron.vite.config.ts).
     "app://stemhub",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
