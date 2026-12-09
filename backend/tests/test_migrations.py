@@ -10,7 +10,7 @@ from alembic.script import ScriptDirectory
 from unittest.mock import patch, MagicMock
 
 from stemhub.migrations import check_migrations_async
-from stemhub.models import Branch, ProjectView, Version
+from stemhub.models import BetaSignup, Branch, ProjectView, Version
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MESSAGE_RENAME_REVISION = "316caf0fcfa9"
@@ -19,7 +19,8 @@ ACTORS_REVISION = "c021108cacff"
 AUTH_REVISION = "2a23991f61e9"
 MERGE_REVISION = "d6e7f8a9b0c1"
 PROJECT_VIEW_REVISION = "e4c7a2f9b315"
-CURRENT_HEAD = PROJECT_VIEW_REVISION
+BETA_SIGNUP_REVISION = "a3b8c5d1e2f4"
+CURRENT_HEAD = BETA_SIGNUP_REVISION
 
 
 def _script_directory() -> ScriptDirectory:
@@ -139,7 +140,8 @@ def test_alembic_history_joins_auth_and_actor_migrations_under_a_single_head():
     script = _script_directory()
 
     assert script.get_heads() == [CURRENT_HEAD]
-    assert script.get_revision(CURRENT_HEAD).down_revision == MERGE_REVISION
+    assert script.get_revision(CURRENT_HEAD).down_revision == PROJECT_VIEW_REVISION
+    assert script.get_revision(PROJECT_VIEW_REVISION).down_revision == MERGE_REVISION
     assert set(script.get_revision(MERGE_REVISION).down_revision) == {AUTH_REVISION, ACTORS_REVISION}
     assert script.get_revision(ACTORS_REVISION).down_revision == MESSAGE_RENAME_REVISION
     assert script.get_revision(MESSAGE_RENAME_REVISION).down_revision == PREVIOUS_HEAD
@@ -336,3 +338,22 @@ def test_project_view_migration_downgrades_back_to_no_table():
         _run(connection, migration.downgrade)
 
         assert "project_view" not in sa.inspect(connection).get_table_names()
+
+
+def test_beta_signup_migration_keeps_one_signup_per_email_whatever_its_case():
+    migration = _script_directory().get_revision(BETA_SIGNUP_REVISION).module
+    engine = sa.create_engine("sqlite://")
+
+    with engine.begin() as connection:
+        _run(connection, migration.upgrade)
+
+        assert _columns(connection, "beta_signup") == {c.name for c in BetaSignup.__table__.columns}
+        insert = sa.text(
+            "INSERT INTO beta_signup (id, email, daw, level) VALUES (:id, :email, 'fl_studio', 'hobbyist')"
+        )
+        connection.execute(insert, {"id": "s1", "email": "mabe@example.com"})
+        with pytest.raises(sa.exc.IntegrityError):
+            connection.execute(insert, {"id": "s2", "email": "Mabe@Example.com"})
+
+        _run(connection, migration.downgrade)
+        assert "beta_signup" not in sa.inspect(connection).get_table_names()
