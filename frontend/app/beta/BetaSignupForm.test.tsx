@@ -23,7 +23,7 @@ describe("BetaSignupForm", () => {
         fill({ email: " mabe@stemhub.io " });
         fireEvent.click(screen.getByRole("radio", { name: "Ableton" }));
         fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
-        fireEvent.change(screen.getByLabelText(/Ton bordel de versions/), { target: { value: "  final_v12.als  " } });
+        fireEvent.change(screen.getByLabelText(/Comment tu gères tes versions/), { target: { value: "  final_v12.als  " } });
         submit();
 
         expect((await screen.findByRole("status")).textContent).toContain("Tu es sur la liste de la bêta");

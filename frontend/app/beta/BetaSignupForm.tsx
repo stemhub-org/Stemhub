@@ -91,9 +91,9 @@ export function BetaSignupForm() {
                 <ChoiceChips legend="Ton DAW" options={BETA_DAWS} value={daw} onChange={setDaw} />
                 <ChoiceChips legend="Ton niveau" options={BETA_LEVELS} value={level} onChange={setLevel} />
                 <Field
-                    label="Ton bordel de versions (facultatif)"
+                    label="Comment tu gères tes versions ? (facultatif)"
                     htmlFor="beta-message"
-                    hint={<p className="text-xs text-foreground-muted">Comment tu gères tes projets aujourd&apos;hui ? Ça nous aide à choisir les testeurs.</p>}
+                    hint={<p className="text-xs text-foreground-muted">Dossiers, noms de fichiers, cloud… Ça nous aide à choisir les testeurs.</p>}
                 >
                     <Textarea
                         id="beta-message"
