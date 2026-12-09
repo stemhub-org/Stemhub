@@ -31,7 +31,7 @@ def test_cors_exposes_content_disposition_so_the_web_app_can_name_downloads(monk
     assert "content-disposition" in exposed
 
 
-@pytest.mark.parametrize("origin", ["app://stemhub", "http://localhost:5173"])
+@pytest.mark.parametrize("origin", ["app://stemhub", "http://localhost:5173", "http://127.0.0.1:5173"])
 def test_the_desktop_app_may_call_the_api(monkeypatch, origin: str) -> None:
     client = TestClient(_app(monkeypatch))
 

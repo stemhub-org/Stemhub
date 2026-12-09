@@ -58,6 +58,7 @@ for origin in (
     # dev server (desktop/electron.vite.config.ts).
     "app://stemhub",
     "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ):
     if origin and origin not in frontend_origins:
         frontend_origins.append(origin)
