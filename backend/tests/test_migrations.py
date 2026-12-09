@@ -349,7 +349,8 @@ def test_beta_signup_migration_keeps_one_signup_per_email_whatever_its_case():
 
         assert _columns(connection, "beta_signup") == {c.name for c in BetaSignup.__table__.columns}
         insert = sa.text(
-            "INSERT INTO beta_signup (id, email, daw, level) VALUES (:id, :email, 'fl_studio', 'hobbyist')"
+            "INSERT INTO beta_signup (id, email, daw, level, created_at)"
+            " VALUES (:id, :email, 'fl_studio', 'hobbyist', '2026-12-09')"
         )
         connection.execute(insert, {"id": "s1", "email": "mabe@example.com"})
         with pytest.raises(sa.exc.IntegrityError):
