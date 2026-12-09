@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 
+import pytest
 from fastapi.testclient import TestClient
 
 from stemhub import logging_config
@@ -28,3 +29,21 @@ def test_cors_exposes_content_disposition_so_the_web_app_can_name_downloads(monk
     assert response.headers["access-control-allow-origin"] == FRONTEND_ORIGIN
     exposed = {name.strip().lower() for name in response.headers.get("access-control-expose-headers", "").split(",")}
     assert "content-disposition" in exposed
+
+
+@pytest.mark.parametrize("origin", ["app://stemhub", "http://localhost:5173"])
+def test_the_desktop_app_may_call_the_api(monkeypatch, origin: str) -> None:
+    client = TestClient(_app(monkeypatch))
+
+    response = client.get("/health", headers={"Origin": origin})
+
+    assert response.headers["access-control-allow-origin"] == origin
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_other_origins_are_still_refused(monkeypatch) -> None:
+    client = TestClient(_app(monkeypatch))
+
+    response = client.get("/health", headers={"Origin": "app://someone-else"})
+
+    assert "access-control-allow-origin" not in response.headers

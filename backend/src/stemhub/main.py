@@ -54,6 +54,10 @@ for origin in (
     os.getenv("FRONTEND_URL", "http://localhost:3000"),
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    # The StemHub desktop app: built (desktop/src/main/routes.ts), and its
+    # dev server (desktop/electron.vite.config.ts).
+    "app://stemhub",
+    "http://localhost:5173",
 ):
     if origin and origin not in frontend_origins:
         frontend_origins.append(origin)
