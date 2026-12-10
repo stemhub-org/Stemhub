@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 import { BrandFigure } from "@/app/components/BrandMark";
 import { ProjectBreadcrumb } from "@/components/ProjectBreadcrumb";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
@@ -11,10 +11,9 @@ import { useCurrentUser } from "@/lib/queries";
 
 type TopNavProps = {
     onOpenMenu?: () => void;
-    onOpenFinder?: () => void;
 };
 
-export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
+export default function TopNav({ onOpenMenu }: TopNavProps) {
     const { data: user } = useCurrentUser();
     const username = user?.username || "Producer";
 
@@ -35,18 +34,8 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
             </Link>
             {/* useSearchParams needs a Suspense boundary in a layout */}
             <Suspense fallback={null}>
-                <ProjectBreadcrumb className="mr-3 hidden shrink md:block" />
+                <ProjectBreadcrumb className="hidden shrink md:block" />
             </Suspense>
-
-            <button
-                type="button"
-                onClick={onOpenFinder}
-                className="flex h-10 min-w-0 flex-1 items-center gap-3 border-[1.5px] border-foreground/30 px-3 text-left text-sm text-foreground-muted transition-colors duration-150 hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-foreground md:max-w-md"
-            >
-                <Search size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-                <span className="flex-1 truncate">Find a project or a page</span>
-                <kbd className="hidden border border-line px-1.5 font-sans text-xs sm:inline">/</kbd>
-            </button>
 
             <div className="ml-auto flex shrink-0 items-center gap-4">
                 <ThemeSwitch className="hidden sm:flex" />

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
 
@@ -26,29 +26,5 @@ describe("AppShell", () => {
 
         const current = screen.getAllByRole("link", { current: "page" });
         expect(current.every((link) => link.textContent === "Projects")).toBe(true);
-    });
-
-    it("opens the finder with / and with Ctrl+K, but not while typing", () => {
-        renderShell();
-
-        fireEvent.keyDown(window, { key: "/" });
-        expect(screen.getByRole("dialog", { name: "Find a project or a page" })).toBeTruthy();
-
-        fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
-        expect(screen.queryByRole("dialog")).toBeNull();
-
-        fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-        expect(screen.getByRole("dialog")).toBeTruthy();
-    });
-
-    it("ignores / typed in a text field", () => {
-        renderShell();
-        const field = document.createElement("input");
-        document.body.appendChild(field);
-
-        fireEvent.keyDown(field, { key: "/" });
-
-        expect(screen.queryByRole("dialog")).toBeNull();
-        field.remove();
     });
 });
