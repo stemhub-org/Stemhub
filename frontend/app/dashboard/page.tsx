@@ -1,38 +1,69 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Plus } from "lucide-react";
-import { formatBytes } from "@/lib/format";
-import { useCurrentUser, useProjects, useStorageUsage } from "@/lib/queries";
+import { useProjectsActivitySince } from "@/lib/activityFeed";
+import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
+import { lastSessionAt, rememberSession, sessionStart, startOfWeek, timelineLanes, weekRecap } from "@/lib/session";
 import { sessionOf } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { StatGrid } from "@/components/ui/StatGrid";
 import NewProjectModal from "@/components/NewProjectModal";
 import { ContinueCard } from "./components/ContinueCard";
-import { PluginCard } from "./components/PluginCard";
-import { ProjectList } from "./components/ProjectList";
+import { FirstSteps } from "./components/FirstSteps";
+import { ProposalTickets } from "./components/ProposalTickets";
+import { SessionTimeline } from "./components/SessionTimeline";
 import { StudioActivity } from "./components/StudioActivity";
+import { WeekRecap } from "./components/WeekRecap";
 
-// one meter step per project; storage has no quota yet, so its meter fills at 1 GB
-const METER_PROJECTS = 12;
-const METER_BYTES = 1024 ** 3;
+// one request chain per project, so only the most recent ones
+const MAX_PROJECTS = 12;
+const MAX_LANES = 6;
 
-function splitSize(bytes: number | undefined): { value: string; unit?: string } {
-    if (bytes === undefined) return { value: "—" };
-    const [value, unit] = formatBytes(bytes).split(" ");
-    return { value, unit };
+/** "yesterday at 18:30", "today at 09:10", or "Dec 3" further back. */
+function whenOf(date: Date, now: Date): string {
+    const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === now.toDateString()) return `today at ${time}`;
+    if (date.toDateString() === yesterday.toDateString()) return `yesterday at ${time}`;
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 export default function DashboardPage() {
     const userQuery = useCurrentUser();
     const projectsQuery = useProjects();
-    const { data: storage } = useStorageUsage();
-    // the last opened project lives in this browser only, so it's read after hydration
+    // the last visit and the last opened project live in this browser only, so they're read after hydration
     const hydrated = useHydrated();
+    const [now] = useState(() => new Date());
+    const previousSession = useMemo(() => (hydrated ? lastSessionAt() : null), [hydrated]);
     const [showNewProject, setShowNewProject] = useState(false);
+
+    useEffect(() => {
+        if (hydrated) rememberSession(new Date());
+    }, [hydrated]);
+
+    const user = userQuery.data;
+    const projects = projectsQuery.data;
+    const recent = [...(projects ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, MAX_PROJECTS);
+    const owned = projects?.filter((project) => project.owner_id === user?.id) ?? [];
+    const since = sessionStart(previousSession, now);
+    const weekStart = startOfWeek(now);
+    const readFrom = since < weekStart ? since : weekStart;
+
+    const feedQueries = useProjectsActivitySince(hydrated ? recent.map((project) => project.id) : [], readFrom);
+    const statsQueries = useProjectsActivity(recent.map((project) => project.id));
+    const feedsReady = hydrated && projects !== undefined && feedQueries.every((query) => query.isSuccess);
+    const feeds = feedsReady ? recent.map((project, index) => ({ projectId: project.id, items: feedQueries[index].data ?? [] })) : undefined;
+    const lanes = feeds && timelineLanes(feeds, since, MAX_LANES);
+    const recap = feeds && weekRecap(feeds, weekStart);
+    const statsReady = projects !== undefined && statsQueries.every((query) => query.isSuccess);
+    const everSaved = statsQueries.some((query) => query.data?.daily_activity.some((day) => day.count > 0));
+    const lastOpenedId = hydrated ? recentProjectIds().find((id) => projects?.some((project) => project.id === id)) : undefined;
+    const lastOpened = projects?.find((project) => project.id === lastOpenedId);
+    const projectNames = useMemo(() => new Map((projects ?? []).map((project) => [project.id, project.name])), [projects]);
 
     if (projectsQuery.isError) {
         return (
@@ -45,14 +76,12 @@ export default function DashboardPage() {
         );
     }
 
-    const user = userQuery.data;
-    const projects = projectsQuery.data;
-    const owned = projects?.filter((project) => project.owner_id === user?.id) ?? [];
-    const shared = (projects?.length ?? 0) - owned.length;
-    const publicCount = owned.filter((project) => project.is_public).length;
-    const lastOpenedId = hydrated ? recentProjectIds().find((id) => projects?.some((project) => project.id === id)) : undefined;
-    const lastOpened = projects?.find((project) => project.id === lastOpenedId);
-    const size = splitSize(storage?.total_bytes);
+    let intro = "Your studio, since your last session.";
+    if (lanes && lanes.length === 0) intro = `Nothing new since ${whenOf(since, now)}.`;
+    else if (lanes) {
+        const saved = lanes.flatMap((lane) => lane.items).filter((item) => item.type === "version_saved").length;
+        intro = `Since ${whenOf(since, now)}: ${saved} ${saved === 1 ? "version" : "versions"} saved on ${lanes.length} ${lanes.length === 1 ? "project" : "projects"}.`;
+    }
 
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-8">
@@ -63,10 +92,10 @@ export default function DashboardPage() {
                     </p>
                     {/* the user's clock, so it's only known after hydration */}
                     <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">
-                        {hydrated ? sessionOf(new Date().getHours()) : <span className="inline-block w-[5em]" />}{" "}
+                        {hydrated ? sessionOf(now.getHours()) : <span className="inline-block w-[5em]" />}{" "}
                         <span className="inline-block -rotate-2 bg-primary px-[0.12em] text-primary-foreground">Session</span>
                     </h1>
-                    <p className="mt-3 text-foreground-muted">Your projects and the latest saves from your studio.</p>
+                    <p className="mt-3 text-foreground-muted">{intro}</p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                     {/* wired in its own issue: importing a project from the browser */}
@@ -79,56 +108,21 @@ export default function DashboardPage() {
                 </div>
             </header>
 
-            {projects ? (
-                <StatGrid
-                    variant="console"
-                    stats={[
-                        {
-                            label: "Projects",
-                            value: owned.length,
-                            hint: `${publicCount} public · ${owned.length - publicCount} private`,
-                            level: owned.length / METER_PROJECTS,
-                        },
-                        {
-                            label: "Shared with you",
-                            value: shared,
-                            hint: "Projects where you collaborate",
-                            level: shared / METER_PROJECTS,
-                        },
-                        {
-                            label: "Storage",
-                            value: size.value,
-                            unit: size.unit,
-                            hint: "Free during the beta",
-                            level: (storage?.total_bytes ?? 0) / METER_BYTES,
-                        },
-                    ]}
-                />
-            ) : (
-                <div aria-hidden="true" className="h-36 bg-foreground/[0.04]" />
+            <WeekRecap recap={recap} weekStart={weekStart} />
+
+            {!projects && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
+            {projects?.length === 0 && <FirstSteps />}
+            {projects && projects.length > 0 && (
+                <>
+                    <div className={lastOpened ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]" : "grid"}>
+                        <ProposalTickets projects={owned} />
+                        {lastOpened && <ContinueCard project={lastOpened} />}
+                    </div>
+                    {statsReady && !everSaved && <FirstSteps />}
+                    <SessionTimeline lanes={lanes} projectNames={projectNames} since={since} now={now} />
+                    <StudioActivity projects={projects} />
+                </>
             )}
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="min-w-0">
-                    {!projects && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
-                    {projects?.length === 0 && (
-                        <section className="flex flex-col items-start gap-3 border border-line p-8">
-                            <p className="caps-label text-foreground-muted">Your projects</p>
-                            <p className="text-lg font-bold">No projects yet.</p>
-                            <p className="max-w-md text-foreground-muted">
-                                Save in FL Studio and it shows up here, or start an empty one with New project.
-                            </p>
-                        </section>
-                    )}
-                    {projects && projects.length > 0 && <ProjectList projects={projects} currentUserId={user?.id} />}
-                </div>
-
-                <aside className="flex min-w-0 flex-col gap-6">
-                    {lastOpened && <ContinueCard project={lastOpened} />}
-                    {projects && projects.length > 0 && <StudioActivity projects={projects} />}
-                    <PluginCard />
-                </aside>
-            </div>
 
             <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
