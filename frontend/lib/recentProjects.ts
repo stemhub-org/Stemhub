@@ -17,7 +17,7 @@ export function rememberProject(id: string): void {
         const ids = [id, ...recentProjectIds().filter((other) => other !== id)].slice(0, LIMIT);
         localStorage.setItem(KEY, JSON.stringify(ids));
     } catch {
-        // storage full or blocked: the finder just falls back to the newest projects
+        // storage full or blocked: the dashboard just won't know the last project opened
     }
 }
 
