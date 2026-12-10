@@ -206,6 +206,16 @@ export function usePullRequests(projectId: string) {
     });
 }
 
+/** Several projects' proposals, for the Overview; same cache as each project's tab. */
+export function useProjectsPullRequests(projectIds: string[]) {
+    return useQueries({
+        queries: projectIds.map((projectId) => ({
+            queryKey: queryKeys.pullRequests(projectId),
+            queryFn: () => apiFetch<PullRequest[]>(`/projects/${projectId}/pull-requests`),
+        })),
+    });
+}
+
 export function usePullRequest(pullRequestId: string) {
     return useQuery<PullRequest, ApiError>({
         queryKey: queryKeys.pullRequest(pullRequestId),
