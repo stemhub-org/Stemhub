@@ -1,11 +1,13 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-import type { ActivityFeedPage, ActivityType } from "@/types/activity";
+import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import type { ActivityFeedPage, ActivityItem, ActivityType } from "@/types/activity";
 import { ApiError, apiFetch } from "./api";
 import { queryKeys } from "./queries";
 
 export const ACTIVITY_PAGE_SIZE = 20;
+// a busy week can be long: stop there rather than walk a whole project history
+const MAX_PAGES_SINCE = 5;
 
 export interface ActivityPageRequest {
     /** `next_cursor` of the previous page; omitted for the first one. */
@@ -33,5 +35,29 @@ export function useProjectActivityFeed(projectId: string, types: readonly Activi
             fetchProjectActivityPage(projectId, { cursor: pageParam as string | null, types }),
         initialPageParam: null,
         getNextPageParam: (lastPage) => lastPage.next_cursor,
+    });
+}
+
+/** A project's activity since `since`, newest first, read page by page (five at most). */
+export async function fetchProjectActivitySince(projectId: string, since: Date): Promise<ActivityItem[]> {
+    const items: ActivityItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_PAGES_SINCE; page++) {
+        const result = await fetchProjectActivityPage(projectId, { cursor });
+        items.push(...result.items);
+        const oldest = result.items.at(-1);
+        if (!result.next_cursor || !oldest || new Date(oldest.occurred_at) < since) break;
+        cursor = result.next_cursor;
+    }
+    return items.filter((item) => new Date(item.occurred_at) >= since);
+}
+
+/** Several projects' activity since the same date, one request chain per project. */
+export function useProjectsActivitySince(projectIds: string[], since: Date) {
+    return useQueries({
+        queries: projectIds.map((projectId) => ({
+            queryKey: queryKeys.projectActivitySince(projectId, since.toISOString()),
+            queryFn: () => fetchProjectActivitySince(projectId, since),
+        })),
     });
 }

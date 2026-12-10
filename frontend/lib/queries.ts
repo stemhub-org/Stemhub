@@ -28,6 +28,8 @@ export const queryKeys = {
     /** The activity feed, per filter (`null` = every type). */
     projectActivityFeed: (projectId: string, types: readonly string[] | null) =>
         ["projects", projectId, "activity-feed", types ?? "all"] as const,
+    /** Everything since a date (ISO), for the Overview. */
+    projectActivitySince: (projectId: string, since: string) => ["projects", projectId, "activity-since", since] as const,
     topContributors: (projectId: string) => ["projects", projectId, "top-contributors"] as const,
     versionAssets: (versionId: string) => ["versions", versionId, "assets"] as const,
     branchDiffHistory: (branchId: string) => ["branches", branchId, "diff-history"] as const,
