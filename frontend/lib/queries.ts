@@ -231,11 +231,26 @@ export function useCollaborators(projectId: string) {
 
 export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
 
+export const COLLABORATOR_ROLES = [
+    { value: "Viewer", label: "Viewer", hint: "Listens and downloads" },
+    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes branches" },
+    { value: "Admin", label: "Admin", hint: "Also accepts proposals into main" },
+] as const;
+
+export interface CollaboratorInvite {
+    username: string;
+    role: CollaboratorRole;
+}
+
+/** Adds an existing StemHub account to a project; the API refuses unknown names and the owner. */
+export function inviteCollaborator(projectId: string, invite: CollaboratorInvite) {
+    return apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) });
+}
+
 export function useInviteCollaborator(projectId: string) {
     const queryClient = useQueryClient();
-    return useMutation<Collaborator, ApiError, { username: string; role: CollaboratorRole }>({
-        mutationFn: (invite) =>
-            apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) }),
+    return useMutation<Collaborator, ApiError, CollaboratorInvite>({
+        mutationFn: (invite) => inviteCollaborator(projectId, invite),
         onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
     });
 }
