@@ -5,53 +5,18 @@ import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DevicePanel } from "@/components/ui/DevicePanel";
 import { DeviceScreen } from "@/components/ui/DeviceScreen";
-import { apiFetchResponse } from "@/lib/api";
+import { formatPlayTime, usePreview } from "@/lib/usePreview";
 import { cn } from "@/lib/utils";
-import { waveformOf } from "@/lib/waveform";
 import { PreviewDownload } from "./PreviewDownload";
 
 const BARS = 140;
 const SEEK_STEP = 5;
-
-function formatTime(time: number): string {
-    if (!time || Number.isNaN(time)) return "0:00";
-    return `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
-}
 
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
     // space already means something on these: typing, or pressing the focused control
     const controls = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
     return target.isContentEditable || controls.includes(target.tagName) || target.getAttribute("role") === "slider";
-}
-
-/** Loads a project's preview while mounted, and frees it on unmount. */
-function usePreview(projectId: string | null): { url: string | null; peaks: number[] | null } {
-    const [preview, setPreview] = useState<{ url: string | null; peaks: number[] | null }>({ url: null, peaks: null });
-
-    useEffect(() => {
-        if (!projectId) return;
-        let objectUrl: string | null = null;
-        let cancelled = false;
-
-        apiFetchResponse(`/projects/${projectId}/preview`)
-            .then((response) => response.blob())
-            .then(async (blob) => {
-                if (cancelled) return;
-                objectUrl = URL.createObjectURL(blob);
-                setPreview({ url: objectUrl, peaks: null });
-                const peaks = await waveformOf(blob, BARS);
-                if (!cancelled) setPreview({ url: objectUrl, peaks });
-            })
-            .catch((err) => console.error("Failed to load audio:", err));
-
-        return () => {
-            cancelled = true;
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-        };
-    }, [projectId]);
-
-    return preview;
 }
 
 interface ProjectAudioPlayerProps {
@@ -71,7 +36,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const { url, peaks } = usePreview(projectId);
+    const { url, peaks } = usePreview(projectId, BARS);
     const ready = projectId !== null && url !== null;
     const progress = duration > 0 ? currentTime / duration : 0;
 
@@ -126,7 +91,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
             )}
             <DeviceScreen
                 status={projectId ? projectName || "Mixdown" : "No preview yet"}
-                meta={projectId ? `${formatTime(currentTime)} / ${formatTime(duration)}` : undefined}
+                meta={projectId ? `${formatPlayTime(currentTime)} / ${formatPlayTime(duration)}` : undefined}
             >
                 {projectId ? (
                     <div
@@ -136,7 +101,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                         aria-valuemin={0}
                         aria-valuemax={Math.round(duration)}
                         aria-valuenow={Math.round(currentTime)}
-                        aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                        aria-valuetext={`${formatPlayTime(currentTime)} of ${formatPlayTime(duration)}`}
                         onKeyDown={onSeekKey}
                         onClick={(event) => {
                             const rect = event.currentTarget.getBoundingClientRect();
