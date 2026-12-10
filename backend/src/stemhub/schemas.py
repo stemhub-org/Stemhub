@@ -755,3 +755,45 @@ class RecentUser(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ── Beta pre-registration ──
+
+BETA_MESSAGE_MAX_LENGTH = 1000
+
+
+def require_privacy_consent(value: bool) -> bool:
+    if not value:
+        raise ValueError("You must accept the Privacy Policy to join the beta")
+    return value
+
+
+class BetaSignupCreate(BaseModel):
+    """What the pre-registration page sends: who the producer is, so the team
+    can pick beta testers who match the personas."""
+    email: NormalizedEmail
+    daw: Literal["fl_studio", "ableton", "logic", "reaper", "bitwig", "other"]
+    level: Literal["beginner", "hobbyist", "semi_pro", "pro"]
+    message: Optional[str] = Field(None, max_length=BETA_MESSAGE_MAX_LENGTH)
+    # Consent to being contacted about the beta (Privacy Policy); not stored,
+    # the row's created_at is when it was given.
+    accept_privacy: bool = Field(False, validate_default=True)
+
+    @field_validator("message")
+    @classmethod
+    def _blank_message_is_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("accept_privacy")
+    @classmethod
+    def _require_consent(cls, value: bool) -> bool:
+        return require_privacy_consent(value)
+
+
+class BetaSignupResponse(BaseModel):
+    # Always "registered", whether the email was new or already on the list,
+    # so the page never reveals who signed up.
+    status: Literal["registered"] = "registered"

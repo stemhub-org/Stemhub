@@ -326,6 +326,29 @@ class ProjectView(Base):
     )
 
 
+class BetaSignup(Base):
+    """A producer who asked to join the beta from the pre-registration page.
+
+    The team picks the beta testers from this list (ROADMAP: 20 qualified
+    testers by the end of March 2027). One row per email: signing up again
+    keeps the first answers.
+    """
+    __tablename__ = "beta_signup"
+    __table_args__ = (
+        # Emails are stored lowercase (schemas.normalize_email), as for users.
+        Index("uq_beta_signup_email_lower", text("lower(email)"), unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    daw: Mapped[str] = mapped_column(String(32), nullable=False)
+    level: Mapped[str] = mapped_column(String(32), nullable=False)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class PlatformUpdate(Base):
     __tablename__ = "platform_update"
 
