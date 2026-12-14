@@ -19,10 +19,11 @@ export function FirstSteps() {
             <ol className="grid md:grid-cols-3">
                 {STEPS.map((step, index) => (
                     <li key={step.title} className="flex flex-col gap-2.5 border-b border-line p-5 last:border-b-0 md:border-r md:border-b-0 md:last:border-r-0">
-                        <span aria-hidden="true" className="font-display text-[2rem] leading-none font-extrabold lining-nums">
+                        {/* Lime at night only: Lime text vanishes on Paper */}
+                        <span aria-hidden="true" className="font-display text-[2rem] leading-none font-extrabold lining-nums dark:text-accent">
                             0{index + 1}
                         </span>
-                        <span className="font-bold">{step.title}</span>
+                        <span className="font-bold dark:text-accent">{step.title}</span>
                         <span className="text-sm text-foreground-muted">{step.text}</span>
                         {step.note && <StatusLed status="idle" label={step.note} />}
                     </li>
