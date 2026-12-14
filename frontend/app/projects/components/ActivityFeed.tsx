@@ -8,11 +8,11 @@ import {
     GitMerge,
     GitPullRequest,
     GitPullRequestClosed,
-    Loader2,
     Save,
     Trash2,
 } from "lucide-react";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { LoadingSteps } from "@/components/ui/LoadingSteps";
 import { useProjectActivityFeed } from "@/lib/activityFeed";
 import { ACTIVITY_FILTERS, describeActivity, groupActivityByDay } from "@/lib/activityText";
 import type { ActivityFilter } from "@/lib/activityText";
@@ -102,7 +102,7 @@ export function ActivityFeed({ projectId }: ActivityFeedProps) {
                 />
             ) : feed.isPending ? (
                 <div className="flex justify-center py-6">
-                    <Loader2 className="size-5 animate-spin text-foreground-muted" aria-label="Loading activity" />
+                    <LoadingSteps label="Loading activity" />
                 </div>
             ) : items.length === 0 ? (
                 <p className="text-sm text-foreground-muted">
