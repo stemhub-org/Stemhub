@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { errorMessage } from "@/lib/api";
 import { projectRole, pullRequestActions } from "@/lib/pullRequestPermissions";
@@ -205,13 +206,9 @@ function PullRequestPageContent() {
                 <div aria-hidden="true" className="h-24 w-2/3 bg-foreground/[0.04]" />
             )}
             <ProjectTabs projectId={projectId} active="pull-requests" showSettings={currentUser?.id === project?.owner.id} />
-            <Link
-                href={projectTabHref(projectId, "pull-requests")}
-                className="flex w-fit items-center gap-2 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
-            >
-                <ArrowLeft size={14} aria-hidden="true" />
+            <DirectionLink href={projectTabHref(projectId, "pull-requests")} back>
                 All proposals
-            </Link>
+            </DirectionLink>
             {pullRequestId ? (
                 <PullRequestContent projectId={projectId} pullRequestId={pullRequestId} />
             ) : (
