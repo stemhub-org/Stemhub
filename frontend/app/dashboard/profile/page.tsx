@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
+import { Corners } from "@/components/ui/Corners";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { genreLabel } from "@/lib/genres";
@@ -35,11 +36,12 @@ export default function ProfilePage() {
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-10">
             <header className="flex flex-wrap items-center gap-x-8 gap-y-6 border-b border-line pb-10">
+                {/* under the pointer the picture tips over on its top corner, like a frame hanging off one nail */}
                 <Avatar
                     src={user.avatar_url}
                     alt={user.username}
                     name={user.username}
-                    className="size-28 shrink-0 border-2 border-primary object-cover sm:size-36"
+                    className="size-28 shrink-0 origin-top-left border-2 border-primary object-cover transition-transform duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:rotate-6 motion-reduce:transition-none sm:size-36"
                 />
                 <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-4">
                     {/* the meter underlines the name, three quarters of its width */}
@@ -69,10 +71,7 @@ export default function ProfilePage() {
                         <h2 id="recent-projects" className="font-display text-2xl font-extrabold lining-nums uppercase">
                             Recent projects
                         </h2>
-                        <Link href="/dashboard/projects" className={linkClasses}>
-                            All projects
-                            <ArrowRight size={12} aria-hidden="true" />
-                        </Link>
+                        <DirectionLink href="/dashboard/projects">All projects</DirectionLink>
                     </div>
                     {recent.length === 0 ? (
                         <p className="border border-line p-8 text-foreground-muted">No projects yet. Save in FL Studio and they show up here.</p>
@@ -80,11 +79,12 @@ export default function ProfilePage() {
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (
                                 <li key={project.id}>
-                                    {/* framed under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
+                                    {/* corner marks under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
                                     <Link
                                         href={`/projects?id=${project.id}`}
-                                        className="group flex h-full flex-col gap-3 border border-line p-5 hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-foreground dark:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]"
+                                        className="group relative flex h-full flex-col gap-3 border border-line p-5"
                                     >
+                                        <Corners reveal className="border-foreground dark:border-primary" />
                                         <div className="flex items-center justify-between gap-3">
                                             <Badge tone={project.is_public ? "inverse" : "neutral"}>
                                                 {project.is_public ? "Public" : "Private"}
