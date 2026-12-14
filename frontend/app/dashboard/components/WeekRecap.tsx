@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import type { WeekRecap as Recap } from "@/lib/session";
 
 const dayOf = (date: Date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -23,7 +24,9 @@ export function WeekRecap({ recap, weekStart }: { recap: Recap | undefined; week
                     {cell.value === undefined ? (
                         <span aria-label="Loading" className="h-7 w-8 self-center bg-foreground/10" />
                     ) : (
-                        <span className="font-display text-[1.75rem] leading-none font-extrabold lining-nums">{cell.value}</span>
+                        <span className="font-display text-[1.75rem] leading-none font-extrabold lining-nums">
+                            <RollingNumber value={cell.value} />
+                        </span>
                     )}
                     <span className="text-sm text-foreground-muted">{cell.text}</span>
                 </p>
