@@ -46,7 +46,7 @@ function Settings() {
 
             <div className="grid items-start gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 {/* the section is kept in the URL, so a link can open it and a reload stays on it */}
-                <nav aria-label="Settings" className="flex overflow-x-auto border-b border-line [scrollbar-width:none] lg:sticky lg:top-0 lg:flex-col lg:border-b-0">
+                <nav aria-label="Settings" className="flex overflow-x-auto border-b border-line [scrollbar-width:none] lg:sticky lg:top-24 lg:flex-col lg:border-b-0">
                     {TABS.map(({ id, label }) => (
                         <button
                             key={id}
