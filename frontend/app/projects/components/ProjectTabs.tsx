@@ -1,4 +1,10 @@
+"use client";
+
+import { useRef } from "react";
 import Link from "next/link";
+import { Corners } from "@/components/ui/Corners";
+import { RollingLabel } from "@/components/ui/RollingLabel";
+import { useSlidingMark } from "@/lib/useSlidingMark";
 import { cn } from "@/lib/utils";
 
 export type ProjectTab = "project" | "history" | "pull-requests" | "settings";
@@ -23,26 +29,31 @@ type ProjectTabsProps = {
     showSettings: boolean;
 };
 
+/** The project's tabs, spoken like the floating bar: corner marks slide to the open tab, its name rolls in bright. */
 export function ProjectTabs({ projectId, active, showSettings }: ProjectTabsProps) {
     const tabs: ProjectTab[] = showSettings ? ["project", "history", "pull-requests", "settings"] : ["project", "history", "pull-requests"];
+    const navRef = useRef<HTMLElement>(null);
+    const mark = useSlidingMark(navRef, "[aria-current='page']", active);
 
     return (
-        <nav aria-label="Project" className="flex overflow-x-auto border-b border-line [scrollbar-width:none]">
+        <nav ref={navRef} aria-label="Project" className="relative flex overflow-x-auto border-b border-line [scrollbar-width:none]">
+            {mark && (
+                <span
+                    aria-hidden="true"
+                    className={cn("absolute inset-y-1.5", mark.animate && "transition-[left,width] duration-500 ease-snap motion-reduce:transition-none")}
+                    style={{ left: mark.left, width: mark.width }}
+                >
+                    <Corners className="border-foreground dark:border-primary" />
+                </span>
+            )}
             {tabs.map((tab) => (
                 <Link
                     key={tab}
                     href={projectTabHref(projectId, tab)}
                     aria-current={tab === active ? "page" : undefined}
-                    className={cn(
-                        "flex h-11 shrink-0 items-center gap-2 px-4 caps-label transition-colors duration-150",
-                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
-                        tab === active
-                            ? "text-foreground shadow-[inset_0_-2px_0_var(--foreground)]"
-                            : "text-foreground-muted hover:text-foreground"
-                    )}
+                    className="group relative flex h-11 shrink-0 items-center px-4 caps-label text-foreground-muted focus-corners [--focus-inset:2px]"
                 >
-                    {tab === active && <span aria-hidden="true" className="size-2 lime-marker" />}
-                    {LABELS[tab]}
+                    <RollingLabel text={LABELS[tab]} rolled={tab === active} />
                 </Link>
             ))}
         </nav>
