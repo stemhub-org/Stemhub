@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { Corners } from "@/components/ui/Corners";
 import { StepGrid } from "@/components/ui/StepGrid";
 import { toLevels } from "@/lib/activity";
 import { formatTimeAgo } from "@/lib/time";
@@ -21,8 +22,9 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
     return (
         <Link
             href={`/projects?id=${project.id}`}
-            className="group flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+            className="group relative flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary"
         >
+            <Corners reveal className="border-foreground dark:border-primary" />
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {/* Lime under the pointer at night only: by day nothing changes */}
