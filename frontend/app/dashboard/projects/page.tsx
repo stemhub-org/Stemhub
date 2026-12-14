@@ -81,7 +81,7 @@ export default function DashboardProjectsPage() {
                     <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a project" className="pl-9" />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <ChoiceChips legend="Show" hideLegend options={filterOptions} value={filter} onChange={setFilter} />
+                    <ChoiceChips legend="Show" hideLegend variant="joined" options={filterOptions} value={filter} onChange={setFilter} />
                     <ChoiceChips legend="Sort by" hideLegend variant="joined" options={SORTS} value={sort} onChange={setSort} />
                 </div>
             </div>
