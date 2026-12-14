@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Search } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
-import NewProjectModal from "@/components/NewProjectModal";
 import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
 import type { Project } from "@/types/project";
 import { METER_DAYS, ProjectRow } from "./components/ProjectRow";
@@ -26,7 +24,6 @@ export default function DashboardProjectsPage() {
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<Filter>("all");
     const [sort, setSort] = useState<Sort>("newest");
-    const [showNewProject, setShowNewProject] = useState(false);
 
     const projects = projectsQuery.data ?? [];
     const activity = useProjectsActivity(projects.map((project) => project.id));
@@ -75,9 +72,6 @@ export default function DashboardProjectsPage() {
                     </p>
                     <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">Projects</h1>
                 </div>
-                <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
-                    New project
-                </Button>
             </header>
 
             <div className="flex flex-col gap-4">
@@ -124,8 +118,6 @@ export default function DashboardProjectsPage() {
                     })}
                 </ul>
             )}
-
-            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );
 }

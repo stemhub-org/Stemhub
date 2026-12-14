@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import { useProjectsActivitySince } from "@/lib/activityFeed";
 import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
@@ -10,7 +10,6 @@ import { sessionOf } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
-import NewProjectModal from "@/components/NewProjectModal";
 import { ContinueCard } from "./components/ContinueCard";
 import { FirstSteps } from "./components/FirstSteps";
 import { ProposalTickets } from "./components/ProposalTickets";
@@ -39,7 +38,6 @@ export default function DashboardPage() {
     const hydrated = useHydrated();
     const [now] = useState(() => new Date());
     const previousSession = useMemo(() => (hydrated ? lastSessionAt() : null), [hydrated]);
-    const [showNewProject, setShowNewProject] = useState(false);
 
     useEffect(() => {
         if (hydrated) rememberSession(new Date());
@@ -85,7 +83,7 @@ export default function DashboardPage() {
 
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-8">
-            <header className="flex flex-col gap-6">
+            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
                     <p className="caps-label text-foreground-muted">
                         {user ? user.username : <span aria-label="Loading" className="inline-block h-3 w-24 bg-foreground/10" />}
@@ -97,15 +95,16 @@ export default function DashboardPage() {
                     </h1>
                     <p className="mt-3 text-foreground-muted">{intro}</p>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                    {/* wired in its own issue: importing a project from the browser */}
-                    <Button variant="secondary" icon={<Download size={16} aria-hidden="true" />} disabled title="Coming soon">
-                        Import
-                    </Button>
-                    <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
-                        New project
-                    </Button>
-                </div>
+                {/* wired in its own issue: importing a project from the browser. New project lives in the bar */}
+                <Button
+                    variant="secondary"
+                    icon={<Download size={16} aria-hidden="true" />}
+                    disabled
+                    title="Coming soon"
+                    className="self-start lg:self-auto bg-background-secondary shadow-[4px_4px_0_var(--panel-shadow)]"
+                >
+                    Import
+                </Button>
             </header>
 
             <WeekRecap recap={recap} weekStart={weekStart} />
@@ -123,8 +122,6 @@ export default function DashboardPage() {
                     <StudioActivity projects={projects} />
                 </>
             )}
-
-            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );
 }
