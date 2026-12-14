@@ -163,6 +163,27 @@
   }
 }
 
+/* RollingNumber: the old figure leaves upwards, the new one rises from below */
+@keyframes roll-out {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes roll-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* a loader's playhead: each step lights up as the head passes (see LoadingSteps) */
+@keyframes playhead {
+  0%,
+  6.25% {
+    background-color: var(--accent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .focus-corners:focus-visible::before {
     animation: none;
