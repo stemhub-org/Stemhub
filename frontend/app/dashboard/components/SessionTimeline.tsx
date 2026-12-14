@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import { initialsOf } from "@/components/ui/Avatar";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { describeActivity } from "@/lib/activityText";
 import type { Lane } from "@/lib/session";
 import type { ActivityItem } from "@/types/activity";
@@ -153,13 +154,7 @@ export function SessionTimeline({ lanes, projectNames, since, now }: SessionTime
                         <span className="truncate">{describeActivity(latest).title}</span>
                     </p>
                 )}
-                <Link
-                    href="/dashboard/projects"
-                    className="ml-auto flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
-                >
-                    All projects
-                    <ArrowRight size={12} aria-hidden="true" />
-                </Link>
+                <DirectionLink href="/dashboard/projects" className="ml-auto">All projects</DirectionLink>
             </div>
         </section>
     );

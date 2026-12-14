@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { RecentUser } from "@/types/admin";
 
@@ -14,13 +13,7 @@ export function RecentSignups({ users, now }: { users: RecentUser[]; now: number
                 <h2 id="recent-signups" className="text-lg font-bold">
                     Recent sign-ups
                 </h2>
-                <Link
-                    href="/admin/users"
-                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
-                >
-                    All users
-                    <ArrowRight size={12} aria-hidden="true" />
-                </Link>
+                <DirectionLink href="/admin/users">All users</DirectionLink>
             </div>
             {users.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-foreground-muted">No account yet.</p>
