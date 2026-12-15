@@ -139,7 +139,7 @@ function PullRequestChanges({ projectId, pullRequest }: { projectId: string; pul
                 href={`/projects/history?id=${projectId}&branch_id=${pullRequest.target_branch_id}`}
                 className="font-bold text-foreground underline underline-offset-4 hover:no-underline"
             >
-                See the history
+                See history
             </Link>
         </p>
     );

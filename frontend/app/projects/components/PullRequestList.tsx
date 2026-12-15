@@ -16,7 +16,7 @@ export function branchLabel(branch: ActivityBranch): string {
 
 // a pull request is called a "proposal" on screen
 export const PROPOSAL_STATUS: Record<PullRequestStatus, { label: string; led: LedStatus }> = {
-    OPEN: { label: "Waiting for review", led: "active" },
+    OPEN: { label: "Waiting", led: "active" },
     MERGED: { label: "Accepted", led: "idle" },
     CLOSED: { label: "Declined", led: "idle" },
 };
