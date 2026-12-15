@@ -47,8 +47,8 @@ export function FeedTab() {
             </Panel>
 
             <Panel
-                title="Changelog"
-                aside="What's new on StemHub"
+                title="What's new"
+                aside="Updates from the StemHub team"
                 status={changelog}
                 isEmpty={changelog.data?.length === 0}
                 empty="No update posted yet."
