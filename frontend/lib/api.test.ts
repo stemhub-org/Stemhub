@@ -109,7 +109,7 @@ describe("apiFetch", () => {
         const error = (await apiFetch("/auth/me").catch((e: unknown) => e)) as ApiError;
 
         expect(error.isUnauthorized).toBe(true);
-        expect(error.message).toBe("Your sign-in has expired. Please sign in again.");
+        expect(error.message).toBe("Your session has expired. Log in again.");
         expect(window.location.href).toBe("/login");
     });
 
@@ -165,7 +165,7 @@ describe("errorMessage", () => {
     });
 
     it("falls back for non-errors and empty messages", () => {
-        expect(errorMessage("boom")).toBe("Something went wrong. Please try again.");
+        expect(errorMessage("boom")).toBe("Something went wrong. Try again.");
         expect(errorMessage(new Error(""), "Could not save")).toBe("Could not save");
     });
 });
