@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { AudioUploadButton } from "./components/AudioUploadButton";
-import { ProjectPageHeader } from "./components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "./components/ProjectPageHeader";
 import { ProjectTabs, type ProjectTab } from "./components/ProjectTabs";
 import { BranchPicker } from "./components/BranchPicker";
 import { ProjectAudioPlayer } from "./components/ProjectAudioPlayer";
@@ -39,7 +39,7 @@ function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean,
 
 function FullPageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
     return (
-        <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div className="flex min-h-[60vh] items-center justify-center">
             <ErrorState title="Couldn't load this project" error={error} onRetry={onRetry} className="max-w-md" />
         </div>
     );
@@ -103,9 +103,11 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
 
     if (summaryQuery.isPending) {
         return (
-            <div aria-busy="true" className="flex flex-col gap-8 p-6 lg:p-8">
-                <div className="h-24 max-w-xl bg-foreground/[0.04]" />
-                <div className="h-11 bg-foreground/[0.04]" />
+            <div aria-busy="true" className="mx-auto flex max-w-7xl flex-col gap-12">
+                <div className="flex flex-col gap-8">
+                    <ProjectPageHeaderSkeleton />
+                    <div className="h-11 bg-foreground/[0.04]" />
+                </div>
                 <div className="flex h-96 items-center justify-center bg-foreground/[0.04]">
                     <LoadingSteps label="Loading project" />
                 </div>
@@ -135,18 +137,20 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     const activeTab = tab === "settings" && !isOwner ? "project" : tab;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
-            <ProjectPageHeader
-                ownerUsername={summary.project.owner.username}
-                projectName={summary.project.name}
-                branchName={selectedBranchName}
-                description={summary.project.description || ""}
-                versionCount={activity?.total_versions}
-                // the preview belongs to the player of the Project tab
-                action={activeTab === "project" && <AudioUploadButton projectId={projectId} onSuccess={() => void refreshProject()} />}
-            />
-
-            <ProjectTabs projectId={projectId} active={activeTab} showSettings={isOwner} />
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
+            {/* the tabs belong to the header, so they sit closer to it than the sections below */}
+            <div className="flex flex-col gap-8">
+                <ProjectPageHeader
+                    ownerUsername={summary.project.owner.username}
+                    projectName={summary.project.name}
+                    branchName={selectedBranchName}
+                    description={summary.project.description || ""}
+                    versionCount={activity?.total_versions}
+                    // the preview belongs to the player of the Project tab
+                    action={activeTab === "project" && <AudioUploadButton projectId={projectId} onSuccess={() => void refreshProject()} />}
+                />
+                <ProjectTabs projectId={projectId} active={activeTab} showSettings={isOwner} />
+            </div>
 
             {activeTab === "pull-requests" && (
                 <PullRequestsTab
@@ -162,8 +166,8 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             )}
 
             {activeTab === "project" && (
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                    <div className="flex min-w-0 flex-col gap-6">
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+                    <div className="flex min-w-0 flex-col gap-8">
                         <div className="flex flex-wrap items-center gap-3">
                             <BranchPicker
                                 branches={summary.branches}
@@ -195,7 +199,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
                         <RecentVersions versions={summary.recent_versions} projectId={projectId} branchId={selectedBranchId || undefined} />
                     </div>
 
-                    <aside className="flex min-w-0 flex-col gap-6">
+                    <aside className="flex min-w-0 flex-col gap-8">
                         <ContributionActivity
                             dailyActivity={activity?.daily_activity || []}
                             totalVersions={activity?.total_versions || 0}
