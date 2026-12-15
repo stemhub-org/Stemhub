@@ -40,3 +40,18 @@ export function ProjectPageHeader({
         </header>
     );
 }
+
+/** The header's frame while the project loads: owner line, title and description, at their real heights. */
+export function ProjectPageHeaderSkeleton() {
+    return (
+        <div aria-hidden="true">
+            <p className="caps-label">
+                <span className="inline-block w-40 bg-foreground/[0.06]">{"\u00a0"}</span>
+            </p>
+            <div className="mt-3 h-[0.95em] w-2/3 max-w-xl bg-foreground/[0.06] text-title" />
+            <p className="mt-3">
+                <span className="inline-block w-80 max-w-full bg-foreground/[0.04]">{"\u00a0"}</span>
+            </p>
+        </div>
+    );
+}
