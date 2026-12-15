@@ -12,7 +12,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const paddingClasses: Record<NonNullable<CardProps["padding"]>, string> = {
     none: "",
     sm: "p-4",
-    md: "p-6",
+    md: "p-6 lg:p-8",
     lg: "p-8",
 };
 
