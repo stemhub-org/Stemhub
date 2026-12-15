@@ -25,7 +25,7 @@ import {
 } from "@/lib/queries";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { PullRequest } from "@/types/pullRequest";
-import { ProjectPageHeader } from "../components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/ProjectPageHeader";
 import { ProjectTabs, projectTabHref } from "../components/ProjectTabs";
 import { PullRequestDiff } from "../components/PullRequestDiff";
 import { ProposalStatus, branchLabel } from "../components/PullRequestList";
@@ -130,10 +130,10 @@ function PullRequestChanges({ projectId, pullRequest }: { projectId: string; pul
         return <PullRequestDiff pullRequestId={pullRequest.id} targetName={targetName} sourceName={branchLabel(pullRequest.source_branch)} />;
     }
     if (pullRequest.status === "CLOSED") {
-        return <p className="border border-line p-5 text-foreground-muted">This proposal was declined: nothing was changed.</p>;
+        return <p className="border border-line p-5 text-foreground-muted lg:p-7">This proposal was declined: nothing was changed.</p>;
     }
     return (
-        <p className="border border-line p-5 text-foreground-muted">
+        <p className="border border-line p-5 text-foreground-muted lg:p-7">
             {`The accepted changes are a version in the history of ${targetName}. `}
             <Link
                 href={`/projects/history?id=${projectId}&branch_id=${pullRequest.target_branch_id}`}
@@ -154,7 +154,7 @@ function PullRequestContent({ projectId, pullRequestId }: { projectId: string; p
     const author = pullRequest.author?.username ?? "Someone";
     return (
         <>
-            <section aria-labelledby="proposal-title" className="flex flex-col gap-5 border border-line p-5 sm:p-6">
+            <section aria-labelledby="proposal-title" className="flex flex-col gap-5 border border-line p-5 sm:p-6 lg:p-8">
                 <ProposalStatus status={pullRequest.status} />
                 <h2 id="proposal-title" className="text-2xl font-extrabold break-words">
                     {pullRequest.title}
@@ -193,27 +193,32 @@ function PullRequestPageContent() {
     const project = summary?.summary.project;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
-            {project ? (
-                <ProjectPageHeader
-                    ownerUsername={project.owner.username}
-                    projectName={project.name}
-                    branchName={summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? "main"}
-                    description={project.description || ""}
-                    versionCount={activity?.total_versions}
-                />
-            ) : (
-                <div aria-hidden="true" className="h-24 w-2/3 bg-foreground/[0.04]" />
-            )}
-            <ProjectTabs projectId={projectId} active="pull-requests" showSettings={currentUser?.id === project?.owner.id} />
-            <DirectionLink href={projectTabHref(projectId, "pull-requests")} back>
-                All proposals
-            </DirectionLink>
-            {pullRequestId ? (
-                <PullRequestContent projectId={projectId} pullRequestId={pullRequestId} />
-            ) : (
-                <p className="text-foreground-muted">This proposal doesn&apos;t exist.</p>
-            )}
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
+            <div className="flex flex-col gap-8">
+                {project ? (
+                    <ProjectPageHeader
+                        ownerUsername={project.owner.username}
+                        projectName={project.name}
+                        branchName={summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? "main"}
+                        description={project.description || ""}
+                        versionCount={activity?.total_versions}
+                    />
+                ) : (
+                    <ProjectPageHeaderSkeleton />
+                )}
+                <ProjectTabs projectId={projectId} active="pull-requests" showSettings={currentUser?.id === project?.owner.id} />
+            </div>
+            {/* the way back stays with the proposal it leads away from */}
+            <div className="flex flex-col gap-6">
+                <DirectionLink href={projectTabHref(projectId, "pull-requests")} back>
+                    All proposals
+                </DirectionLink>
+                {pullRequestId ? (
+                    <PullRequestContent projectId={projectId} pullRequestId={pullRequestId} />
+                ) : (
+                    <p className="text-foreground-muted">This proposal doesn&apos;t exist.</p>
+                )}
+            </div>
         </div>
     );
 }
