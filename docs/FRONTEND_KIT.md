@@ -39,6 +39,8 @@ To see them all, run the app and open http://localhost:3000/kit (it only works l
 | Showing what's selected | `Corners` |
 | Tab labels / a number that changes | `RollingLabel` / `RollingNumber` |
 
+For icons, use `components/StudioIcons.tsx` (pads, clips, faders...) for the app's pages and actions. lucide is fine for small generic ones (close, arrows, trash).
+
 The floating bar, the account menu and the day/night fader are in `components/` (`NavBar`, `AccountMenu`, `ThemeSwitch`). `AppShell` already puts them on every signed-in page, so you rarely need them yourself.
 
 ## Words
