@@ -55,7 +55,7 @@ export function ContinueCard({ project }: { project: Project }) {
                     onEnded={() => setPlaying(false)}
                 />
             )}
-            <DeviceScreen status={project.name} meta={url ? `${formatPlayTime(time)} / ${formatPlayTime(duration)}` : `${saves} saves · ${DAYS} days`}>
+            <DeviceScreen status={project.name} meta={url ? `${formatPlayTime(time)} / ${formatPlayTime(duration)}` : `${saves} ${saves === 1 ? "version" : "versions"} · ${DAYS} days`}>
                 {peaks ? (
                     <div aria-hidden="true" className="flex h-12 items-center justify-between">
                         {peaks.map((peak, index) => (

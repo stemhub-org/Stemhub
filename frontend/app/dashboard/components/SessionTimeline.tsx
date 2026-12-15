@@ -50,7 +50,7 @@ const legend = [
     { label: "Version saved", swatch: "h-2.5 w-3.5 bg-primary" },
     { label: "New branch", swatch: "h-3 w-0.5 bg-foreground-muted" },
     { label: "Proposal", swatch: "size-3 border-[1.5px] border-foreground dark:border-primary" },
-    { label: "Brought into main", swatch: "h-2.5 w-3.5 bg-foreground-muted/40" },
+    { label: "Accepted", swatch: "h-2.5 w-3.5 bg-foreground-muted/40" },
 ];
 
 interface SessionTimelineProps {
@@ -84,7 +84,7 @@ export function SessionTimeline({ lanes, projectNames, since, now }: SessionTime
 
             {!lanes && <div aria-hidden="true" className="m-5 h-40 bg-foreground/[0.04]" />}
             {lanes?.length === 0 && (
-                <p className="p-5 text-foreground-muted">Nothing moved since then. Save in FL Studio and it shows up here.</p>
+                <p className="p-5 text-foreground-muted">Nothing moved since then. Save a version from the plugin and it shows up here.</p>
             )}
             {lanes && lanes.length > 0 && (
                 <div className="overflow-x-auto">
