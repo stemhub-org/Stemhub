@@ -98,7 +98,7 @@ describe("DashboardPage", () => {
         renderPage();
 
         expect(await screen.findByRole("heading", { name: "First steps" })).toBeTruthy();
-        expect(screen.getByText("Save in FL Studio")).toBeTruthy();
+        expect(screen.getByText("Save a version")).toBeTruthy();
     });
 
     it("offers to continue the project you opened last", async () => {

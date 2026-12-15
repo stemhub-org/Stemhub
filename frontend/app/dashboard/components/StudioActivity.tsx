@@ -19,7 +19,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
 
     let summary = `${total} ${total === 1 ? "version" : "versions"} saved this season`;
     if (loading) summary = "Loading your activity…";
-    else if (total === 0) summary = "No versions saved yet. Save in FL Studio to fill this up.";
+    else if (total === 0) summary = "No versions saved yet. Save one from the plugin to fill this up.";
 
     // a month name under the week it starts in; the last weeks leave room for "This week"
     const weekStartOf = (index: number) => {
