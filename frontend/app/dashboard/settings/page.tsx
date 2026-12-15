@@ -41,8 +41,11 @@ function Settings() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
-            <h1 className="font-display text-title font-extrabold lining-nums uppercase">Settings</h1>
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
+            <header className="flex flex-col gap-3">
+                <p className="caps-label text-foreground-muted">Your account</p>
+                <h1 className="font-display text-title font-extrabold lining-nums uppercase">Settings</h1>
+            </header>
 
             <div className="grid items-start gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 {/* the section is kept in the URL, so a link can open it and a reload stays on it */}

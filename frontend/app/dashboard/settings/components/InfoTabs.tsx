@@ -22,7 +22,7 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
                     <span className="ml-auto">
                         <StatusLed status={googleLinked ? "active" : "idle"} label={googleLinked ? "Linked" : "Not linked"} />
                     </span>
-                    <p className="w-full text-sm text-foreground-muted">
+                    <p className="w-full max-w-prose text-sm text-foreground-muted">
                         {googleLinked ? "You can sign in with Google." : `Sign in with Google using ${user.email} to link it.`}
                     </p>
                 </li>
@@ -32,7 +32,7 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
                     <span className="ml-auto">
                         <StatusLed status="idle" label="Coming soon" />
                     </span>
-                    <p className="w-full text-sm text-foreground-muted">
+                    <p className="w-full max-w-prose text-sm text-foreground-muted">
                         The installer is on its way. This page will offer the download as soon as it is ready.
                     </p>
                 </li>
@@ -99,7 +99,7 @@ export function NotificationsTab() {
         <Block title="Notifications" aside="Choose what updates you want to receive and where.">
             <div className="flex flex-col gap-2 border border-line px-5 py-4">
                 <StatusLed status="idle" label="Coming soon" />
-                <p className="text-sm text-foreground-muted">Email and in-app notifications are not available yet. You will be able to choose them here.</p>
+                <p className="max-w-prose text-sm text-foreground-muted">Email and in-app notifications are not available yet. You will be able to choose them here.</p>
             </div>
         </Block>
     );
