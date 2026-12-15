@@ -6,6 +6,7 @@ import Link from "next/link";
 import { RotateCw } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { StatusLed } from "@/components/ui/StatusLed";
+import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Branch, VersionDiffHistoryEntry } from "@/types/project";
 import { projectTabHref } from "../../components/ProjectTabs";
@@ -40,7 +41,7 @@ export function changeCountOf(entry: VersionDiffHistoryEntry): number | null {
 
 const clipLabelOf = ({ entry, label }: HistoryVersion, branchName: string) => {
     const changes = changeCountOf(entry);
-    const saved = new Date(entry.version.created_at).toLocaleString();
+    const saved = formatDateTime(entry.version.created_at);
     const what = changes === null ? "" : `, ${changes} mixer ${changes === 1 ? "change" : "changes"}`;
     return `${label} on ${branchName}, saved ${saved}${what}`;
 };

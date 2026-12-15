@@ -147,6 +147,6 @@ describe("HistoryPage", () => {
         await screen.findByRole("heading", { name: "Louder kick" });
         const time = container.querySelector("section time");
         expect(time?.getAttribute("dateTime")).toBe("2026-11-08T10:00:00Z");
-        expect(time?.getAttribute("title")).toBe(new Date("2026-11-08T10:00:00Z").toLocaleString());
+        expect(time?.getAttribute("title")).toMatch(/^Nov 8, 2026 · \d\d:\d\d$/);
     });
 });
