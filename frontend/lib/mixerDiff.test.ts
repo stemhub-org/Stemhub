@@ -28,8 +28,8 @@ describe("changeLabel", () => {
         expect(changeLabel(change())).toBe("Volume");
         expect(changeLabel(change({ type: "insert_renamed" }))).toBe("Name");
         expect(changeLabel(change({ type: "insert_added" }))).toBe("Added");
-        expect(changeLabel(change({ type: "slot_plugin_changed", slot_index: 1 }))).toBe("Slot 2 · Plugin");
-        expect(changeLabel(change({ type: "slot_dry_wet_changed", slot_index: 0 }))).toBe("Slot 1 · Dry/wet");
+        expect(changeLabel(change({ type: "slot_plugin_changed", slot_index: 1 }))).toBe("Effect slot 2 · Plugin");
+        expect(changeLabel(change({ type: "slot_dry_wet_changed", slot_index: 0 }))).toBe("Effect slot 1 · Dry/wet");
     });
 
     it("still reads well for a change type added later on the backend", () => {
