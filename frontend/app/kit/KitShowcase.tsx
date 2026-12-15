@@ -4,6 +4,7 @@ import { Suspense, useState, type ReactNode } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { NavBar } from "@/components/NavBar";
+import { ClipsIcon, DayIcon, ExitIcon, FadersIcon, FinderIcon, KeyIcon, LogIcon, NightIcon, PadsIcon, PeopleIcon, ProfileIcon, SignalIcon } from "@/components/StudioIcons";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -30,7 +31,7 @@ import { StepGrid } from "@/components/ui/StepGrid";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils";
 
-const SECTIONS = ["Button", "Badge", "ChoiceChips", "Fields", "Select", "Card", "Avatar", "StatusLed", "StatGrid", "StepGrid", "Device", "Dialog", "DirectionLink", "Loading and errors", "Pagination", "Motion", "NavBar", "AccountMenu", "ThemeSwitch"];
+const SECTIONS = ["Button", "Badge", "ChoiceChips", "Fields", "Select", "Card", "Avatar", "StatusLed", "StatGrid", "StepGrid", "Device", "Dialog", "DirectionLink", "Loading and errors", "Pagination", "Motion", "Studio icons", "NavBar", "AccountMenu", "ThemeSwitch"];
 
 const FILTERS = [
     { value: "all", label: "All" },
@@ -44,13 +45,32 @@ const GENRES = [
     { value: "ambient", label: "Ambient" },
 ] as const;
 
+// what each icon stands for in the app
+const ICONS = [
+    { Icon: PadsIcon, label: "Overview" },
+    { Icon: ClipsIcon, label: "Projects" },
+    { Icon: SignalIcon, label: "Explore" },
+    { Icon: FadersIcon, label: "Settings" },
+    { Icon: LogIcon, label: "Feed" },
+    { Icon: FinderIcon, label: "Discover" },
+    { Icon: PeopleIcon, label: "Community" },
+    { Icon: ProfileIcon, label: "Profile" },
+    { Icon: KeyIcon, label: "Admin" },
+    { Icon: ExitIcon, label: "Log out" },
+    { Icon: DayIcon, label: "Day" },
+    { Icon: NightIcon, label: "Night" },
+];
+
 const ACTIVITY = [0, 1, 0, 2, 3, 1, 0, 0, 2, 2, 3, 3, 1, 0, 1, 2];
 const METER = [3, 3, 3, 2, 2, 2, 1, 1, 1, 0, 0, 0];
+
+// "Loading and errors" -> "loading-and-errors", so the links at the top can jump to it
+const anchor = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 
 // `wide` puts the example under the text, for what needs the whole width
 function Section({ name, use, wide = false, children }: { name: string; use: string; wide?: boolean; children: ReactNode }) {
     return (
-        <section id={name} className={cn("grid scroll-mt-8 gap-6 border-t border-line py-10", !wide && "lg:grid-cols-[15rem_minmax(0,1fr)]")}>
+        <section id={anchor(name)} className={cn("grid scroll-mt-8 gap-6 border-t border-line py-10", !wide && "lg:grid-cols-[15rem_minmax(0,1fr)]")}>
             <div className="flex flex-col gap-2">
                 <h2 className="text-sm font-bold">{name}</h2>
                 <p className="text-sm text-foreground-muted">{use}</p>
@@ -91,7 +111,7 @@ export function KitShowcase() {
 
             <nav aria-label="Components" className="flex flex-wrap gap-x-4 gap-y-2 pb-8">
                 {SECTIONS.map((name) => (
-                    <a key={name} href={`#${name}`} className="text-sm text-foreground-muted transition-colors hover:text-foreground">
+                    <a key={name} href={`#${anchor(name)}`} className="text-sm text-foreground-muted transition-colors hover:text-foreground">
                         {name}
                     </a>
                 ))}
@@ -225,8 +245,8 @@ export function KitShowcase() {
 
             <Section name="DirectionLink" use="To go somewhere: View all, back to a list. Grey, Lime on hover at night.">
                 <Row label="Forward and back">
-                    <DirectionLink href="#DirectionLink">View all</DirectionLink>
-                    <DirectionLink href="#DirectionLink" back>
+                    <DirectionLink href="#directionlink">View all</DirectionLink>
+                    <DirectionLink href="#directionlink" back>
                         All proposals
                     </DirectionLink>
                 </Row>
@@ -256,6 +276,17 @@ export function KitShowcase() {
                         <RollingNumber value={count} />
                     </button>
                 </Row>
+            </Section>
+
+            <Section name="Studio icons" use="Objects from the studio, square like the rest. Use them instead of lucide for the app's pages and actions. Lime at night, black by day.">
+                <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-6">
+                    {ICONS.map(({ Icon, label }) => (
+                        <div key={label} className="flex flex-col items-center gap-2">
+                            <Icon size={22} className="text-foreground dark:text-primary" />
+                            <span className="caps-label text-foreground-muted">{label}</span>
+                        </div>
+                    ))}
+                </div>
             </Section>
 
             <Section name="NavBar" wide use="The floating bar over every signed-in page. AppShell folds it on scroll, you shouldn't need it elsewhere.">
