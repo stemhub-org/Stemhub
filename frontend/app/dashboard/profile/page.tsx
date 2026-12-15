@@ -88,7 +88,7 @@ export default function ProfilePage() {
                         <DirectionLink href="/dashboard/projects">All projects</DirectionLink>
                     </div>
                     {recent.length === 0 ? (
-                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save in FL Studio and they show up here.</p>
+                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save a version from the plugin and they show up here.</p>
                     ) : (
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (
@@ -126,7 +126,7 @@ export default function ProfilePage() {
                         minCellWidth="8rem"
                         stats={[
                             { label: "Projects", value: owned.length },
-                            { label: "Collaborations", value: shared.length },
+                            { label: "Shared with you", value: shared.length },
                         ]}
                     />
                     <section aria-labelledby="production-styles" className="flex flex-col gap-4 border border-line p-5 lg:p-7">
