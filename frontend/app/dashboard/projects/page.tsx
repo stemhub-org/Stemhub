@@ -91,7 +91,7 @@ export default function DashboardProjectsPage() {
             {projectsQuery.data && projects.length === 0 && (
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
                     <p className="text-lg font-bold">No projects yet.</p>
-                    <p className="max-w-md text-foreground-muted">Save in FL Studio and it shows up here, or start an empty one with New project.</p>
+                    <p className="max-w-md text-foreground-muted">Save a version from the plugin and it shows up here, or start an empty one with New project.</p>
                 </section>
             )}
 

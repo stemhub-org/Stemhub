@@ -45,7 +45,7 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
                     steps={recentSaves ? toLevels(recentSaves) : new Array<number>(METER_DAYS).fill(0)}
                     label={`${saves} versions saved in the last ${METER_DAYS} days`}
                 />
-                <span className="caps-label text-foreground-muted">{recentSaves ? `${saves} saves · ${METER_DAYS} days` : " "}</span>
+                <span className="caps-label text-foreground-muted">{recentSaves ? `${saves} ${saves === 1 ? "version" : "versions"} · ${METER_DAYS} days` : " "}</span>
             </div>
         </Link>
     );
