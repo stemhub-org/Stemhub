@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fieldClasses } from "./field";
+import { fieldClasses } from "./fieldClasses";
 
 export interface SelectOption<T extends string> {
     value: T;

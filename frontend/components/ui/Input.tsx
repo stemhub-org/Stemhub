@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 import type { InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
-import { fieldClasses } from "./field";
+import { fieldClasses } from "./fieldClasses";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
     invalid?: boolean;

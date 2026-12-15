@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
@@ -36,6 +37,20 @@ from stemhub.storage import (
 )
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+logger = logging.getLogger(__name__)
+
+
+def _project_has_preview(storage: StorageService, project_id: UUID) -> bool:
+    """Whether the project has an audio preview, False when the storage can't say.
+
+    The preview is an extra on the project page: a storage that is down or
+    refuses its credentials must not stop the page from opening (#339).
+    """
+    try:
+        return storage.has_project_preview(project_id)
+    except Exception:
+        logger.warning("Couldn't check the preview of project %s", project_id, exc_info=True)
+        return False
 
 
 def _resolve_media_type(file_path: Path) -> str:
@@ -164,7 +179,7 @@ async def get_project(
                 )
             )
 
-    has_preview = storage.has_project_preview(project.id)
+    has_preview = _project_has_preview(storage, project.id)
 
     # ── 4. Build response ──
     project_detail = ProjectDetail(

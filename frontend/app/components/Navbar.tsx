@@ -12,6 +12,7 @@ const navLinks = [
   { label: "Le diff", href: "#product" },
   { label: "Fonctions", href: "#features" },
   { label: "Tarifs", href: "#pricing" },
+  { label: "Bêta", href: "/beta" },
 ];
 
 export default function Navbar() {

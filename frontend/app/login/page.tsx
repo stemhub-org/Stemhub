@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { IS_DESKTOP } from "@/lib/platform";
 import { saveAccessToken } from "@/lib/authToken";
 
 export default function LoginPage() {
@@ -51,12 +52,17 @@ export default function LoginPage() {
     return (
         <AuthShell title="Welcome" highlight="back" lead="Your versions are where you left them. Pick up the session.">
             <div className="flex flex-col gap-6">
-                <GoogleSignIn label="Continue with Google" />
-                <div className="flex items-center gap-3" aria-hidden="true">
-                    <span className="h-px flex-1 bg-line" />
-                    <span className="caps-label text-foreground-muted">or</span>
-                    <span className="h-px flex-1 bg-line" />
-                </div>
+                {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
+                {!IS_DESKTOP && (
+                    <>
+                        <GoogleSignIn label="Continue with Google" />
+                        <div className="flex items-center gap-3" aria-hidden="true">
+                            <span className="h-px flex-1 bg-line" />
+                            <span className="caps-label text-foreground-muted">or</span>
+                            <span className="h-px flex-1 bg-line" />
+                        </div>
+                    </>
+                )}
 
                 <form onSubmit={onSubmit} className="flex flex-col gap-5">
                     <Field label="Email" htmlFor="login-email">
