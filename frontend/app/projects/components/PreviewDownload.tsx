@@ -33,7 +33,7 @@ export function PreviewDownload({ projectId, projectName, hasPreview, className 
             );
             saveBlob(blob, filename);
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Failed to download the preview");
+            toast.error(err instanceof Error ? err.message : "Couldn't download the preview");
         } finally {
             setIsDownloading(false);
         }
