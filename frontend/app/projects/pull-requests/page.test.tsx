@@ -181,7 +181,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
 
         expect(await screen.findByText("Accepted")).toBeTruthy();
         expect(screen.queryByRole("table")).toBeNull();
-        expect(screen.getByRole("link", { name: "See the history" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "See history" })).toBeTruthy();
     });
 
     it("accepts the source version whose changes are on screen", async () => {
@@ -239,7 +239,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
     it("points an accepted proposal to the target branch's history instead of a diff", async () => {
         const fetchMock = renderPage({ pr: pullRequest({ status: "MERGED", closed_at: new Date().toISOString() }) });
 
-        const link = await screen.findByRole("link", { name: "See the history" });
+        const link = await screen.findByRole("link", { name: "See history" });
         expect(link.getAttribute("href")).toBe("/projects/history?id=p1&branch_id=b-main");
         expect(screen.getByText(/The accepted changes are a version in the history of main/)).toBeTruthy();
         expect(screen.queryByRole("heading", { name: "What changes in the mixer" })).toBeNull();
@@ -250,7 +250,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
         const fetchMock = renderPage({ pr: pullRequest({ status: "CLOSED", closed_at: new Date().toISOString() }) });
 
         expect(await screen.findByText("This proposal was declined: nothing was changed.")).toBeTruthy();
-        expect(screen.queryByRole("link", { name: "See the history" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "See history" })).toBeNull();
         expect(diffRequests(fetchMock)).toHaveLength(0);
     });
 
@@ -260,7 +260,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
         await accept();
 
         expect(await screen.findByText("The target branch has new versions since this pull request was opened")).toBeTruthy();
-        expect(screen.getByText("Waiting for review")).toBeTruthy();
+        expect(screen.getByText("Waiting")).toBeTruthy();
     });
 
     it("reloads the proposal when someone else already declined it", async () => {
