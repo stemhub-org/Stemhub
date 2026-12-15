@@ -64,11 +64,11 @@ export default function DashboardProjectsPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-wrap items-end justify-between gap-6">
                 <div>
                     <p className="caps-label text-foreground-muted">
-                        {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : " "}
+                        {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : "\u00a0"}
                     </p>
                     <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">Projects</h1>
                 </div>

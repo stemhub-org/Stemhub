@@ -41,7 +41,7 @@ export default function ExplorePage() {
     const offset = reduceMotion ? 0 : 48;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-col items-center gap-3 pt-4 text-center">
                 <p className="caps-label text-foreground-muted">Open stems / Open minds</p>
                 <h1 className="font-display text-hero font-extrabold lining-nums uppercase">
