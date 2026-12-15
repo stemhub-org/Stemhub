@@ -104,7 +104,7 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
             <form id="new-project" onSubmit={onSubmit} className="flex flex-col gap-5">
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Project name *</span>
-                    <Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Name your track" />
+                    <Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Night drive" />
                 </label>
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Description</span>
