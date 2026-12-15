@@ -36,7 +36,7 @@ function ProjectHistoryContent() {
         return (
             <ErrorState
                 title="Couldn't load the history"
-                error={new Error("No project ID provided.")}
+                error={new Error("This project link doesn't work. Go back to your projects.")}
                 className="mx-auto mt-16 max-w-md"
             />
         );

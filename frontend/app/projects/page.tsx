@@ -53,7 +53,7 @@ function ProjectPageContent() {
     const params = useSearchParams();
     const projectId = params.get("id");
     if (!projectId) {
-        return <FullPageError error={new Error("No project ID provided. Add ?id=<project-uuid> to the URL.")} />;
+        return <FullPageError error={new Error("This project link doesn't work. Go back to your projects.")} />;
     }
     // Keyed so that opening another project starts from a clean state (branch, player).
     return <ProjectOverview key={projectId} projectId={projectId} tab={tabOf(params.get("tab"))} />;
@@ -83,7 +83,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             if (branchId === summaryQuery.data?.branchId) setRequestedBranchId(null);
             await refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Failed to delete branch"));
+            toast.error(errorMessage(err, "Couldn't delete the branch"));
         }
     };
 
@@ -96,7 +96,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             setRequestedBranchId(createdBranch.id);
             void refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Failed to create branch"));
+            toast.error(errorMessage(err, "Couldn't create the branch"));
             throw err;
         }
     };
@@ -130,7 +130,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     const assetsLoading = hasVersion && (isRefreshing || assetsQuery.isPending);
     const assets = assetsLoading ? [] : (assetsQuery.data ?? []);
     const assetsError =
-        assetsLoading || !assetsQuery.isError ? null : errorMessage(assetsQuery.error, "Failed to load the file list");
+        assetsLoading || !assetsQuery.isError ? null : errorMessage(assetsQuery.error, "Couldn't load the file list");
 
     const isOwner = currentUserId !== null && summary.project.owner.id === currentUserId;
     // settings are for the owner only; anyone else lands on the overview
