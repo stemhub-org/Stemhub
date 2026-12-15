@@ -82,11 +82,11 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
                     <p className="caps-label text-foreground-muted">
-                        {user ? user.username : <span aria-label="Loading" className="inline-block h-3 w-24 bg-foreground/10" />}
+                        {user ? user.username : <span aria-label="Loading" className="inline-block w-24 bg-foreground/10">{"\u00a0"}</span>}
                     </p>
                     {/* the user's clock, so it's only known after hydration */}
                     <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">
