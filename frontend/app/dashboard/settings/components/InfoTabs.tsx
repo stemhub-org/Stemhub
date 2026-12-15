@@ -14,16 +14,16 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
     const googleLinked = user.linked_providers?.includes("google") ?? false;
 
     return (
-        <Block title="Connected apps" aside="The accounts you sign in with, and the StemHub plugin.">
+        <Block title="Connected apps" aside="The accounts you log in with, and the StemHub plugin.">
             <ul className="border border-line">
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-4">
-                    <Badge>Sign-in</Badge>
+                    <Badge>Log in</Badge>
                     <span className="font-bold">Google</span>
                     <span className="ml-auto">
                         <StatusLed status={googleLinked ? "active" : "idle"} label={googleLinked ? "Linked" : "Not linked"} />
                     </span>
                     <p className="w-full max-w-prose text-sm text-foreground-muted">
-                        {googleLinked ? "You can sign in with Google." : `Sign in with Google using ${user.email} to link it.`}
+                        {googleLinked ? "You can log in with Google." : `Log in with Google using ${user.email} to link it.`}
                     </p>
                 </li>
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">

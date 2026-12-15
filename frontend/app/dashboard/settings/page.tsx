@@ -12,7 +12,7 @@ import { ProfileTab } from "./components/ProfileTab";
 const TABS = [
     { id: "profile", label: "Profile" },
     { id: "account", label: "Account" },
-    { id: "integrations", label: "Integrations" },
+    { id: "integrations", label: "Connected apps" },
     { id: "storage", label: "Storage" },
     { id: "notifications", label: "Notifications" },
 ] as const;
