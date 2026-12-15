@@ -111,7 +111,7 @@ export function SessionTimeline({ lanes, projectNames, since, now }: SessionTime
                                 <div key={lane.projectId} className="flex h-14 border-b border-line last:border-b-0">
                                     <Link
                                         href={`/projects?id=${lane.projectId}`}
-                                        className="flex w-(--lane-head) shrink-0 flex-col justify-center gap-0.5 border-r border-line px-4 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                                        className="flex w-(--lane-head) shrink-0 flex-col justify-center gap-0.5 border-r border-line px-4 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
                                     >
                                         <span title={name} className="truncate text-sm font-bold">
                                             {name}

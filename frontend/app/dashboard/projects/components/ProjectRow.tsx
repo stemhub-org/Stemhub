@@ -22,7 +22,7 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
     return (
         <Link
             href={`/projects?id=${project.id}`}
-            className="group relative flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary"
+            className="group relative flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03]"
         >
             <Corners reveal className="border-foreground dark:border-primary" />
             <div className="min-w-0 flex-1">
