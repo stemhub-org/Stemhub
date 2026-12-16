@@ -5,53 +5,18 @@ import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DevicePanel } from "@/components/ui/DevicePanel";
 import { DeviceScreen } from "@/components/ui/DeviceScreen";
-import { apiFetchResponse } from "@/lib/api";
+import { formatPlayTime, usePreview } from "@/lib/usePreview";
 import { cn } from "@/lib/utils";
-import { waveformOf } from "@/lib/waveform";
 import { PreviewDownload } from "./PreviewDownload";
 
 const BARS = 140;
 const SEEK_STEP = 5;
-
-function formatTime(time: number): string {
-    if (!time || Number.isNaN(time)) return "0:00";
-    return `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
-}
 
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
     // space already means something on these: typing, or pressing the focused control
     const controls = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
     return target.isContentEditable || controls.includes(target.tagName) || target.getAttribute("role") === "slider";
-}
-
-/** Loads a project's preview while mounted, and frees it on unmount. */
-function usePreview(projectId: string | null): { url: string | null; peaks: number[] | null } {
-    const [preview, setPreview] = useState<{ url: string | null; peaks: number[] | null }>({ url: null, peaks: null });
-
-    useEffect(() => {
-        if (!projectId) return;
-        let objectUrl: string | null = null;
-        let cancelled = false;
-
-        apiFetchResponse(`/projects/${projectId}/preview`)
-            .then((response) => response.blob())
-            .then(async (blob) => {
-                if (cancelled) return;
-                objectUrl = URL.createObjectURL(blob);
-                setPreview({ url: objectUrl, peaks: null });
-                const peaks = await waveformOf(blob, BARS);
-                if (!cancelled) setPreview({ url: objectUrl, peaks });
-            })
-            .catch((err) => console.error("Failed to load audio:", err));
-
-        return () => {
-            cancelled = true;
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-        };
-    }, [projectId]);
-
-    return preview;
 }
 
 interface ProjectAudioPlayerProps {
@@ -71,7 +36,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const { url, peaks } = usePreview(projectId);
+    const { url, peaks } = usePreview(projectId, BARS);
     const ready = projectId !== null && url !== null;
     const progress = duration > 0 ? currentTime / duration : 0;
 
@@ -110,6 +75,13 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
 
     // until the real waveform is decoded, a flat line
     const bars = peaks ?? new Array<number>(BARS).fill(0);
+    // where the pointer hovers over the waveform, from 0 to 1, to read the time before seeking
+    const [hoverAt, setHoverAt] = useState<number | null>(null);
+    const pointerAt = (event: { clientX: number; currentTarget: HTMLElement }) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    };
+    const hovering = ready && hoverAt !== null;
 
     return (
         <DevicePanel label="Project preview" serial={projectId ? "Mixdown" : "No preview"}>
@@ -126,7 +98,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
             )}
             <DeviceScreen
                 status={projectId ? projectName || "Mixdown" : "No preview yet"}
-                meta={projectId ? `${formatTime(currentTime)} / ${formatTime(duration)}` : undefined}
+                meta={projectId ? `${formatPlayTime(currentTime)} / ${formatPlayTime(duration)}` : undefined}
             >
                 {projectId ? (
                     <div
@@ -136,12 +108,11 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                         aria-valuemin={0}
                         aria-valuemax={Math.round(duration)}
                         aria-valuenow={Math.round(currentTime)}
-                        aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                        aria-valuetext={`${formatPlayTime(currentTime)} of ${formatPlayTime(duration)}`}
                         onKeyDown={onSeekKey}
-                        onClick={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            seek(((event.clientX - rect.left) / rect.width) * duration);
-                        }}
+                        onClick={(event) => seek(pointerAt(event) * duration)}
+                        onPointerMove={(event) => setHoverAt(pointerAt(event))}
+                        onPointerLeave={() => setHoverAt(null)}
                         className={cn(
                             "relative flex h-20 items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                             ready && "cursor-pointer"
@@ -151,12 +122,27 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                             <span
                                 key={index}
                                 aria-hidden="true"
-                                className={cn("w-[2px]", index / BARS < progress ? "bg-foreground" : "bg-foreground/25")}
+                                className={cn(
+                                    "w-[2px]",
+                                    index / BARS < progress
+                                        ? "bg-foreground"
+                                        : hovering && index / BARS < hoverAt
+                                          ? "bg-foreground/55"
+                                          : "bg-foreground/25"
+                                )}
                                 style={{ height: `${Math.max(4, peak * 100)}%` }}
                             />
                         ))}
                         {/* the playhead */}
                         <span aria-hidden="true" className="absolute inset-y-0 w-[2px] bg-accent" style={{ left: `${progress * 100}%` }} />
+                        {/* under the pointer: a thin line and the time it points at, like scrubbing in a DAW */}
+                        {hovering && (
+                            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${hoverAt * 100}%` }}>
+                                <span className="absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full bg-well px-1.5 py-0.5 text-[0.625rem] font-extrabold tracking-[0.1em] text-accent tabular-nums shadow-[inset_0_0_0_1px_var(--line)]">
+                                    {formatPlayTime(hoverAt * duration)}
+                                </span>
+                            </span>
+                        )}
                     </div>
                 ) : (
                     <p className="text-sm text-foreground-muted">Upload a mixdown to hear it here.</p>

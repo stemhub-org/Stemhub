@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RollingNumber } from "./RollingNumber";
 import { cn } from "@/lib/utils";
 
 export interface Stat {
@@ -61,7 +62,7 @@ function Figure({ stat, className }: { stat: Stat; className?: string }) {
     return (
         <dd className={cn("flex min-w-0 items-baseline gap-1.5", className)}>
             <span className="whitespace-nowrap font-display font-extrabold lining-nums leading-none tracking-[-0.02em] text-[min(var(--text-figure),20cqi)]">
-                {stat.value}
+                {typeof stat.value === "number" || typeof stat.value === "string" ? <RollingNumber value={stat.value} /> : stat.value}
             </span>
             {stat.unit && <span className="caps-label text-foreground-muted">{stat.unit}</span>}
         </dd>

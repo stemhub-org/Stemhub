@@ -28,6 +28,8 @@ export const queryKeys = {
     /** The activity feed, per filter (`null` = every type). */
     projectActivityFeed: (projectId: string, types: readonly string[] | null) =>
         ["projects", projectId, "activity-feed", types ?? "all"] as const,
+    /** Everything since a date (ISO), for the Overview. */
+    projectActivitySince: (projectId: string, since: string) => ["projects", projectId, "activity-since", since] as const,
     topContributors: (projectId: string) => ["projects", projectId, "top-contributors"] as const,
     versionAssets: (versionId: string) => ["versions", versionId, "assets"] as const,
     branchDiffHistory: (branchId: string) => ["branches", branchId, "diff-history"] as const,
@@ -204,6 +206,16 @@ export function usePullRequests(projectId: string) {
     });
 }
 
+/** Several projects' proposals, for the Overview; same cache as each project's tab. */
+export function useProjectsPullRequests(projectIds: string[]) {
+    return useQueries({
+        queries: projectIds.map((projectId) => ({
+            queryKey: queryKeys.pullRequests(projectId),
+            queryFn: () => apiFetch<PullRequest[]>(`/projects/${projectId}/pull-requests`),
+        })),
+    });
+}
+
 export function usePullRequest(pullRequestId: string) {
     return useQuery<PullRequest, ApiError>({
         queryKey: queryKeys.pullRequest(pullRequestId),
@@ -231,11 +243,26 @@ export function useCollaborators(projectId: string) {
 
 export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
 
+export const COLLABORATOR_ROLES = [
+    { value: "Viewer", label: "Viewer", hint: "Listens and downloads" },
+    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes branches" },
+    { value: "Admin", label: "Admin", hint: "Also accepts proposals into main" },
+] as const;
+
+export interface CollaboratorInvite {
+    username: string;
+    role: CollaboratorRole;
+}
+
+/** Adds an existing StemHub account to a project; the API refuses unknown names and the owner. */
+export function inviteCollaborator(projectId: string, invite: CollaboratorInvite) {
+    return apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) });
+}
+
 export function useInviteCollaborator(projectId: string) {
     const queryClient = useQueryClient();
-    return useMutation<Collaborator, ApiError, { username: string; role: CollaboratorRole }>({
-        mutationFn: (invite) =>
-            apiFetch<Collaborator>(`/projects/${projectId}/collaborators/`, { method: "POST", body: JSON.stringify(invite) }),
+    return useMutation<Collaborator, ApiError, CollaboratorInvite>({
+        mutationFn: (invite) => inviteCollaborator(projectId, invite),
         onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.collaborators(projectId) }),
     });
 }

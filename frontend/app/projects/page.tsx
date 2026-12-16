@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ToastProvider";
 import { rememberProject } from "@/lib/recentProjects";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { LoadingSteps } from "@/components/ui/LoadingSteps";
 
 function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean, loadError: string | null): string {
     if (!hasVersion) return "No versions yet";
@@ -102,10 +103,12 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
 
     if (summaryQuery.isPending) {
         return (
-            <div aria-busy="true" aria-label="Loading project" className="flex flex-col gap-8 p-6 lg:p-8">
+            <div aria-busy="true" className="flex flex-col gap-8 p-6 lg:p-8">
                 <div className="h-24 max-w-xl bg-foreground/[0.04]" />
                 <div className="h-11 bg-foreground/[0.04]" />
-                <div className="h-96 bg-foreground/[0.04]" />
+                <div className="flex h-96 items-center justify-center bg-foreground/[0.04]">
+                    <LoadingSteps label="Loading project" />
+                </div>
             </div>
         );
     }
@@ -212,7 +215,9 @@ export default function ProjectPage() {
     return (
         <Suspense
             fallback={
-                <div aria-busy="true" aria-label="Loading project" className="m-6 h-96 bg-foreground/[0.04] lg:m-8" />
+                <div aria-busy="true" className="m-6 flex h-96 items-center justify-center bg-foreground/[0.04] lg:m-8">
+                    <LoadingSteps label="Loading project" />
+                </div>
             }
         >
             <ProjectPageContent />

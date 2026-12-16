@@ -4,8 +4,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn() }),
+    useRouter: () => ({ push }),
     usePathname: () => "/projects",
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -25,30 +26,20 @@ describe("AppShell", () => {
         renderShell();
 
         const current = screen.getAllByRole("link", { current: "page" });
-        expect(current.every((link) => link.textContent === "Projects")).toBe(true);
+        expect(current.every((link) => link.getAttribute("href") === "/dashboard/projects")).toBe(true);
     });
 
-    it("opens the finder with / and with Ctrl+K, but not while typing", () => {
+    it("switches pages with the number keys, but not while typing", () => {
         renderShell();
 
-        fireEvent.keyDown(window, { key: "/" });
-        expect(screen.getByRole("dialog", { name: "Find a project or a page" })).toBeTruthy();
+        fireEvent.keyDown(window, { key: "3" });
+        expect(push).toHaveBeenCalledWith("/dashboard/explore");
 
-        fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
-        expect(screen.queryByRole("dialog")).toBeNull();
-
-        fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-        expect(screen.getByRole("dialog")).toBeTruthy();
-    });
-
-    it("ignores / typed in a text field", () => {
-        renderShell();
-        const field = document.createElement("input");
-        document.body.appendChild(field);
-
-        fireEvent.keyDown(field, { key: "/" });
-
-        expect(screen.queryByRole("dialog")).toBeNull();
-        field.remove();
+        push.mockClear();
+        const input = document.createElement("input");
+        document.body.append(input);
+        fireEvent.keyDown(input, { key: "1" });
+        expect(push).not.toHaveBeenCalled();
+        input.remove();
     });
 });

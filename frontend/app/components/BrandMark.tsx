@@ -21,7 +21,7 @@ export const FIGURE_BARS = [
 // Tight box around the figure, as figureBounds in the plugin.
 export const FIGURE_VIEWBOX = "16 5 70 88";
 
-function FigureParts() {
+function FigureParts({ notesClassName }: { notesClassName?: string }) {
   return (
     <>
       <circle {...FIGURE_HEAD} />
@@ -30,13 +30,14 @@ function FigureParts() {
         <line key={`${line.x1}-${line.y1}`} {...line} stroke="currentColor" strokeWidth={width} strokeLinecap="round" />
       ))}
       {FIGURE_BARS.map((bar) => (
-        <rect key={bar.x} {...bar} rx={bar.width / 2} />
+        <rect key={bar.x} {...bar} rx={bar.width / 2} className={notesClassName} />
       ))}
     </>
   );
 }
 
-export function BrandFigure({ className, title }: { className?: string; title?: string }) {
+/** `notesClassName` colours the three signal bars alone, as on the favicon. */
+export function BrandFigure({ className, title, notesClassName }: { className?: string; title?: string; notesClassName?: string }) {
   return (
     <svg
       viewBox={FIGURE_VIEWBOX}
@@ -46,7 +47,7 @@ export function BrandFigure({ className, title }: { className?: string; title?: 
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <FigureParts />
+      <FigureParts notesClassName={notesClassName} />
     </svg>
   );
 }

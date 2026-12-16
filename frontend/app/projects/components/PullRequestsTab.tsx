@@ -53,7 +53,7 @@ export function PullRequestsTab({ projectId, ownerId, currentUserId, branches }:
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <ChoiceChips legend="Show" hideLegend options={filters} value={filter} onChange={setFilter} />
+                <ChoiceChips legend="Show" hideLegend variant="joined" options={filters} value={filter} onChange={setFilter} />
                 {canPropose && (
                     <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setProposing(true)}>
                         Propose a branch
