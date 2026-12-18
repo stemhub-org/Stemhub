@@ -19,7 +19,7 @@ const plans = [
       "Projets illimités",
       "50\u00a0Go de stockage",
       "Historique illimité",
-      "Branches et pull requests",
+      "Variantes et propositions",
       "Jusqu’à 5\u00a0collaborateurs",
       "Support prioritaire",
     ],

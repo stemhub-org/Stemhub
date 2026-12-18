@@ -5,7 +5,7 @@ import { translateAlong } from "../../iso/iso-kit";
 import { Line, Solid } from "../../iso/react/draw";
 import { asksForStillness, useReadout } from "../../iso/react/live";
 import { discAt, postAbove } from "./discs";
-import { MAX_SAVES, RESTORE_SECONDS, SAVE_SECONDS, branchVersions, headOf, initialStudio, label, readoutOf, reduce, type Action, type Studio } from "./model";
+import { MAX_SAVES, RESTORE_SECONDS, SAVE_SECONDS, branchLabel, branchVersions, headOf, initialStudio, label, readoutOf, reduce, type Action, type Studio } from "./model";
 import { LANE_U0, LANE_U1, Screen, stepU } from "./screen";
 import { DROP, HEIGHT, P, SCREEN_H, SCREEN_MATRIX, SCREEN_W, SPINDLES, WIDTH } from "./view";
 import { IsoFigure } from "../../iso/react/draw";
@@ -284,7 +284,7 @@ export function StudioLive(props: Props) {
                 className="st-disc"
                 role="button"
                 tabIndex={-1}
-                aria-label={`${spindle.branch} ${label(version)}, ${version.message}`}
+                aria-label={`${branchLabel(spindle.branch)} ${label(version)}, ${version.message}`}
                 onClick={() => handlers.select(version.id)}
               >
                 <Solid paths={disc.body} tone={lit ? "hi" : "mid"} lit={lit} />

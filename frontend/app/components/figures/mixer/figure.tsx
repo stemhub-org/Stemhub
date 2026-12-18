@@ -10,7 +10,7 @@ export function MixerFigure() {
     <div className="iso lp-figure">
       <Plate
         fig="Fig. 02"
-        title="Le même diff, sur la console"
+        title="Les mêmes changements, sur la console"
         hint="Défile · clique pour avant / après"
         readout={readoutOf(CHANGES, WET_AFTER)}
         keys={[

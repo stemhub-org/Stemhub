@@ -2,6 +2,7 @@ import * as React from "react";
 import { Dots, FaceText, Line, Solid } from "../../iso/react/draw";
 import { DESK_ART, KEYBOARD_ART, MONITOR_ART, SPINDLE_ART } from "./geometry";
 import { StudioLive } from "./live";
+import { branchLabel } from "./model";
 
 const DESK = (
   <g key="desk">
@@ -75,7 +76,7 @@ const SPINDLE_BASES = SPINDLE_ART.map((spindle) => (
     <Solid paths={spindle.plate} tone="lo" crease="none" />
     <Line d={spindle.plateLine} tone="faint" />
     <FaceText transform={spindle.plateText} size={3.2} tone="mid" anchor="middle">
-      {spindle.branch}
+      {branchLabel(spindle.branch)}
     </FaceText>
     <Solid paths={spindle.base} tone="mid" />
     <Dots points={spindle.screws} size={0.5} tone="mid" />
@@ -84,7 +85,7 @@ const SPINDLE_BASES = SPINDLE_ART.map((spindle) => (
 ));
 
 const LABEL =
-  "Le bureau d’un producteur. Un écran fait tourner le DAW avec le plugin StemHub ouvert à côté du channel rack et de la playlist\u00a0; devant, un clavier MIDI. À côté de l’écran, une tour de versions porte un axe par branche, main et late-night-idea, avec un disque par version enregistrée. Change le beat à l’écran, enregistre une version et un disque tombe sur l’axe de sa branche\u00a0; change de branche ou restaure une version, et le projet à l’écran suit.";
+  "Le bureau d’un producteur. Un écran fait tourner le DAW avec le plugin StemHub ouvert à côté du channel rack et de la playlist\u00a0; devant, un clavier MIDI. À côté de l’écran, une tour de versions porte un axe par variante, le mix original et late-night-idea, avec un disque par version enregistrée. Change le beat à l’écran, enregistre une version et un disque tombe sur l’axe de sa variante\u00a0; change de variante ou rouvre une version, et le projet à l’écran suit.";
 
 export function StudioArt() {
   return <StudioLive label={LABEL} desk={DESK} monitor={MONITOR} rim={SCREEN_RIM} keyboard={KEYBOARD} spindles={SPINDLE_BASES} />;
