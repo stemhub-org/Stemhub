@@ -6,7 +6,7 @@ import { FIGURE_BARS, FIGURE_HEAD, FIGURE_LIMBS, FIGURE_TORSO, FIGURE_VIEWBOX } 
 import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
 
 const headline = ["Fini", "les", "milliers", "de", ".zip", "sur", "ton", "ordi"];
-const values = ["Téméraire, pas négligent", "Brut, pas rétro", "Fort, pas hostile", "Ouvert, jamais élitiste"];
+const values = ["Pas d'exports qui dorment sur votre ordi", "Pas de fichiers en pagaille", "Pas de drive", "Pas de stress"];
 
 // The logo figure, assembled in front of you: body first, limbs drawn out, and the
 // reaching arm last, right before it catches the three signal bars.
