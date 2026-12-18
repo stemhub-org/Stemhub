@@ -13,6 +13,7 @@ import { formatTimeAgo } from "@/lib/time";
 import { formatPlayTime, usePreview } from "@/lib/usePreview";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types/project";
+import { branchDisplayName } from "@/lib/branchName";
 
 const DAYS = 16;
 const BARS = 64;
@@ -79,7 +80,7 @@ export function ContinueCard({ project }: { project: Project }) {
                     <span className="font-bold">
                         Last saved by {latest.author?.username ?? "someone"}, {formatTimeAgo(latest.created_at)}
                     </span>
-                    <span className="text-sm text-foreground-muted">On {latest.branch_name}</span>
+                    <span className="text-sm text-foreground-muted">On {branchDisplayName(latest.branch_name)}</span>
                 </p>
             )}
             <div className="flex flex-wrap items-center gap-3">

@@ -195,7 +195,7 @@ export function KitShowcase() {
                     <StatusLed status="active" label="Active" />
                     <StatusLed status="syncing" label="Syncing" />
                     <StatusLed status="failed" label="Failed" />
-                    <StatusLed status="idle" label="Merged" />
+                    <StatusLed status="idle" label="Accepted" />
                 </Row>
             </Section>
 

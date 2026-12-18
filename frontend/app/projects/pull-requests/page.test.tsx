@@ -104,7 +104,7 @@ function renderPage({ me = "owner", collaborators = [], pr = pullRequest(), acce
 /** Accept asks for a confirmation first. */
 async function accept() {
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Bring it into Original Mix" }));
 }
 
 const editor = { project_id: "p1", user_id: "ed", role: "Editor", created_at: "", user: null };
@@ -119,7 +119,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
         renderPage();
 
         expect(await screen.findByRole("heading", { name: "Louder drop" })).toBeTruthy();
-        expect(screen.getByLabelText("into").parentElement?.textContent).toBe("drop-plus-fortmain");
+        expect(screen.getByLabelText("into").parentElement?.textContent).toBe("drop-plus-fortOriginal Mix");
         expect(screen.getByText(/proposed it/).textContent).toMatch(/^jb proposed it/);
         expect(screen.getByText("Kick +2 dB")).toBeTruthy();
     });
@@ -155,10 +155,10 @@ describe("PullRequestPage (a proposal on screen)", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/accept"))).toBe(false);
-        fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Bring it into Original Mix" }));
 
         expect(await screen.findByText("Accepted")).toBeTruthy();
-        expect(screen.getByText(/drop-plus-fort is now in main/)).toBeTruthy();
+        expect(screen.getByText(/drop-plus-fort is now in Original Mix/)).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledWith(
             "http://localhost:8000/pull-requests/pr1/accept",
             expect.objectContaining({ method: "POST" }),
@@ -206,7 +206,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
         await act(async () => { resolveDiff(json(mixerDiff)); });
         await waitFor(() => expect((accept as HTMLButtonElement).disabled).toBe(false));
         fireEvent.click(accept);
-        fireEvent.click(await screen.findByRole("button", { name: "Bring it into main" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Bring it into Original Mix" }));
         await screen.findByText("Accepted");
         const request = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/accept"));
         expect(JSON.parse(request?.[1]?.body as string)).toEqual({ expected_source_head_version_id: "v-feat" });
@@ -241,7 +241,7 @@ describe("PullRequestPage (a proposal on screen)", () => {
 
         const link = await screen.findByRole("link", { name: "See history" });
         expect(link.getAttribute("href")).toBe("/projects/history?id=p1&branch_id=b-main");
-        expect(screen.getByText(/The accepted changes are a version in the history of main/)).toBeTruthy();
+        expect(screen.getByText(/The accepted changes are a version in the history of Original Mix/)).toBeTruthy();
         expect(screen.queryByRole("heading", { name: "What changes in the mixer" })).toBeNull();
         expect(diffRequests(fetchMock)).toHaveLength(0);
     });
