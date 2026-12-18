@@ -3,18 +3,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { API_URL } from "./api";
-import { ACTIVITY_PAGE_SIZE, fetchProjectActivityPage, useProjectActivityFeed } from "./activityFeed";
+import { ACTIVITY_PAGE_SIZE, fetchProjectActivityPage, fetchProjectActivitySince, useProjectActivityFeed } from "./activityFeed";
 import { queryKeys } from "./queries";
 
 function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function item(id: string) {
+function item(id: string, occurredAt = "2026-11-08T10:00:00Z") {
     return {
         id: `version_saved:${id}`,
         type: "version_saved",
-        occurred_at: "2026-11-08T10:00:00Z",
+        occurred_at: occurredAt,
         actor: null,
         branch: null,
         version: null,
@@ -77,5 +77,21 @@ describe("useProjectActivityFeed", () => {
         expect(queryKeys.projectActivityFeed("p1", ["branch_created"])).not.toEqual(
             queryKeys.projectActivityFeed("p1", null),
         );
+    });
+});
+
+describe("fetchProjectActivitySince", () => {
+    it("reads pages until it goes past the date, and keeps only what's after it", async () => {
+        const fetchMock = vi.fn(async (url: string) =>
+            new URL(url).searchParams.get("cursor") === "page-2"
+                ? json({ items: [item("b", "2026-12-08T10:00:00Z"), item("c", "2026-12-01T10:00:00Z")], next_cursor: "page-3" })
+                : json({ items: [item("a", "2026-12-09T10:00:00Z")], next_cursor: "page-2" }),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        const items = await fetchProjectActivitySince("p1", new Date("2026-12-07T00:00:00Z"));
+
+        expect(items.map((entry) => entry.id)).toEqual(["version_saved:a", "version_saved:b"]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });

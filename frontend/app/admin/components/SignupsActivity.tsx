@@ -14,7 +14,7 @@ export function SignupsActivity({ days }: { days: DailySignup[] }) {
     const label = `${total} ${total === 1 ? "sign-up" : "sign-ups"} in the last ${days.length} days`;
 
     return (
-        <section aria-labelledby="signups" className="flex flex-col gap-4 border border-line p-5">
+        <section aria-labelledby="signups" className="flex flex-col gap-4 border border-line p-5 lg:p-7">
             <div className="flex items-baseline justify-between gap-4">
                 <h2 id="signups" className="caps-label text-foreground-muted">
                     Sign-ups · {days.length} days

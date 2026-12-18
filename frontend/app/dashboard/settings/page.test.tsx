@@ -104,7 +104,7 @@ describe("SettingsPage", () => {
         renderPage();
         fireEvent.click(await screen.findByRole("button", { name: "Account" }));
 
-        expect(((await screen.findByLabelText("Email Address")) as HTMLInputElement).value).toBe("jb@stemhub.fr");
+        expect(((await screen.findByLabelText("Email address")) as HTMLInputElement).value).toBe("jb@stemhub.fr");
         expect(screen.getByLabelText("Current Password")).toBeTruthy();
         expect(screen.getByLabelText("New Password")).toBeTruthy();
         expect(screen.getByLabelText("Confirm New Password")).toBeTruthy();
@@ -138,7 +138,7 @@ describe("SettingsPage profile tab", () => {
         fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "New bio" } });
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        expect(await screen.findByText("Profile saved.")).toBeTruthy();
+        expect(await screen.findByText("Changes saved.")).toBeTruthy();
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body))).toEqual({
             username: "jb",
@@ -159,7 +159,7 @@ describe("SettingsPage profile tab", () => {
         fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "" } });
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await screen.findByText("Profile saved.");
+        await screen.findByText("Changes saved.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).bio).toBe("");
     });
@@ -177,7 +177,7 @@ describe("SettingsPage profile tab", () => {
         fireEvent.change(await screen.findByLabelText("Location"), { target: { value: "Lyon" } });
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await screen.findByText("Profile saved.");
+        await screen.findByText("Changes saved.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).location).toBe("Lyon, France");
     });
@@ -195,7 +195,7 @@ describe("SettingsPage profile tab", () => {
         fireEvent.click(screen.getByRole("button", { name: "Done · 1 picked" }));
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await screen.findByText("Profile saved.");
+        await screen.findByText("Changes saved.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).genres).toEqual(["deep-house"]);
     });
@@ -245,7 +245,7 @@ describe("SettingsPage account tab", () => {
         vi.stubGlobal("fetch", fetchMock);
         await openAccountTab();
 
-        fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: "new@stemhub.fr" } });
+        fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "new@stemhub.fr" } });
         fireEvent.click(screen.getByRole("button", { name: "Change email" }));
 
         expect(await screen.findByText("Email updated.")).toBeTruthy();
@@ -264,7 +264,7 @@ describe("SettingsPage account tab", () => {
         );
         await openAccountTab();
 
-        fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: "taken@stemhub.fr" } });
+        fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "taken@stemhub.fr" } });
         fireEvent.click(screen.getByRole("button", { name: "Change email" }));
 
         expect(await screen.findByText("Email already in use")).toBeTruthy();
@@ -274,7 +274,7 @@ describe("SettingsPage account tab", () => {
         fireEvent.change(screen.getByLabelText("Current Password"), { target: { value: current } });
         fireEvent.change(screen.getByLabelText("New Password"), { target: { value: next } });
         fireEvent.change(screen.getByLabelText("Confirm New Password"), { target: { value: confirm } });
-        fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+        fireEvent.click(screen.getByRole("button", { name: "Change password" }));
     }
 
     it("refuses mismatched new passwords without calling the API", async () => {
@@ -353,7 +353,7 @@ describe("SettingsPage account deletion", () => {
         expect(deleteButton.disabled).toBe(false);
         fireEvent.click(deleteButton);
 
-        expect(await screen.findByText("Your account will be deleted on December 15, 2026. Sign in before then to cancel.")).toBeTruthy();
+        expect(await screen.findByText("Your account will be deleted on December 15, 2026. Log in before then to cancel.")).toBeTruthy();
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(fetchMock).toHaveBeenCalledWith(
             expect.stringContaining("/auth/me/delete"),
@@ -439,7 +439,7 @@ describe("SettingsPage placeholders", () => {
     }
 
     it("shows Google as linked when the backend says so", async () => {
-        await openTab("Integrations", { ...user, linked_providers: ["google"] });
+        await openTab("Connected apps", { ...user, linked_providers: ["google"] });
 
         expect(await screen.findByText("Linked")).toBeTruthy();
         expect(screen.queryByText("Not linked")).toBeNull();
@@ -448,14 +448,14 @@ describe("SettingsPage placeholders", () => {
 
     it("shows Google as not linked otherwise", async () => {
         // An older backend omits linked_providers: treated as not linked.
-        await openTab("Integrations");
+        await openTab("Connected apps");
 
         expect(await screen.findByText("Not linked")).toBeTruthy();
         expect(screen.queryByText("Connected")).toBeNull();
     });
 
     it("announces the plugin instead of inventing an install", async () => {
-        await openTab("Integrations");
+        await openTab("Connected apps");
 
         expect(await screen.findByText("Coming soon")).toBeTruthy();
         for (const fake of [/v1\.2\.4/, /^Active$/, /Not installed/]) {

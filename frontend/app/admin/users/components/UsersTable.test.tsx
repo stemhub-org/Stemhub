@@ -41,6 +41,6 @@ describe("UsersTable", () => {
         await waitFor(() =>
             expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/api/admin/users/u2/toggle-active`, expect.objectContaining({ method: "PATCH" })),
         );
-        expect(await screen.findByText("mika can no longer sign in.")).toBeTruthy();
+        expect(await screen.findByText("mika can no longer log in.")).toBeTruthy();
     });
 });

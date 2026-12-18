@@ -29,7 +29,7 @@ function TermsAcceptance() {
     return (
         <AuthShell title="Before you" highlight="continue" lead="One last step before you open your studio.">
             <div className="flex flex-col gap-6">
-                <p className="text-foreground-muted">To use StemHub, please read and accept our Terms of Service and Privacy Policy.</p>
+                <p className="text-foreground-muted">To use StemHub, read and accept our Terms of Service and Privacy Policy.</p>
                 <Checkbox
                     checked={accepted}
                     onChange={(event) => setAccepted(event.target.checked)}
@@ -49,7 +49,7 @@ function TermsAcceptance() {
                 />
                 {acceptTerms.error && (
                     <p role="alert" className="text-sm text-signal-text">
-                        {errorMessage(acceptTerms.error, "Couldn't save your acceptance. Please try again.")}
+                        {errorMessage(acceptTerms.error, "Couldn't save your acceptance. Try again.")}
                     </p>
                 )}
                 <div className="flex flex-col gap-3">

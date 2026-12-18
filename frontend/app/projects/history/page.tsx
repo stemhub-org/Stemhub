@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useBranchesDiffHistory, useCurrentUser, useProjectActivity, usePullRequests, useProjectSummary } from "@/lib/queries";
-import { ProjectPageHeader } from "../components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/ProjectPageHeader";
 import { ProjectTabs } from "../components/ProjectTabs";
 import type { Zoom } from "./arrangement";
 import { ArrangementView, type HistoryLane } from "./components/ArrangementView";
@@ -19,9 +19,11 @@ const ZOOMS = [
 
 function PageSkeleton() {
     return (
-        <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
-            <div className="h-24 w-2/3 bg-foreground/[0.04]" />
-            <div className="h-11 border-b border-line" />
+        <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-12">
+            <div className="flex flex-col gap-8">
+                <ProjectPageHeaderSkeleton />
+                <div className="h-11 border-b border-line" />
+            </div>
             <div className="h-72 bg-foreground/[0.04]" />
         </div>
     );
@@ -34,7 +36,7 @@ function ProjectHistoryContent() {
         return (
             <ErrorState
                 title="Couldn't load the history"
-                error={new Error("No project ID provided.")}
+                error={new Error("This project link doesn't work. Go back to your projects.")}
                 className="mx-auto mt-16 max-w-md"
             />
         );
@@ -93,15 +95,17 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
     const comparedTo = selected?.lane.versions?.find(({ entry }) => entry.version.id === selected.version.entry.compared_to_version_id);
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
-            <ProjectPageHeader
-                ownerUsername={project.owner.username}
-                projectName={project.name}
-                branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? "main"}
-                description={project.description || ""}
-                versionCount={activity?.total_versions}
-            />
-            <ProjectTabs projectId={projectId} active="history" showSettings={currentUser?.id === project.owner.id} />
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
+            <div className="flex flex-col gap-8">
+                <ProjectPageHeader
+                    ownerUsername={project.owner.username}
+                    projectName={project.name}
+                    branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? "main"}
+                    description={project.description || ""}
+                    versionCount={activity?.total_versions}
+                />
+                <ProjectTabs projectId={projectId} active="history" showSettings={currentUser?.id === project.owner.id} />
+            </div>
 
             {!loading && allVersions.length === 0 ? (
                 <section className="flex flex-col items-start gap-3 border border-line p-8">

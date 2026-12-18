@@ -5,7 +5,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { FIGURE_BARS, FIGURE_HEAD, FIGURE_LIMBS, FIGURE_TORSO, FIGURE_VIEWBOX } from "./BrandMark";
 import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
 
-const headline = ["Ta", "boucle", "veut", "du", "monde."];
+const headline = ["Fini", "les", "milliers", "de", ".zip", "sur", "ton", "ordi"];
 const values = ["Téméraire, pas négligent", "Brut, pas rétro", "Fort, pas hostile", "Ouvert, jamais élitiste"];
 
 // The logo figure, assembled in front of you: body first, limbs drawn out, and the
@@ -66,14 +66,6 @@ export default function Hero() {
   return (
     <section ref={ref} id="top" className={`${CONTAINER} flex flex-wrap items-stretch gap-10 pt-28 pb-16 md:pt-36 md:pb-24`}>
       <motion.div style={{ y: copyY }} className="@container flex min-w-0 flex-[3_1_560px] flex-col justify-between gap-9">
-        <motion.span
-          className={LABEL}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1, duration: 0.6 }}
-        >
-          StemHub® / Gestion de versions pour producteurs
-        </motion.span>
 
         {/* Sized on the column, not the window: Syne 800 runs ~1.1em per capital, so
             11cqw keeps a word of up to 8 capitals ("BOUCLE", "MONDE.") inside the column. */}
@@ -98,7 +90,7 @@ export default function Hero() {
           animate={{ opacity: 1, scale: 1, rotate: -2 }}
           transition={{ delay: 0.75, type: "spring", stiffness: 420, damping: 16 }}
         >
-          Open stems / Open minds / No gatekeeping
+          Invite tes collaborateurs, ils ont le projet direct. Sans envoi de fichiers.
         </motion.span>
 
         <div className="flex flex-wrap items-end justify-between gap-7">
@@ -108,8 +100,7 @@ export default function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.85, duration: 0.8, ease: EASE_OUT }}
           >
-            StemHub, c’est l’atelier partagé où les producteurs attrapent une idée, la démontent et
-            l’emmènent là où personne n’irait seul. Enregistre chaque version depuis FL Studio ou Ableton Live.
+            Stemhub, c’est l’atelier partagé où les producteurs peuvent créer librement et collaborer facilement sans craindre de perdre leurs idées. Enregistre chaque version sans écraser la précédente.
           </motion.p>
           <motion.div
             className="flex flex-wrap gap-2.5"
@@ -117,8 +108,8 @@ export default function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.95, duration: 0.8, ease: EASE_OUT }}
           >
-            <WipeLink href="/register" variant="ink">
-              Commencer gratuitement
+            <WipeLink href="/beta" variant="ink">
+              Rejoindre la beta
             </WipeLink>
             <WipeLink href="#how" variant="outline">
               Comment ça marche

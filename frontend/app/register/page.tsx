@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { IS_DESKTOP } from "@/lib/platform";
 import { saveAccessToken } from "@/lib/authToken";
 import { PASSWORD_MIN_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, newPasswordError, usernameError } from "@/lib/validation";
 
@@ -50,8 +51,8 @@ export default function RegisterPage() {
         if (usernameProblem) return { field: "username", message: usernameProblem };
         const passwordProblem = newPasswordError(password);
         if (passwordProblem) return { field: "password", message: passwordProblem };
-        if (password !== confirmPassword) return { field: "confirm", message: "Passwords do not match" };
-        if (!acceptTerms) return { field: "terms", message: "Please accept the Terms of Service and the Privacy Policy." };
+        if (password !== confirmPassword) return { field: "confirm", message: "The passwords don't match." };
+        if (!acceptTerms) return { field: "terms", message: "Accept the Terms of Service and the Privacy Policy to continue." };
         return null;
     };
 
@@ -95,12 +96,17 @@ export default function RegisterPage() {
     return (
         <AuthShell title="Join the" highlight="studio" lead="Every version of your FL Studio projects, saved. Free during the beta.">
             <div className="flex flex-col gap-6">
-                <GoogleSignIn label="Sign up with Google" />
-                <div className="flex items-center gap-3" aria-hidden="true">
-                    <span className="h-px flex-1 bg-line" />
-                    <span className="caps-label text-foreground-muted">or</span>
-                    <span className="h-px flex-1 bg-line" />
-                </div>
+                {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
+                {!IS_DESKTOP && (
+                    <>
+                        <GoogleSignIn label="Continue with Google" />
+                        <div className="flex items-center gap-3" aria-hidden="true">
+                            <span className="h-px flex-1 bg-line" />
+                            <span className="caps-label text-foreground-muted">or</span>
+                            <span className="h-px flex-1 bg-line" />
+                        </div>
+                    </>
+                )}
 
                 <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
                     <Field label="Username" htmlFor="register-username" error={errorOf("username")}>

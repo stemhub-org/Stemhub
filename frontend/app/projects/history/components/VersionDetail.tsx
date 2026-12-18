@@ -23,7 +23,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
     const changes = changeCountOf(entry);
 
     return (
-        <section aria-labelledby="version-detail" className="flex min-w-0 flex-col gap-6 border border-line p-5 sm:p-6">
+        <section aria-labelledby="version-detail" className="flex min-w-0 flex-col gap-6 border border-line p-5 sm:p-6 lg:p-8">
             <div className="flex min-w-0 flex-col gap-3">
                 <Badge tone="inverse" className="w-fit">
                     {label} · {branchName}

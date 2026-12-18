@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, ChevronDown, Trash2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import type { Branch } from "@/types/project";
 
 interface BranchPickerProps {
@@ -25,6 +27,7 @@ export function BranchPicker({
     const [isCreating, setIsCreating] = useState(false);
     const [newBranchName, setNewBranchName] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [deleting, setDeleting] = useState<Branch | null>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -50,7 +53,7 @@ export function BranchPicker({
                     className="flex h-10 items-center gap-2 border border-line px-3 caps-label text-foreground transition-colors duration-150 hover:border-border-hover focus-visible:outline-2 focus-visible:outline-foreground"
                     aria-expanded={isOpen}
                     aria-haspopup="listbox"
-                    aria-label="Select branch"
+                    aria-label="Pick a branch"
                 >
                     <GitBranch size={14} aria-hidden="true" />
                     <span>{selectedBranchName}</span>
@@ -87,9 +90,8 @@ export function BranchPicker({
                                         type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            if (onDelete && window.confirm(`Are you sure you want to delete branch '${branch.name}'?`)) {
-                                                onDelete(branch.id);
-                                            }
+                                            setIsOpen(false);
+                                            setDeleting(branch);
                                         }}
                                         className="flex size-10 items-center justify-center text-foreground-muted transition-colors hover:text-signal-text"
                                         title="Delete branch"
@@ -125,7 +127,7 @@ export function BranchPicker({
                                             type="text"
                                             value={newBranchName}
                                             onChange={e => setNewBranchName(e.target.value)}
-                                            placeholder="New branch name..."
+                                            placeholder="louder-drop"
                                             className="h-10 w-full border-[1.5px] border-foreground/30 bg-background px-3 text-sm hover:border-foreground/60 focus:border-foreground focus:outline-none"
                                             disabled={isSubmitting}
                                             autoFocus
@@ -147,7 +149,7 @@ export function BranchPicker({
                                                 disabled={!newBranchName.trim() || isSubmitting} 
                                                 className="h-9 border-[1.5px] border-ink bg-primary px-3 caps-label text-primary-foreground disabled:opacity-40"
                                             >
-                                                {isSubmitting ? "Creating..." : "Create"}
+                                                {isSubmitting ? "Creating…" : "Create"}
                                             </button>
                                         </div>
                                     </form>
@@ -158,7 +160,7 @@ export function BranchPicker({
                                         className="flex h-10 w-full items-center gap-2 px-2 text-left caps-label text-foreground transition-colors hover:bg-background-secondary"
                                     >
                                         <Plus size={14} className="shrink-0" aria-hidden="true" />
-                                        Create new branch
+                                        New branch
                                     </button>
                                 )}
                             </li>
@@ -171,6 +173,33 @@ export function BranchPicker({
                     {branches.length} {branches.length === 1 ? "branch" : "branches"}
                 </span>
             </div>
+
+            <Dialog
+                open={deleting !== null}
+                onClose={() => setDeleting(null)}
+                title="Delete branch"
+                footer={
+                    <>
+                        <Button variant="ghost" onClick={() => setDeleting(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            className="border border-signal"
+                            onClick={() => {
+                                if (deleting) onDelete?.(deleting.id);
+                                setDeleting(null);
+                            }}
+                        >
+                            Delete
+                        </Button>
+                    </>
+                }
+            >
+                <p className="text-sm text-foreground-muted">
+                    <span className="font-bold text-foreground">{deleting?.name}</span> and its versions go away. The files on your computer stay.
+                </p>
+            </Dialog>
         </div>
     );
 }

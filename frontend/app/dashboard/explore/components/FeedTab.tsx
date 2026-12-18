@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { Corners } from "@/components/ui/Corners";
 import { useChangelog, useExploreFeed } from "@/lib/queries";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import { Panel } from "./Panel";
@@ -24,8 +25,9 @@ export function FeedTab() {
                         <li key={item.id} className="border-b border-line last:border-b-0">
                             <Link
                                 href={`/projects?id=${item.project_id}`}
-                                className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                                className="group relative flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03]"
                             >
+                                <Corners reveal className="border-foreground dark:border-primary" />
                                 <Avatar alt={item.producer.username} name={item.producer.username} className="size-9 shrink-0" />
                                 <p className="min-w-0 flex-1 truncate text-sm">
                                     <strong>{item.producer.username}</strong> <span className="text-foreground-muted">published</span>{" "}
@@ -45,8 +47,8 @@ export function FeedTab() {
             </Panel>
 
             <Panel
-                title="Changelog"
-                aside="What's new on StemHub"
+                title="What's new"
+                aside="Updates from the StemHub team"
                 status={changelog}
                 isEmpty={changelog.data?.length === 0}
                 empty="No update posted yet."

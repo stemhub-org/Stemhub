@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
+import { Corners } from "@/components/ui/Corners";
 import { StatusLed, type LedStatus } from "@/components/ui/StatusLed";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { ActivityBranch } from "@/types/activity";
@@ -15,7 +16,7 @@ export function branchLabel(branch: ActivityBranch): string {
 
 // a pull request is called a "proposal" on screen
 export const PROPOSAL_STATUS: Record<PullRequestStatus, { label: string; led: LedStatus }> = {
-    OPEN: { label: "Waiting for review", led: "active" },
+    OPEN: { label: "Waiting", led: "active" },
     MERGED: { label: "Accepted", led: "idle" },
     CLOSED: { label: "Declined", led: "idle" },
 };
@@ -30,8 +31,9 @@ function ProposalRow({ projectId, pullRequest }: { projectId: string; pullReques
         <li className="border-b border-line last:border-b-0">
             <Link
                 href={`/projects/pull-requests?id=${projectId}&pr=${pullRequest.id}`}
-                className="grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:grid-cols-[minmax(0,1fr)_auto]"
+                className="group relative grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03] sm:grid-cols-[minmax(0,1fr)_auto]"
             >
+                <Corners reveal className="border-foreground dark:border-primary" />
                 <div className="flex min-w-0 items-center gap-3">
                     <Avatar alt={author} name={author} className="size-9 shrink-0" />
                     <div className="flex min-w-0 flex-col gap-1">

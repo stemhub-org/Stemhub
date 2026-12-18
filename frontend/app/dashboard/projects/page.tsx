@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Search } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
-import NewProjectModal from "@/components/NewProjectModal";
 import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
 import type { Project } from "@/types/project";
 import { METER_DAYS, ProjectRow } from "./components/ProjectRow";
@@ -26,7 +24,6 @@ export default function DashboardProjectsPage() {
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<Filter>("all");
     const [sort, setSort] = useState<Sort>("newest");
-    const [showNewProject, setShowNewProject] = useState(false);
 
     const projects = projectsQuery.data ?? [];
     const activity = useProjectsActivity(projects.map((project) => project.id));
@@ -67,17 +64,14 @@ export default function DashboardProjectsPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-wrap items-end justify-between gap-6">
                 <div>
                     <p className="caps-label text-foreground-muted">
-                        {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : " "}
+                        {projectsQuery.data ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : "\u00a0"}
                     </p>
                     <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">Projects</h1>
                 </div>
-                <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
-                    New project
-                </Button>
             </header>
 
             <div className="flex flex-col gap-4">
@@ -87,7 +81,7 @@ export default function DashboardProjectsPage() {
                     <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a project" className="pl-9" />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <ChoiceChips legend="Show" hideLegend options={filterOptions} value={filter} onChange={setFilter} />
+                    <ChoiceChips legend="Show" hideLegend variant="joined" options={filterOptions} value={filter} onChange={setFilter} />
                     <ChoiceChips legend="Sort by" hideLegend variant="joined" options={SORTS} value={sort} onChange={setSort} />
                 </div>
             </div>
@@ -97,7 +91,7 @@ export default function DashboardProjectsPage() {
             {projectsQuery.data && projects.length === 0 && (
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
                     <p className="text-lg font-bold">No projects yet.</p>
-                    <p className="max-w-md text-foreground-muted">Save in FL Studio and it shows up here, or start an empty one with New project.</p>
+                    <p className="max-w-md text-foreground-muted">Save a version from the plugin and it shows up here, or start an empty one with New project.</p>
                 </section>
             )}
 
@@ -124,8 +118,6 @@ export default function DashboardProjectsPage() {
                     })}
                 </ul>
             )}
-
-            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );
 }

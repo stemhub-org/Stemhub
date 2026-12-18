@@ -49,8 +49,7 @@ export default function HowItWorks({ figure }: { figure?: ReactNode }) {
   return (
     <section id="how" className={`${CONTAINER} flex scroll-mt-24 flex-col gap-12 py-24 md:py-32`}>
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <RevealHeading text={"Attrape. Démonte. Va\u00a0plus loin."} className={`${SECTION_TITLE} max-w-[900px]`} />
-        <span className={LABEL}>Comment ça marche / 01–04</span>
+        <RevealHeading text={"Crée, Tente, Collabore, Recommence"} className={`${SECTION_TITLE} max-w-[900px]`} />
       </div>
 
       <div className="grid grid-cols-1 border-t-2 border-ink sm:grid-cols-2 lg:grid-cols-4">

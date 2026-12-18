@@ -20,7 +20,7 @@ export function changeLabel(change: MixerDiffChange): string {
     const words = property.replace(/_/g, " ");
     const label = PROPERTY_LABELS[property] ?? words.charAt(0).toUpperCase() + words.slice(1);
     // FL Studio shows effect slots from 1; slot_index is 0-based.
-    return change.slot_index === null ? label : `Slot ${change.slot_index + 1} · ${label}`;
+    return change.slot_index === null ? label : `Effect slot ${change.slot_index + 1} · ${label}`;
 }
 
 /** One side of a change (its `before` or `after`), as text. */

@@ -3,6 +3,8 @@
 import { useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FinderIcon, LogIcon, PeopleIcon } from "@/components/StudioIcons";
+import { Corners } from "@/components/ui/Corners";
+import { RollingLabel } from "@/components/ui/RollingLabel";
 import { cn } from "@/lib/utils";
 import { CommunityTab } from "./components/CommunityTab";
 import { DiscoverTab } from "./components/DiscoverTab";
@@ -39,7 +41,7 @@ export default function ExplorePage() {
     const offset = reduceMotion ? 0 : 48;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-col items-center gap-3 pt-4 text-center">
                 <p className="caps-label text-foreground-muted">Open stems / Open minds</p>
                 <h1 className="font-display text-hero font-extrabold lining-nums uppercase">
@@ -47,7 +49,7 @@ export default function ExplorePage() {
                 </h1>
             </header>
 
-            {/* a three-way switch: the Lime block slides under the page you pick */}
+            {/* a three-way switch: corner marks slide to the page you pick, its name rolls in bright */}
             <div
                 role="tablist"
                 aria-label="Explore"
@@ -56,9 +58,11 @@ export default function ExplorePage() {
             >
                 <span
                     aria-hidden="true"
-                    className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] bg-primary transition-transform duration-300 ease-brand motion-reduce:transition-none"
+                    className="absolute inset-y-2 left-1 w-[calc((100%-0.5rem)/3)] transition-transform duration-500 ease-snap motion-reduce:transition-none"
                     style={{ transform: `translateX(${index * 100}%)` }}
-                />
+                >
+                    <Corners className="border-foreground dark:border-primary" />
+                </span>
                 {TABS.map(({ id, label, short, icon: Icon }) => (
                     <button
                         key={id}
@@ -71,18 +75,17 @@ export default function ExplorePage() {
                         aria-label={label}
                         onClick={() => select(id)}
                         className={cn(
-                            "relative flex h-11 items-center justify-center gap-2 px-2 caps-label transition-colors duration-300",
-                            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
-                            tab === id ? "text-primary-foreground" : "text-foreground-muted hover:text-foreground",
+                            "group relative flex h-11 items-center justify-center gap-2 px-2 caps-label text-foreground-muted",
+                            "focus-corners [--focus-inset:2px]",
                         )}
                     >
-                        <Icon size={16} className="hidden shrink-0 sm:block" />
+                        <Icon size={16} className="hidden shrink-0 text-foreground sm:block dark:text-primary" />
                         {/* a phone only has room for the short name */}
-                        <span aria-hidden="true" className="truncate sm:hidden">
-                            {short}
+                        <span aria-hidden="true" className="sm:hidden">
+                            <RollingLabel text={short} rolled={tab === id} />
                         </span>
-                        <span aria-hidden="true" className="hidden truncate sm:inline">
-                            {label}
+                        <span aria-hidden="true" className="hidden sm:inline">
+                            <RollingLabel text={label} rolled={tab === id} />
                         </span>
                     </button>
                 ))}

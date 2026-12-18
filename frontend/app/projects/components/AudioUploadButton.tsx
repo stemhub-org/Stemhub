@@ -27,7 +27,7 @@ export function AudioUploadButton({ projectId, onSuccess }: AudioUploadButtonPro
             await apiFetch(`/projects/${projectId}/preview`, { method: "POST", body: formData });
             onSuccess?.();
         } catch (error) {
-            toast.error(errorMessage(error, "Failed to upload project preview. Please try again."));
+            toast.error(errorMessage(error, "Couldn't upload the preview. Try again."));
         } finally {
             setIsUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = "";

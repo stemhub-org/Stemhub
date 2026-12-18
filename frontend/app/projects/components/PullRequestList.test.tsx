@@ -42,7 +42,7 @@ describe("PullRequestList (proposals on screen)", () => {
         expect(link.getAttribute("href")).toBe("/projects/pull-requests?id=p1&pr=pr1");
         expect(link.textContent).toContain("drop-plus-fort");
         expect(link.textContent).toContain("· jb ·");
-        expect(screen.getByText("Waiting for review")).toBeTruthy();
+        expect(screen.getByText("Waiting")).toBeTruthy();
     });
 
     it("says Someone without an author and marks deleted branches", () => {

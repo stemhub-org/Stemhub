@@ -70,7 +70,7 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                 genres: form.genres,
             },
             {
-                onSuccess: () => toast.success("Profile saved."),
+                onSuccess: () => toast.success("Changes saved."),
                 onError: (error) => toast.error(errorMessage(error, "Couldn't save your profile.")),
             },
         );

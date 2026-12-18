@@ -3,13 +3,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NewProjectModal from "./NewProjectModal";
+import { ToastProvider } from "./ToastProvider";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 function renderModal(onClose = vi.fn()) {
     const Wrapper = ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+        <QueryClientProvider client={new QueryClient()}>
+            <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
     );
     render(<NewProjectModal open onClose={onClose} />, { wrapper: Wrapper });
     return { onClose };
@@ -29,9 +32,38 @@ describe("NewProjectModal", () => {
         fireEvent.click(screen.getByRole("button", { name: "Create project" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/projects?id=p9"));
-        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+        const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+        const create = calls.find(([url, init]) => url.endsWith("/projects/") && init.method === "POST");
+        const body = JSON.parse(create?.[1].body as string);
         expect(body).toEqual({ name: "Night Drive", description: null, category: "Electronic", is_public: true });
         expect(onClose).toHaveBeenCalled();
+    });
+
+    it("invites the producers picked, and tells which name couldn't be added", async () => {
+        const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+            if (url.endsWith("/collaborators/")) {
+                const { username } = JSON.parse(init?.body as string);
+                return username === "ghost"
+                    ? new Response(JSON.stringify({ detail: "User not found" }), { status: 404 })
+                    : new Response(JSON.stringify({ user_id: "u2", role: "Editor" }), { status: 201 });
+            }
+            return new Response(JSON.stringify({ id: "p9", name: "Night Drive" }), { status: 201 });
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        renderModal();
+
+        fireEvent.change(screen.getByLabelText("Project name *"), { target: { value: "Night Drive" } });
+        for (const name of ["mika.wav", "ghost"]) {
+            fireEvent.change(screen.getByPlaceholderText("Their StemHub username"), { target: { value: name } });
+            fireEvent.click(screen.getByRole("button", { name: "Add" }));
+        }
+        fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+
+        await waitFor(() => expect(push).toHaveBeenCalledWith("/projects?id=p9"));
+        const invited = (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([url]) => url.endsWith("/projects/p9/collaborators/"));
+        expect(invited).toHaveLength(2);
+        expect(await screen.findByText("Night Drive is ready. 1 producer invited.")).toBeTruthy();
+        expect(screen.getByText(/Couldn't invite ghost: User not found/)).toBeTruthy();
     });
 
     it("can't create a project without a name", () => {

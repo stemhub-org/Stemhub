@@ -12,7 +12,7 @@ function SigningIn() {
         <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
             <BrandFigure className="h-12 w-auto" />
             <div role="status">
-                <StatusLed status="syncing" label="Signing you in" />
+                <StatusLed status="syncing" label="Logging you in" />
             </div>
         </div>
     );
