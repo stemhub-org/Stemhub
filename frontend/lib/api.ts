@@ -3,9 +3,9 @@ import { getAccessToken } from "@/lib/authToken";
 export const API_URL =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const SESSION_EXPIRED_MESSAGE = "Your sign-in has expired. Please sign in again.";
+const SESSION_EXPIRED_MESSAGE = "Your session has expired. Log in again.";
 const NETWORK_ERROR_MESSAGE = "Can't reach the StemHub server. Check your connection and try again.";
-const FALLBACK_ERROR_MESSAGE = "Something went wrong. Please try again.";
+const FALLBACK_ERROR_MESSAGE = "Something went wrong. Try again.";
 
 /**
  * Error thrown for every failed API call. `status` is the HTTP status, or 0

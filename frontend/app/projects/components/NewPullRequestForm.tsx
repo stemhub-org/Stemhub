@@ -88,7 +88,7 @@ function NewPullRequestForm({ onClose, projectId, branches, onCreated }: Omit<Ne
                         <Input
                             value={title}
                             maxLength={255}
-                            placeholder="e.g. Louder drop on the chorus"
+                            placeholder="Louder drop on the chorus"
                             onChange={(event) => setTitle(event.target.value)}
                         />
                     </label>

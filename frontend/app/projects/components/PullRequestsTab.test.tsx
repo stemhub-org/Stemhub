@@ -46,7 +46,7 @@ describe("PullRequestsTab (proposals on screen)", () => {
     it("shows the proposals waiting for review first, with a count for each status", async () => {
         renderTab("u3", [], [pr("1", "OPEN"), pr("2", "OPEN"), pr("3", "MERGED"), pr("4", "CLOSED")]);
 
-        expect(await screen.findByRole("radio", { name: "Open 2" })).toBeTruthy();
+        expect(await screen.findByRole("radio", { name: "Waiting 2" })).toBeTruthy();
         expect(screen.getByRole("radio", { name: "Accepted 1" })).toBeTruthy();
         expect(screen.getByRole("radio", { name: "Declined 1" })).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(2);

@@ -20,7 +20,7 @@ export default function AdminUsersPage() {
     const shown = users?.filter((user) => !needle || user.username.toLowerCase().includes(needle) || user.email.toLowerCase().includes(needle));
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-wrap items-end justify-between gap-6">
                 <div className="flex flex-col gap-3">
                     <p className="caps-label tabular-nums text-foreground-muted">

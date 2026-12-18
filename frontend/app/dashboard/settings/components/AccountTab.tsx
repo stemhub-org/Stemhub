@@ -49,10 +49,10 @@ function EmailBlock({ user }: { user: UserProfile }) {
     };
 
     return (
-        <Block title="Email" aside="Where StemHub writes to you, and what you sign in with.">
+        <Block title="Email" aside="Where StemHub writes to you, and what you log in with.">
             <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
                 <div className="min-w-0 flex-[1_1_18rem]">
-                    <Field label="Email Address" htmlFor="settings-email">
+                    <Field label="Email address" htmlFor="settings-email">
                         <Input
                             id="settings-email"
                             type="email"
@@ -85,7 +85,7 @@ function PasswordBlock({ user }: { user: UserProfile }) {
         event.preventDefault();
         setProblem("");
         if (!passwords.current_password || !passwords.new_password || !passwords.confirm_password) {
-            setProblem("Please fill in all fields.");
+            setProblem("Fill in all three fields.");
             return;
         }
         if (passwords.new_password !== passwords.confirm_password) {
@@ -161,7 +161,7 @@ function PasswordBlock({ user }: { user: UserProfile }) {
                     </p>
                 )}
                 <Button type="submit" variant="secondary" className="self-start" loading={changePassword.isPending}>
-                    Update password
+                    Change password
                 </Button>
             </form>
         </Block>
@@ -189,8 +189,8 @@ function ExportBlock() {
         <Block
             title="Your data"
             aside={
-                "A JSON copy of everything StemHub holds about you: your profile, your projects and their history, " +
-                "your contributions and your sign-ins. Audio files are listed, and downloaded from each project."
+                "A file with everything StemHub holds about you: your profile, your projects and their history, " +
+                "your contributions and your logins. Audio files are listed, and downloaded from each project."
             }
         >
             <Button variant="secondary" className="self-start" icon={<Download size={16} aria-hidden="true" />} loading={exporting} onClick={onExport}>
@@ -232,7 +232,7 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
             {
                 onSuccess: ({ erased_at }) => {
                     const date = new Date(erased_at).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
-                    toast.success(`Your account will be deleted on ${date}. Sign in before then to cancel.`);
+                    toast.success(`Your account will be deleted on ${date}. Log in before then to cancel.`);
                     void logout();
                 },
             },
@@ -267,7 +267,7 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
                     <li>You are signed out everywhere, and your profile and projects are hidden at once.</li>
                     <li>After {DELETION_GRACE_DAYS} days, your account and your projects, with their files, are deleted for good.</li>
                     <li>Your versions and proposals in other people&apos;s projects stay, without your name.</li>
-                    <li>Signing in again within {DELETION_GRACE_DAYS} days cancels the deletion.</li>
+                    <li>Logging in again within {DELETION_GRACE_DAYS} days cancels the deletion.</li>
                 </ul>
                 <Field label={`Type your username, ${user.username}, to confirm`} htmlFor="delete-confirm-username">
                     <Input
@@ -283,7 +283,7 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
                     htmlFor="delete-password"
                     hint={
                         <p id="delete-password-hint" className="text-xs text-foreground-muted">
-                            Leave empty if you only sign in with Google.
+                            Leave empty if you only log in with Google.
                         </p>
                     }
                 >

@@ -23,7 +23,7 @@ interface PullRequestsTabProps {
 
 type Filter = PullRequestStatus | "ALL";
 
-const FILTER_LABELS: Record<Filter, string> = { OPEN: "Open", MERGED: "Accepted", CLOSED: "Declined", ALL: "All" };
+const FILTER_LABELS: Record<Filter, string> = { OPEN: "Waiting", MERGED: "Accepted", CLOSED: "Declined", ALL: "All" };
 
 const EMPTY: Record<Filter, string> = {
     OPEN: "Nothing waiting for review.",

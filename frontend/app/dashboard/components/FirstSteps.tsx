@@ -2,7 +2,7 @@ import { StatusLed } from "@/components/ui/StatusLed";
 
 const STEPS = [
     { title: "Install the plugin", text: "StemHub sits in FL Studio, next to your mixer.", note: "Installer coming soon" },
-    { title: "Save in FL Studio", text: "Your first version shows up here, safe." },
+    { title: "Save a version", text: "From the plugin, in FL Studio. It shows up here, safe." },
     { title: "Invite a producer", text: "From New project or the project settings." },
 ];
 
@@ -14,7 +14,7 @@ export function FirstSteps() {
                 <h2 id="first-steps" className="caps-label text-foreground">
                     First steps
                 </h2>
-                <p className="caps-label text-foreground-muted">Hidden after your first save</p>
+                <p className="caps-label text-foreground-muted">Hidden after your first version</p>
             </div>
             <ol className="grid md:grid-cols-3">
                 {STEPS.map((step, index) => (

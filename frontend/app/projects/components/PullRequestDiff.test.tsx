@@ -44,7 +44,7 @@ describe("PullRequestDiff", () => {
 
         const volumeRow = screen.getByRole("row", { name: /Volume/ });
         expect(within(volumeRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["100", "120"]);
-        const slotRow = screen.getByRole("row", { name: /Slot 2 · Added/ });
+        const slotRow = screen.getByRole("row", { name: /Effect slot 2 · Added/ });
         expect(within(slotRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["—", "Fruity Reeverb 2"]);
     });
 

@@ -87,7 +87,7 @@ export function groupActivityByDay(items: ActivityItem[], now: Date = new Date()
                     ? "Today"
                     : key === yesterdayKey
                       ? "Yesterday"
-                      : date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+                      : date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
             days.push({ label, items: [] });
             currentKey = key;
         }

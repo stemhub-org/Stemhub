@@ -19,7 +19,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
 
     let summary = `${total} ${total === 1 ? "version" : "versions"} saved this season`;
     if (loading) summary = "Loading your activity…";
-    else if (total === 0) summary = "No versions saved yet. Save in FL Studio to fill this up.";
+    else if (total === 0) summary = "No versions saved yet. Save one from the plugin to fill this up.";
 
     // a month name under the week it starts in; the last weeks leave room for "This week"
     const weekStartOf = (index: number) => {
@@ -35,7 +35,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
     });
 
     return (
-        <section aria-labelledby="studio-activity" className="flex flex-col gap-5 border border-line p-5 xl:flex-row xl:items-center xl:gap-8">
+        <section aria-labelledby="studio-activity" className="flex flex-col gap-5 border border-line p-5 lg:p-7 xl:flex-row xl:items-center xl:gap-8">
             <h2 id="studio-activity" className="flex shrink-0 flex-col gap-1 caps-label text-foreground xl:w-36">
                 Studio activity
                 <span className="text-foreground-muted">{WEEKS} weeks</span>
@@ -52,7 +52,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
                 </div>
             </div>
             <div className="flex flex-col gap-2 xl:ml-auto xl:items-end">
-                <p className="text-sm text-foreground-muted">{summary}</p>
+                <p className="text-sm text-balance text-foreground-muted xl:text-right">{summary}</p>
                 <div aria-hidden="true" className="flex items-center gap-1 caps-label text-foreground-muted">
                     Less
                     <StepGrid steps={[0, 1, 2, 3]} label="" className="mx-1 w-14" />

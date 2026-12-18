@@ -31,7 +31,7 @@ export default function AdminPlatformPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-col gap-3">
                 <p className="caps-label text-foreground-muted">Admin · the whole of StemHub</p>
                 <h1 className="font-display text-title font-extrabold lining-nums uppercase">Platform</h1>
@@ -80,7 +80,7 @@ export default function AdminPlatformPage() {
                 <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />
             )}
 
-            <div className="grid items-start gap-6 xl:grid-cols-2">
+            <div className="grid items-start gap-8 xl:grid-cols-2">
                 {stats ? <SignupsActivity days={stats.signups_last_30_days} /> : <div aria-hidden="true" className="h-40 bg-foreground/[0.04]" />}
                 {recentUsers ? <RecentSignups users={recentUsers} now={now} /> : <div aria-hidden="true" className="h-72 bg-foreground/[0.04]" />}
             </div>

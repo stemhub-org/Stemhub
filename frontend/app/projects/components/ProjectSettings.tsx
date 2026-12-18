@@ -80,8 +80,8 @@ function DetailsSection({ project }: { project: ProjectDetail }) {
         event.preventDefault();
         if (!changed || !name.trim()) return;
         updateProject.mutate(changes, {
-            onSuccess: () => toast.success("Project saved."),
-            onError: (error) => toast.error(errorMessage(error, "Couldn't save the project")),
+            onSuccess: () => toast.success("Changes saved."),
+            onError: (error) => toast.error(errorMessage(error, "Couldn't save your changes")),
         });
     };
 

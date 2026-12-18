@@ -96,7 +96,7 @@ describe("RegisterPage", () => {
 
         submitRegister({ confirmPassword: "different" });
 
-        expect((await screen.findByRole("alert")).textContent).toBe("Passwords do not match");
+        expect((await screen.findByRole("alert")).textContent).toBe("The passwords don't match.");
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -104,7 +104,7 @@ describe("RegisterPage", () => {
         [{ password: "short" }, "Password must be at least 8 characters"],
         [{ password: "x".repeat(73) }, "Password must be at most 72 bytes"],
         [{ username: "jb" }, "Username must be between 3 and 32 characters"],
-        [{ acceptTerms: false }, "Please accept the Terms of Service and the Privacy Policy."],
+        [{ acceptTerms: false }, "Accept the Terms of Service and the Privacy Policy to continue."],
     ])("refuses %o before calling the server", async (fields, message) => {
         const fetchMock = vi.fn();
         vi.stubGlobal("fetch", fetchMock);

@@ -23,7 +23,7 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                 <h2 id="recent-versions" className="text-lg font-bold">
                     Recent versions
                 </h2>
-                <DirectionLink href={historyHref}>View history</DirectionLink>
+                <DirectionLink href={historyHref}>See history</DirectionLink>
             </div>
             {versions.length === 0 ? (
                 <p className="px-5 py-8 text-sm text-foreground-muted">No versions yet.</p>

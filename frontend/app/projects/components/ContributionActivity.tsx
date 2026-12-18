@@ -66,7 +66,7 @@ export function ContributionActivity({ dailyActivity, totalVersions, totalContri
     const monthLabels = monthLabelsOf(columns);
 
     return (
-        <section aria-labelledby="contribution-activity" className="flex flex-col gap-4 border border-line p-5">
+        <section aria-labelledby="contribution-activity" className="flex flex-col gap-4 border border-line p-5 lg:p-7">
             <h2 id="contribution-activity" className="caps-label text-foreground-muted">
                 Contribution activity · {weeks} weeks
             </h2>

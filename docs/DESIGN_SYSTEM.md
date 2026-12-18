@@ -1,6 +1,6 @@
 # Design System
 
-This page documents StemHub's visual identity: logo, color palette, and UI mockups. The design follows a dark, developer-oriented aesthetic inspired by GitHub, adapted for music producers.
+This page documents StemHub's visual identity: logo, colours and type. For the components, which one to use and the rules on screen, see [FRONTEND_KIT.md](./FRONTEND_KIT.md) and the live kit at http://localhost:3000/kit.
 
 ---
 
@@ -62,50 +62,6 @@ Rules:
 | Labels | Plus Jakarta Sans 700 | Uppercase |
 
 Both fonts are self-hosted in `frontend/public/fonts` and exposed as `--font-syne` and `--font-jakarta`.
-
----
-
-## UI Mockups
-
-The following screens illustrate the core user flows of the web platform.
-
-### Screen 1 — User Dashboard
-
-The main landing page after login. Shows recent projects, activity feed, and quick access to key sections (Pull Requests, Issues).
-
-<img width="900" alt="User Dashboard" src="https://github.com/user-attachments/assets/52f3fff9-4d0b-4c5a-ac7b-e93184673332" />
-
----
-
-### Screen 2 — Project View
-
-The project page. Displays the project's audio & MIDI files organized by category (Vocals, Drums, Synths), with the message of the last version that changed each file and multi-DAW project file support (`.als`, `.rpp`, `.flp`).
-
-<img width="900" alt="Project View" src="https://github.com/user-attachments/assets/ac4a042f-6a2a-4347-90bf-3d628b3aec0a" />
-
----
-
-### Screen 3 — Audio Preview & File Tree
-
-Continuation of the project view showing the integrated audio player. The waveform player renders directly in the browser (client-side via Wavesurfer.js), allowing producers to play the project's preview (its latest uploaded mixdown) without leaving the platform.
-
-<img width="900" alt="Audio Preview" src="https://github.com/user-attachments/assets/a033e0f3-b074-45ed-b27f-a6056ce6f499" />
-
----
-
-### Screen 4 — Visual Diff
-
-A key differentiator from standard Git tools. When comparing two versions of an audio file, StemHub surfaces audio-specific metadata changes: EQ adjustments, compression settings, peak levels, RMS averages. Producers can accept or close a pull request with full context.
-
-<img width="900" alt="Visual Diff" src="https://github.com/user-attachments/assets/f77af900-0d57-406e-b7e5-b7bfcfcb2c8f" />
-
----
-
-### Screen 5 — Pull Request
-
-The musical equivalent of a GitHub Pull Request. Collaborators can leave timestamped comments with embedded audio snippets, reviewers are assigned by role (Vocal Producer, Mixing Engineer, Mastering Engineer), and accepting it is blocked until approval thresholds are met.
-
-<img width="900" alt="Pull Request" src="https://github.com/user-attachments/assets/745ac26d-d220-4eaa-8ce9-1654dec3e5ba" />
 
 ---
 

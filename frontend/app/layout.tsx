@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "StemHub — Your music's memory",
   description:
-    "Decentralized versioning designed for music producers. Every project, every version, every decision — preserved.",
+    "Every version of your music, saved. Made for producers in FL Studio.",
 };
 
 export default function RootLayout({

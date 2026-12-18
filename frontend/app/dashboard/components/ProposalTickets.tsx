@@ -33,7 +33,7 @@ export function ProposalTickets({ projects }: { projects: Project[] }) {
             </div>
             {loading && <div aria-hidden="true" className="h-56 bg-foreground/[0.04]" />}
             {!loading && open.length === 0 && (
-                <p className="flex flex-1 items-center border border-line p-5 text-foreground-muted">Nothing waiting. Go make some noise.</p>
+                <p className="flex flex-1 items-center border border-line p-5 text-foreground-muted lg:p-7">Nothing waiting. Go make some noise.</p>
             )}
             {open.length > 0 && (
                 <ul className="grid flex-1 gap-4 md:grid-cols-2">

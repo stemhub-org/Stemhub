@@ -15,7 +15,7 @@ describe("ErrorState", () => {
     it("falls back to a generic message for unknown errors", () => {
         render(<ErrorState error={null} />);
 
-        expect(screen.getByRole("alert").textContent).toContain("Something went wrong. Please try again.");
+        expect(screen.getByRole("alert").textContent).toContain("Something went wrong. Try again.");
     });
 
     it("calls onRetry from the retry button", () => {

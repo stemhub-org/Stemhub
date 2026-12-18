@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimeAgo, sessionOf } from "./time";
+import { formatDate, formatDateTime, formatTimeAgo, sessionOf } from "./time";
 
 const now = new Date("2026-11-08T12:00:00Z");
 
@@ -15,11 +15,18 @@ describe("formatTimeAgo", () => {
     });
 
     it("falls back to the date after a week", () => {
-        expect(formatTimeAgo("2026-10-01T12:00:00Z", now)).toBe(new Date("2026-10-01T12:00:00Z").toLocaleDateString());
+        expect(formatTimeAgo("2026-10-01T12:00:00Z", now)).toBe("Oct 1, 2026");
     });
 
     it("treats future dates (clock skew) as just now", () => {
         expect(formatTimeAgo("2026-11-08T12:05:00Z", now)).toBe("just now");
+    });
+});
+
+describe("formatDate", () => {
+    it("writes the month in words, never 3/9/2026", () => {
+        expect(formatDate("2026-03-09T12:00:00Z")).toBe("Mar 9, 2026");
+        expect(formatDateTime("2026-03-09T12:00:00Z")).toMatch(/^Mar 9, 2026 · \d\d:\d\d$/);
     });
 });
 
