@@ -597,7 +597,7 @@ Top risks specific to this specification:
 
 ## 19 — Glossary
 
-These are the words for StemHub's concepts, everywhere: code identifiers, UI copy, API fields, comments, tests and docs. UI labels that differ from the term are given in parentheses.
+These are the words for StemHub's concepts, everywhere: code identifiers, UI copy, API fields, comments, tests and docs. UI labels that differ from the term are given in parentheses: the app's English label, then the French landing page's word. Code, API fields and the database keep the term itself.
 
 The **Replaces** column lists the words not to use for that concept. It doesn't ban a word in its own meaning: a recording *take*, the Git *merge* of our own code, a *session* musician, a musical *note*. Code that mirrors FL Studio or PyFLP (the FL mixer reader, for example) may keep FL's names, and code that reads the legacy manifest v1 keeps its field names (`tracks`, `filename`).
 
@@ -621,17 +621,18 @@ The **Replaces** column lists the words not to use for that concept. It doesn't 
 | Term | Meaning | In FL Studio / Ableton Live | Replaces |
 |---|---|---|---|
 | **Version** | An immutable saved state of a project on a branch: its manifest, message, author, date and parent version. | — (FL's "Save new version" writes another file instead) | commit, snapshot, change, take, "Saved" |
-| **Branch** | A named line of versions (e.g. `main`, `feature-fast-tempo`). | — | workspace, lane, take, timeline |
+| **Branch** (UI: "Variation", FR: "variante") | A named line of versions (e.g. `main`, `feature-fast-tempo`). | — | workspace, lane, take, timeline, "branch" (in UI) |
+| **Main branch** (UI: "Original Mix", FR: "mix original") | The branch every project starts with, named `main` in code and the API. Proposals go into it by default. The web app shows its name through `branchDisplayName` (`frontend/lib/branchName.ts`). | — | "main" (in UI), master, trunk |
 | **History** | A branch's versions, newest first. | — | changes (meaning versions), timeline |
 | **Head** | A branch's newest version. | — | — |
 | **Save** (a version) | The StemHub action (in the desktop app, and in the plugin while it ships) that creates a version on the open branch from the working copy. | Not the DAW's own save (Ctrl/Cmd+S), which only writes the project file. | commit, push (in UI), sync, "save snapshot" |
 | **Message** | The text a version is saved with. | — | commit message (in UI), save note, note |
-| **Restore** | Download a version and open it in the DAW as a separate copy, in a new folder. The working copy is never overwritten. | — | pull, checkout, roll back, sync |
+| **Restore** (UI: "Reopen", FR: "rouvrir") | Download a version and open it in the DAW as a separate copy, in a new folder. The working copy is never overwritten. | — | pull, checkout, roll back, sync |
 | **Refresh** | Reload a branch's history. Moves no files. | — | sync, pull |
 | **Working copy** | The local project file StemHub saves from. | — | local file, local copy, working file (in UI) |
-| **Diff** / **Change** | A comparison of two versions / one typed difference in it (e.g. an insert's volume changed). | — | "changes" meaning versions |
-| **Pull request (PR)** | A proposal to bring one branch into another, subject to owner review. Its status is `OPEN`, the only non-terminal state, until it is accepted (`MERGED`) or closed without being accepted (`CLOSED`). `MERGED` and `CLOSED` are terminal: a closed PR is never reopened, users open a new one. | — | — |
-| **Accept PR** | The MVP way to take a pull request: branch promotion (renamed from "promote branch to main"). No content merge and no automatic 3-way merge (see [§8](#8--open-technical-decisions)). | — | merge, smart merge |
+| **Diff** / **Change** (UI: "Changes", FR: "changements") | A comparison of two versions / one typed difference in it (e.g. an insert's volume changed). | — | "changes" meaning versions, "diff" (in UI) |
+| **Pull request (PR)** (UI: "Proposal", FR: "proposition"; statuses "Waiting", "Accepted", "Declined") | A proposal to bring one branch into another, subject to owner review. Its status is `OPEN`, the only non-terminal state, until it is accepted (`MERGED`) or closed without being accepted (`CLOSED`). `MERGED` and `CLOSED` are terminal: a closed PR is never reopened, users open a new one. | — | "pull request" (in UI) |
+| **Accept PR** (UI: "Accept", FR: "accepter") | The MVP way to take a pull request: branch promotion (renamed from "promote branch to main"). No content merge and no automatic 3-way merge (see [§8](#8--open-technical-decisions)). | — | merge, smart merge, "merged" (in UI) |
 | **Preview** | A mixdown uploaded to StemHub so people can listen on the web without the DAW (one per project today). | — | stems, export |
 | **Download** | Fetch stored files from StemHub, unchanged. | — | export, quick export, pull |
 | **Export** / **Render** (bounce) | Produce new files from the project, as every DAW uses the word: render audio (a mixdown or stems) or, post-MVP, a project for another DAW ("cross-DAW export", [§2](#2--scope--mvp)). Always makes something new, never a plain download. | FL: Export. Ableton: Export Audio/Video. | export (meaning a download) |
@@ -684,3 +685,4 @@ DAW-neutral names for what a project file contains. The FL mixer diff uses them 
 | 2026-09-29 | Erwan | Project model schema 0.1.0 (#170): the §19 Project model row links its format ([project-model.md](./project-model.md)); Volume is stored as a fader position with dB left empty until calibrated (M2), Pan as −1…+1. No decision, priority, KPI or commitment changed. |
 | 2026-11-19 | Raphaël | §17.1 M2 now reads "Pull requests (accept = branch promotion) + Web PR diff" instead of "Merge engine", in line with §2, §3 and §8 (automatic merge stays **Won't** for the school year). Same wording fixed in ROADMAP.md and roadmap.html. No decision changed. |
 | 2026-12-01 | Erwan (via Claude) | **Desktop app replaces the StemHub plugin as the MVP client.** New decisions in §8: desktop app instead of plugin, built with Electron for macOS and Windows; two open questions added (where save/restore logic runs, how a project file is linked to its StemHub project). The plugin stays with bug fixes only until the app reaches parity, then is retired. Changed accordingly: §1 (first differentiator now "works with the DAW"), §2 (MVP steps and platform), §3 (plugin UI row replaced by the desktop app; automatic version on DAW save and global shortcut added as **Should**), §5.2, §6, §9, §10.4, §11.6, §14.3, §17.1 (M3 = R2 + desktop app), §18 (two new risks), §19. Desktop app owner (§12.1) and its idle memory/CPU budget (§5.2) are **TBD**. Other docs still describe the plugin-first design. |
+| 2026-12-18 | Erwan (via Claude) | On-screen words for versioning (#362): §19.2 now gives each term's UI label, in the app and on the French landing page. Branch → "Variation" ("variante"), the `main` branch → "Original Mix" ("mix original", new row), pull request → "Proposal" ("proposition"), accept → "Accept" ("accepter"), diff → "Changes" ("changements"), restore → "Reopen" ("rouvrir"). Code, API and database names don't change; the StemHub plugin and the desktop app still show the old words. No decision, priority, KPI or commitment changed. |
