@@ -11,7 +11,7 @@ export function WeekRecap({ recap, weekStart }: { recap: Recap | undefined; week
         { value: recap?.versions, text: recap?.versions === 1 ? "version saved" : "versions saved" },
         { value: recap?.projects, text: recap?.projects === 1 ? "project worked on" : "projects worked on" },
         { value: recap?.accepted, text: recap?.accepted === 1 ? "proposal accepted" : "proposals accepted" },
-        { value: recap?.branches, text: recap?.branches === 1 ? "new branch" : "new branches" },
+        { value: recap?.branches, text: recap?.branches === 1 ? "new variation" : "new variations" },
     ];
 
     return (

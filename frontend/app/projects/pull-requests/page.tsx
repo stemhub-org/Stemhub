@@ -29,6 +29,7 @@ import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/Proj
 import { ProjectTabs, projectTabHref } from "../components/ProjectTabs";
 import { PullRequestDiff } from "../components/PullRequestDiff";
 import { ProposalStatus, branchLabel } from "../components/PullRequestList";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 function ClosedLine({ pullRequest }: { pullRequest: PullRequest }) {
     if (!pullRequest.closed_at) return null;
@@ -199,7 +200,7 @@ function PullRequestPageContent() {
                     <ProjectPageHeader
                         ownerUsername={project.owner.username}
                         projectName={project.name}
-                        branchName={summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? "main"}
+                        branchName={branchDisplayName(summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? MAIN_BRANCH)}
                         description={project.description || ""}
                         versionCount={activity?.total_versions}
                     />

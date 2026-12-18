@@ -58,9 +58,9 @@ describe("PullRequestsTab (proposals on screen)", () => {
     it("lets an Editor propose a branch in a dialog", async () => {
         renderTab("u2", [{ project_id: "p1", user_id: "u2", role: "Editor", created_at: "", user: null }]);
 
-        fireEvent.click(await screen.findByRole("button", { name: "Propose a branch" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Propose a variation" }));
 
-        expect(screen.getByRole("dialog", { name: "Propose a branch" })).toBeTruthy();
+        expect(screen.getByRole("dialog", { name: "Propose a variation" })).toBeTruthy();
         expect(screen.getByLabelText("Title")).toBeTruthy();
     });
 
@@ -68,6 +68,6 @@ describe("PullRequestsTab (proposals on screen)", () => {
         renderTab("u3", [{ project_id: "p1", user_id: "u3", role: "Viewer", created_at: "", user: null }]);
 
         expect(await screen.findByText("No proposals yet.")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Propose a branch" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Propose a variation" })).toBeNull();
     });
 });

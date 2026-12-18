@@ -8,8 +8,8 @@ const branches = [branch("b-main", "main"), branch("b-drop", "louder-drop")];
 
 function openPicker(onDelete = vi.fn()) {
     render(<BranchPicker branches={branches} selectedBranchId="b-main" onBranchChange={vi.fn()} isOwner onDelete={onDelete} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pick a branch" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete branch louder-drop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pick a variation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete variation louder-drop" }));
     return onDelete;
 }
 

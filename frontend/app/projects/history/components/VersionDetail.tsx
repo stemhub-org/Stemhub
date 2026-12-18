@@ -48,7 +48,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
                         : `Mixer · ${changes} ${changes === 1 ? "change" : "changes"}${comparedToLabel ? ` since ${comparedToLabel}` : ""}`}
                 </h3>
                 {entry.status === "initial" && (
-                    <p className="text-foreground-muted">First version on this branch, nothing to compare it with yet.</p>
+                    <p className="text-foreground-muted">First version on this variation, nothing to compare it with yet.</p>
                 )}
                 {entry.status === "unsupported" && (
                     <p className="text-foreground-muted">{entry.status_message || "No mixer comparison for this version."}</p>
@@ -76,7 +76,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
             </div>
 
             <p className="border-t border-line pt-4 text-sm text-foreground-muted">
-                {label} is safe on StemHub. To work from it again, restore it from the StemHub plugin in FL Studio.
+                {label} is safe on StemHub. To work from it again, reopen it from the StemHub plugin in FL Studio.
             </p>
         </section>
     );

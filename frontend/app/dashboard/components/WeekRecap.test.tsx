@@ -8,7 +8,7 @@ describe("WeekRecap", () => {
 
         expect(screen.getByText("versions saved").previousSibling?.textContent).toBe("12");
         expect(screen.getByText("proposal accepted")).toBeTruthy();
-        expect(screen.getByText("new branches")).toBeTruthy();
+        expect(screen.getByText("new variations")).toBeTruthy();
         expect(screen.getByText("Dec 7 – Dec 13")).toBeTruthy();
     });
 

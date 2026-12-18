@@ -245,8 +245,8 @@ export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
 
 export const COLLABORATOR_ROLES = [
     { value: "Viewer", label: "Viewer", hint: "Listens and downloads" },
-    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes branches" },
-    { value: "Admin", label: "Admin", hint: "Also accepts proposals into main" },
+    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes variations" },
+    { value: "Admin", label: "Admin", hint: "Also accepts proposals into the Original Mix" },
 ] as const;
 
 export interface CollaboratorInvite {

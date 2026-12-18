@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { GitBranch, ChevronDown, Trash2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { branchDisplayName, MAIN_BRANCH, variationCountLabel } from "@/lib/branchName";
 import type { Branch } from "@/types/project";
 
 interface BranchPickerProps {
@@ -42,7 +43,7 @@ export function BranchPicker({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const selectedBranchName = branches.find((branch) => branch.id === selectedBranchId)?.name || "main";
+    const selectedBranchName = branchDisplayName(branches.find((branch) => branch.id === selectedBranchId)?.name || MAIN_BRANCH);
 
     return (
         <div className="flex flex-wrap items-center gap-4">
@@ -53,7 +54,7 @@ export function BranchPicker({
                     className="flex h-10 items-center gap-2 border border-line px-3 caps-label text-foreground transition-colors duration-150 hover:border-border-hover focus-visible:outline-2 focus-visible:outline-foreground"
                     aria-expanded={isOpen}
                     aria-haspopup="listbox"
-                    aria-label="Pick a branch"
+                    aria-label="Pick a variation"
                 >
                     <GitBranch size={14} aria-hidden="true" />
                     <span>{selectedBranchName}</span>
@@ -83,9 +84,9 @@ export function BranchPicker({
                                     className={`flex h-10 w-full items-center gap-2 px-3 text-left text-sm ${selectedBranchId === branch.id ? "font-semibold text-foreground" : "text-foreground-muted hover:text-foreground"}`}
                                 >
                                     <GitBranch size={14} className="shrink-0" aria-hidden="true" />
-                                    {branch.name}
+                                    {branchDisplayName(branch.name)}
                                 </button>
-                                {isOwner && branch.name !== "main" && (
+                                {isOwner && branch.name !== MAIN_BRANCH && (
                                     <button
                                         type="button"
                                         onClick={(e) => {
@@ -94,8 +95,8 @@ export function BranchPicker({
                                             setDeleting(branch);
                                         }}
                                         className="flex size-10 items-center justify-center text-foreground-muted transition-colors hover:text-signal-text"
-                                        title="Delete branch"
-                                        aria-label={`Delete branch ${branch.name}`}
+                                        title="Delete variation"
+                                        aria-label={`Delete variation ${branch.name}`}
                                     >
                                         <Trash2 size={14} aria-hidden="true" />
                                     </button>
@@ -160,7 +161,7 @@ export function BranchPicker({
                                         className="flex h-10 w-full items-center gap-2 px-2 text-left caps-label text-foreground transition-colors hover:bg-background-secondary"
                                     >
                                         <Plus size={14} className="shrink-0" aria-hidden="true" />
-                                        New branch
+                                        New variation
                                     </button>
                                 )}
                             </li>
@@ -170,14 +171,14 @@ export function BranchPicker({
             </div>
             <div className="flex items-center gap-2 caps-label text-foreground-muted">
                 <span>
-                    {branches.length} {branches.length === 1 ? "branch" : "branches"}
+                    {variationCountLabel(branches.map((branch) => branch.name))}
                 </span>
             </div>
 
             <Dialog
                 open={deleting !== null}
                 onClose={() => setDeleting(null)}
-                title="Delete branch"
+                title="Delete variation"
                 footer={
                     <>
                         <Button variant="ghost" onClick={() => setDeleting(null)}>

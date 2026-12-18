@@ -9,7 +9,7 @@ import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
 
 const navLinks = [
   { label: "Le principe", href: "#how" },
-  { label: "Le diff", href: "#product" },
+  { label: "Les changements", href: "#product" },
   { label: "Fonctions", href: "#features" },
   { label: "Tarifs", href: "#pricing" },
   { label: "Bêta", href: "/beta" },

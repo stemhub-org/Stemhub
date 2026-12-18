@@ -56,7 +56,7 @@ export function PullRequestsTab({ projectId, ownerId, currentUserId, branches }:
                 <ChoiceChips legend="Show" hideLegend variant="joined" options={filters} value={filter} onChange={setFilter} />
                 {canPropose && (
                     <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setProposing(true)}>
-                        Propose a branch
+                        Propose a variation
                     </Button>
                 )}
             </div>
@@ -69,7 +69,7 @@ export function PullRequestsTab({ projectId, ownerId, currentUserId, branches }:
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
                     <p className="text-lg font-bold">No proposals yet.</p>
                     <p className="max-w-md text-foreground-muted">
-                        Try an idea on its own branch, then propose it here. The owner listens to the changes and brings it into main.
+                        Try an idea on its own variation, then propose it here. The owner listens to the changes and brings it into the Original Mix.
                     </p>
                 </section>
             )}

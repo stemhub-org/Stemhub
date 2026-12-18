@@ -14,7 +14,7 @@ import { StudioFigure } from "./components/figures/studio/figure";
 
 const title = "StemHub — Gestion de versions pour producteurs";
 const description =
-  "Enregistre chaque version de tes projets FL Studio et Ableton Live, teste tes idées sur des branches et collabore sans jamais écraser l’original.";
+  "Enregistre chaque version de tes projets FL Studio et Ableton Live, teste tes idées sur des variantes et collabore sans jamais écraser le mix original.";
 
 export const metadata: Metadata = {
   title,

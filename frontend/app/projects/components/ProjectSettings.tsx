@@ -135,7 +135,7 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
     };
 
     return (
-        <Section title="Collaborators" aside="They work on their own branch and propose it to you.">
+        <Section title="Collaborators" aside="They work on their own variation and propose it to you.">
             <form onSubmit={onInvite} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
                 <label className="flex min-w-0 flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Invite by username</span>
@@ -254,7 +254,7 @@ function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string;
 function DangerZone({ project }: { project: ProjectDetail }) {
     const [confirming, setConfirming] = useState(false);
     return (
-        <Section title="Delete project" aside="Its versions, branches and proposals go with it. The files on your computer stay." danger>
+        <Section title="Delete project" aside="Its versions, variations and proposals go with it. The files on your computer stay." danger>
             <div className="flex flex-wrap items-center justify-between gap-4 border border-signal p-5">
                 <p className="min-w-0 font-bold">Delete {project.name} for everyone on it</p>
                 <Button variant="danger" className="border border-signal" onClick={() => setConfirming(true)}>
