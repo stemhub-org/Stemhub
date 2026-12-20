@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
-import Marquee from "./components/Marquee";
-import HowItWorks from "./components/HowItWorks";
-import DiffSection from "./components/DiffSection";
 import Features from "./components/Features";
+import Sidebar from "./components/Sidebar";
+import HowItWorks from "./components/HowItWorks";
 import Pricing from "./components/Pricing";
-import CtaBanner from "./components/CtaBanner";
+import Faq from "./components/Faq";
 import Footer from "./components/Footer";
-import LandingMotion from "./components/LandingMotion";
-import { MixerFigure } from "./components/figures/mixer/figure";
-import { StudioFigure } from "./components/figures/studio/figure";
+import styles from "./home.module.css";
 
 const title = "StemHub — Gestion de versions pour producteurs";
 const description =
-  "Enregistre chaque version de tes projets FL Studio et Ableton Live, teste tes idées sur des branches et collabore sans jamais écraser l’original.";
+  "Sauvegardez chaque version de vos projets FL Studio, comparez vos mixages et collaborez sans écraser l’original.";
 
 export const metadata: Metadata = {
   title,
@@ -26,22 +23,21 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    // The landing page is always on Paper, whatever the app theme, and in French while the
-    // app stays in English (the root layout's lang).
-    <LandingMotion>
-      <div lang="fr" className="bg-paper text-ink selection:bg-lime selection:text-ink">
+    <div lang="fr" className={styles.home} id="top">
+      <div className={styles.site}>
         <Navbar />
         <main>
           <Hero />
-          <Marquee />
-          <HowItWorks figure={<StudioFigure />} />
-          <DiffSection figure={<MixerFigure />} />
-          <Features />
+          <div className={styles.columns}>
+            <Features />
+            <Sidebar />
+          </div>
+          <HowItWorks />
           <Pricing />
-          <CtaBanner />
+          <Faq />
         </main>
         <Footer />
       </div>
-    </LandingMotion>
+    </div>
   );
 }

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 270" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="glow">
+      <stop stop-color="#8ddcff" stop-opacity=".35"/>
+      <stop offset=".25" stop-color="#2ba6ff" stop-opacity=".1"/>
+      <stop offset=".57" stop-color="#77ddff" stop-opacity=".7"/>
+      <stop offset=".8" stop-color="#008cff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="line" d="M-10 215Q340 373 595 130T1030 105"/>
+    <g id="fan" stroke="url(#glow)" stroke-width=".8">
+      <use href="#line"/>
+      <use href="#line" transform="rotate(-1 486 214)"/>
+      <use href="#line" transform="rotate(-2 486 214)"/>
+      <use href="#line" transform="rotate(-3 486 214)"/>
+    </g>
+  </defs>
+  <path d="M0 220Q340 373 595 130T1030 105V150Q760 -112 592 142T0 270" fill="url(#glow)" opacity=".6"/>
+  <use href="#fan"/>
+  <use href="#fan" transform="rotate(-4 486 214)" opacity=".8"/>
+  <use href="#fan" transform="rotate(-8 486 214)" opacity=".6"/>
+  <use href="#fan" transform="rotate(-12 486 214)" opacity=".4"/>
+  <path d="M-10 220Q332 365 582 134T1030 98" stroke="url(#glow)" stroke-width="2"/>
+</svg>
