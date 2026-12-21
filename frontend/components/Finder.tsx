@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { ClipsIcon, FadersIcon, PadsIcon, ProfileIcon, SignalIcon } from "@/components/StudioIcons";
-import { initialsOf } from "@/components/ui/Avatar";
+import { ProjectPrint } from "@/components/ProjectPrint";
 import { useProjects } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ const pages = [
 
 const RECENT_PROJECTS = 6;
 
-type Result = { key: string; href: string; label: string; meta: string; kind: "project" | "page" };
+type Result = { projectId?: string; key: string; href: string; label: string; meta: string; kind: "project" | "page" };
 
 function matches(query: string, ...fields: (string | null | undefined)[]): boolean {
     return fields.some((field) => field?.toLowerCase().includes(query));
@@ -64,6 +64,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                 label: project.name,
                 meta: project.category || "Project",
                 kind: "project" as const,
+                projectId: project.id,
             }));
         const pageResults = pages
             .filter((page) => !needle || matches(needle, page.name))
@@ -150,10 +151,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                                     aria-selected={selected}
                                     onMouseMove={() => setActiveIndex(index)}
                                     onClick={() => go(result)}
-                                    className={cn(
-                                        "mx-2 flex h-11 cursor-pointer items-center gap-3 px-2",
-                                        selected && "bg-background-tertiary"
-                                    )}
+                                    className={cn("mx-2 flex h-11 cursor-pointer items-center gap-3 px-2", selected && "bg-background-tertiary")}
                                 >
                                     <ResultIcon result={result} />
                                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{result.label}</span>
@@ -178,13 +176,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
 }
 
 function ResultIcon({ result }: { result: Result }) {
-    if (result.kind === "project") {
-        return (
-            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center bg-foreground text-[10px] font-extrabold text-background">
-                {initialsOf(result.label)}
-            </span>
-        );
-    }
+    if (result.projectId) return <ProjectPrint id={result.projectId} />;
     const Icon = pages.find((page) => page.href === result.href)?.icon ?? PadsIcon;
     return (
         <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center border border-line text-foreground-muted">

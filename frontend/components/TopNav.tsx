@@ -1,71 +1,90 @@
 "use client";
-
 import { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
-import { BrandFigure } from "@/app/components/BrandMark";
+import { Menu, Search, ChevronDown } from "lucide-react";
+import { Selection } from "./StudioMotion";
+import { LayoutGroup } from "framer-motion";
+import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
 import { ProjectBreadcrumb } from "@/components/ProjectBreadcrumb";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
 import { useCurrentUser } from "@/lib/queries";
+import { navigation, adminNavigation, isActive } from "./Sidebar";
 
-type TopNavProps = {
-    onOpenMenu?: () => void;
-    onOpenFinder?: () => void;
-};
+function StudioLinks() {
+    const pathname = usePathname();
+    const admin = pathname.startsWith("/admin");
 
+    return (
+        <LayoutGroup>
+            <nav className="studio-links" aria-label="Workspace">
+                {(admin ? adminNavigation : navigation).map(({ name, href }) => {
+                    const active = isActive(href, pathname);
+                    return (
+                        <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+                            {name}
+                            {active && <Selection group="workspace" line />}
+                        </Link>
+                    );
+                })}
+                {admin && <Link href="/dashboard">Back to app</Link>}
+            </nav>
+        </LayoutGroup>
+    );
+}
+type TopNavProps = { onOpenMenu?: () => void; onOpenFinder?: () => void };
 export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
     const { data: user } = useCurrentUser();
     const username = user?.username || "Producer";
-
     return (
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-background px-4 lg:px-8">
-            {onOpenMenu && (
-                <button
-                    type="button"
-                    onClick={onOpenMenu}
-                    aria-label="Open menu"
-                    className="flex size-10 items-center justify-center text-foreground hover:bg-background-secondary focus-visible:outline-2 focus-visible:outline-foreground lg:hidden"
-                >
-                    <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-            )}
-            <Link href="/dashboard" aria-label="StemHub home" className="text-foreground lg:hidden">
-                <BrandFigure className="h-7 w-auto" />
-            </Link>
-            {/* useSearchParams needs a Suspense boundary in a layout */}
+        <>
+            <header className="mast">
+                <div className="mast-inner">
+                    <Link href="/dashboard" aria-label="StemHub home" className="mast-logo">
+                        <BrandFigure className="h-6 w-auto" />
+                        <Wordmark className="text-[15px] max-sm:text-[12px]" />
+                    </Link>
+                    <StudioLinks />
+                    <div className="mast-actions">
+                        <button
+                            type="button"
+                            aria-label="Find a project or a page"
+                            title="Find a project or a page (Ctrl + K)"
+                            className="finder-key"
+                            onClick={onOpenFinder}
+                        >
+                            <Search size={17} />
+                            <kbd>/</kbd>
+                        </button>
+                        <ThemeSwitch />
+                        <Link href="/dashboard/profile" aria-label="Open profile" title={username}>
+                            <span className="sr-only">
+                                <span>{username}</span>
+                                <span>{process.env.NEXT_PUBLIC_LOCAL_STUDIO ? "Local demo" : "Beta"}</span>
+                            </span>
+                            {user ? (
+                                <Avatar src={user.avatar_url} name={username} alt={username} className="size-9 object-cover" />
+                            ) : (
+                                <span className="block size-9 bg-foreground/10" />
+                            )}
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={onOpenMenu}
+                            aria-haspopup="dialog"
+                            aria-label="Open menu"
+                            className="account-key"
+                        >
+                            <Menu size={19} className="lg:hidden" />
+                            <ChevronDown size={16} className="hidden lg:block" />
+                        </button>
+                    </div>
+                </div>
+            </header>
             <Suspense fallback={null}>
-                <ProjectBreadcrumb className="mr-3 hidden shrink md:block" />
+                <ProjectBreadcrumb className="studio-trail" />
             </Suspense>
-
-            <button
-                type="button"
-                onClick={onOpenFinder}
-                className="flex h-10 min-w-0 flex-1 items-center gap-3 border-[1.5px] border-foreground/30 px-3 text-left text-sm text-foreground-muted transition-colors duration-150 hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-foreground md:max-w-md"
-            >
-                <Search size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-                <span className="flex-1 truncate">Find a project or a page</span>
-                <kbd className="hidden border border-line px-1.5 font-sans text-xs sm:inline">/</kbd>
-            </button>
-
-            <div className="ml-auto flex shrink-0 items-center gap-4">
-                <ThemeSwitch className="hidden sm:flex" />
-                <Link
-                    href="/dashboard/profile"
-                    aria-label="Open profile"
-                    className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                >
-                    <span className="hidden flex-col items-end leading-tight md:flex">
-                        <span className="max-w-40 truncate text-sm font-semibold text-foreground">{username}</span>
-                        <span className="caps-label text-foreground-muted">Beta</span>
-                    </span>
-                    {user ? (
-                        <Avatar src={user.avatar_url} alt={username} name={username} className="size-10 object-cover" />
-                    ) : (
-                        <span aria-hidden="true" className="size-10 bg-foreground/10" />
-                    )}
-                </Link>
-            </div>
-        </header>
+        </>
     );
 }
