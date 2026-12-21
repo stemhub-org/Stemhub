@@ -1,136 +1,170 @@
 "use client";
-
+import Link from "next/link";
 import { useState } from "react";
-import { Download, Plus } from "lucide-react";
-import { formatBytes } from "@/lib/format";
-import { useCurrentUser, useProjects, useStorageUsage } from "@/lib/queries";
+import { useQueries } from "@tanstack/react-query";
+import { ArrowRight, ArrowUpRight, GitBranch, Globe2, LockKeyhole, History } from "lucide-react";
+import { useCurrentUser, useProjects } from "@/lib/queries";
+import { apiFetch } from "@/lib/api";
 import { recentProjectIds } from "@/lib/recentProjects";
-import { sessionOf } from "@/lib/time";
+import { formatTimeAgo } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
-import { Button } from "@/components/ui/Button";
+import { ProjectPrint } from "@/components/ProjectPrint";
+import { StudioStage } from "./components/StudioStage";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { StatGrid } from "@/components/ui/StatGrid";
 import NewProjectModal from "@/components/NewProjectModal";
-import { ContinueCard } from "./components/ContinueCard";
+import type { Project, ProjectSummaryResponse } from "@/types/project";
 import { PluginCard } from "./components/PluginCard";
-import { ProjectList } from "./components/ProjectList";
 import { StudioActivity } from "./components/StudioActivity";
 
-// one meter step per project; storage has no quota yet, so its meter fills at 1 GB
-const METER_PROJECTS = 12;
-const METER_BYTES = 1024 ** 3;
-
-function splitSize(bytes: number | undefined): { value: string; unit?: string } {
-    if (bytes === undefined) return { value: "—" };
-    const [value, unit] = formatBytes(bytes).split(" ");
-    return { value, unit };
+export default function DashboardPage() {
+    const { data: user } = useCurrentUser();
+    const { data, error, refetch } = useProjects();
+    const [creating, setCreating] = useState(false);
+    const hydrated = useHydrated();
+    const ids = hydrated ? recentProjectIds() : [];
+    const projects = [...(data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const recent = [...new Set([...ids.map((id) => projects.find((p) => p.id === id)).filter((p): p is Project => !!p), ...projects])].slice(
+        0,
+        4,
+    );
+    const summaries = useQueries({
+        queries: recent.map((p) => ({
+            queryKey: ["projects", p.id, "summary", "all-branches"],
+            queryFn: () => apiFetch<ProjectSummaryResponse>("/projects/" + p.id + "/summary"),
+            staleTime: 30000,
+        })),
+    });
+    const owned = projects.filter((p) => p.owner_id === user?.id);
+    const visible = owned.filter((p) => p.is_public).length;
+    if (error) return <ErrorState title="Couldn't load your dashboard" error={error} onRetry={() => refetch()} />;
+    return (
+        <div className="mx-auto max-w-7xl desk">
+            <StudioStage preview={recent.find((_, i) => summaries[i]?.data?.has_preview)} onCreate={() => setCreating(true)}>
+                {data && user && (
+                    <dl>
+                        <dt className="sr-only">
+                            <span>{user.username}</span> projects
+                        </dt>
+                        <dd>{owned.length}</dd>
+                        <dt className="sr-only">Visibility</dt>
+                        <dd className="breakdown">
+                            {visible} public · {owned.length - visible} private
+                        </dd>
+                        <dt>Shared with you</dt>
+                        <dd>{projects.length - owned.length}</dd>
+                    </dl>
+                )}
+            </StudioStage>
+            {!data ? (
+                <div className="h-96 bg-foreground/[0.04]" aria-label="Loading" />
+            ) : !data.length ? (
+                <div className="blank">
+                    <h2>No projects yet.</h2>
+                    <p>Save in FL Studio or create your first project here.</p>
+                    <PluginCard />
+                </div>
+            ) : (
+                <>
+                    <section>
+                        <div className="section-title">
+                            <h2>{ids.includes(recent[0]?.id) ? "Continue working" : "Recent projects"}</h2>
+                            <Link href="/dashboard/projects">
+                                View all <ArrowRight size={15} />
+                            </Link>
+                        </div>
+                        <div
+                            className="sleeves"
+                            role="group"
+                            aria-label={ids.includes(recent[0]?.id) ? "Continue where you left off" : "Recent projects"}
+                        >
+                            {recent.map((p) => (
+                                <Link key={p.id} href={"/projects?id=" + p.id}>
+                                    <div
+                                        className="jacket"
+                                        onPointerMove={(e) => {
+                                            const el = e.currentTarget;
+                                            if (e.pointerType !== "mouse") return;
+                                            const rect = el.getBoundingClientRect();
+                                            el.style.setProperty("--rx", 4 - (8 * (e.clientY - rect.top)) / rect.height + "deg");
+                                            el.style.setProperty("--ry", (8 * (e.clientX - rect.left)) / rect.width - 4 + "deg");
+                                            el.style.setProperty("--light-x", (100 * (e.clientX - rect.left)) / rect.width + "%");
+                                            el.style.setProperty("--light-y", (100 * (e.clientY - rect.top)) / rect.height + "%");
+                                        }}
+                                    >
+                                        <ProjectPrint id={p.id} />
+                                        <span className="open-arrow">
+                                            <ArrowUpRight size={17} />
+                                        </span>
+                                    </div>
+                                    <strong>{p.name}</strong>
+                                    <small>
+                                        {p.is_public ? <Globe2 aria-label="Public" size={13} /> : <LockKeyhole aria-label="Private" size={13} />}
+                                        {p.category}
+                                        {p.category && " · "}
+                                        <span>{p.owner_id === user?.id ? "Owned" : "Shared"}</span>
+                                    </small>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                    <div className="desk-bottom">
+                        <Latest summaries={summaries} />
+                        <aside>
+                            <StudioActivity projects={projects} />
+                            <PluginCard />
+                        </aside>
+                    </div>
+                </>
+            )}
+            <NewProjectModal open={creating} onClose={() => setCreating(false)} />
+        </div>
+    );
 }
 
-export default function DashboardPage() {
-    const userQuery = useCurrentUser();
-    const projectsQuery = useProjects();
-    const { data: storage } = useStorageUsage();
-    // the last opened project lives in this browser only, so it's read after hydration
-    const hydrated = useHydrated();
-    const [showNewProject, setShowNewProject] = useState(false);
-
-    if (projectsQuery.isError) {
-        return (
-            <ErrorState
-                title="Couldn't load your dashboard"
-                error={projectsQuery.error}
-                onRetry={() => projectsQuery.refetch()}
-                className="mx-auto max-w-xl"
-            />
-        );
-    }
-
-    const user = userQuery.data;
-    const projects = projectsQuery.data;
-    const owned = projects?.filter((project) => project.owner_id === user?.id) ?? [];
-    const shared = (projects?.length ?? 0) - owned.length;
-    const publicCount = owned.filter((project) => project.is_public).length;
-    const lastOpenedId = hydrated ? recentProjectIds().find((id) => projects?.some((project) => project.id === id)) : undefined;
-    const lastOpened = projects?.find((project) => project.id === lastOpenedId);
-    const size = splitSize(storage?.total_bytes);
-
+// All-branch summaries, restricted to the projects shown above.
+function Latest({
+    summaries,
+}: {
+    summaries: { data?: ProjectSummaryResponse; isError: boolean; isPending: boolean; refetch: () => unknown }[];
+}) {
+    const rows = summaries
+        .flatMap(({ data }) =>
+            data?.recent_versions
+                ? data.recent_versions.map((v) => ({ v, p: data.project, branch: data.branches.find((b) => b.name === v.branch_name) }))
+                : [],
+        )
+        .sort((a, b) => b.v.created_at.localeCompare(a.v.created_at))
+        .slice(0, 6);
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
-            <header className="flex flex-col gap-6">
-                <div className="min-w-0">
-                    <p className="caps-label text-foreground-muted">
-                        {user ? user.username : <span aria-label="Loading" className="inline-block h-3 w-24 bg-foreground/10" />}
-                    </p>
-                    {/* the user's clock, so it's only known after hydration */}
-                    <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">
-                        {hydrated ? sessionOf(new Date().getHours()) : <span className="inline-block w-[5em]" />}{" "}
-                        <span className="inline-block -rotate-2 bg-primary px-[0.12em] text-primary-foreground">Session</span>
-                    </h1>
-                    <p className="mt-3 text-foreground-muted">Your projects and the latest saves from your studio.</p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    {/* wired in its own issue: importing a project from the browser */}
-                    <Button variant="secondary" icon={<Download size={16} aria-hidden="true" />} disabled title="Coming soon">
-                        Import
-                    </Button>
-                    <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowNewProject(true)}>
-                        New project
-                    </Button>
-                </div>
-            </header>
-
-            {projects ? (
-                <StatGrid
-                    variant="console"
-                    stats={[
-                        {
-                            label: "Projects",
-                            value: owned.length,
-                            hint: `${publicCount} public · ${owned.length - publicCount} private`,
-                            level: owned.length / METER_PROJECTS,
-                        },
-                        {
-                            label: "Shared with you",
-                            value: shared,
-                            hint: "Projects where you collaborate",
-                            level: shared / METER_PROJECTS,
-                        },
-                        {
-                            label: "Storage",
-                            value: size.value,
-                            unit: size.unit,
-                            hint: "Free during the beta",
-                            level: (storage?.total_bytes ?? 0) / METER_BYTES,
-                        },
-                    ]}
-                />
-            ) : (
-                <div aria-hidden="true" className="h-36 bg-foreground/[0.04]" />
-            )}
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="min-w-0">
-                    {!projects && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
-                    {projects?.length === 0 && (
-                        <section className="flex flex-col items-start gap-3 border border-line p-8">
-                            <p className="caps-label text-foreground-muted">Your projects</p>
-                            <p className="text-lg font-bold">No projects yet.</p>
-                            <p className="max-w-md text-foreground-muted">
-                                Save in FL Studio and it shows up here, or start an empty one with New project.
-                            </p>
-                        </section>
-                    )}
-                    {projects && projects.length > 0 && <ProjectList projects={projects} currentUserId={user?.id} />}
-                </div>
-
-                <aside className="flex min-w-0 flex-col gap-6">
-                    {lastOpened && <ContinueCard project={lastOpened} />}
-                    {projects && projects.length > 0 && <StudioActivity projects={projects} />}
-                    <PluginCard />
-                </aside>
+        <section className="latest">
+            <div className="section-title">
+                <h2>Latest versions</h2>
+                <History aria-hidden="true" size={17} />
             </div>
-
-            <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
-        </div>
+            {summaries.some((q) => q.isError) && (
+                <p role="status">
+                    Some versions couldn’t load.{" "}
+                    <button onClick={() => summaries.filter((q) => q.isError).forEach((q) => void q.refetch())}>Retry</button>
+                </p>
+            )}
+            {!rows.length && <p>{summaries.some((q) => q.isPending) ? "Loading versions…" : "No versions to show."}</p>}
+            {rows.map(({ v, p, branch }) => (
+                <Link key={v.id} href={"/projects/history?id=" + p.id + (branch ? "&branch_id=" + branch.id : "") + "&version_id=" + v.id}>
+                    <ProjectPrint id={p.id} />
+                    <span className="min-w-0 flex-1">
+                        <strong>{v.message || "Untitled version"}</strong>
+                        <small>
+                            {p.name}
+                            {v.author && " · " + v.author.username}
+                        </small>
+                    </span>
+                    <span className="branch">
+                        <GitBranch size={13} />
+                        {v.branch_name}
+                    </span>
+                    <time dateTime={v.created_at}>{formatTimeAgo(v.created_at)}</time>
+                </Link>
+            ))}
+        </section>
     );
 }
