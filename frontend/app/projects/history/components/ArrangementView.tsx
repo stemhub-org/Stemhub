@@ -9,7 +9,7 @@ import { StatusLed } from "@/components/ui/StatusLed";
 import { cn } from "@/lib/utils";
 import type { Branch, VersionDiffHistoryEntry } from "@/types/project";
 import { projectTabHref } from "../../components/ProjectTabs";
-import { clipBarsOf, layoutArrangement, type Zoom } from "../arrangement";
+import { layoutArrangement, type Zoom } from "../arrangement";
 
 export interface HistoryVersion {
     entry: VersionDiffHistoryEntry;
@@ -112,7 +112,10 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                 </p>
 
                 <div aria-hidden="true" className="flex h-9 border-b border-line">
-                    <div data-lane-head className="sticky left-0 z-10 flex w-(--lane-head) shrink-0 items-center border-r border-line bg-background px-4 caps-label text-foreground-muted">
+                    <div
+                        data-lane-head
+                        className="sticky left-0 z-10 flex w-(--lane-head) shrink-0 items-center border-r border-line bg-background px-4 caps-label text-foreground-muted"
+                    >
                         Branches
                     </div>
                     <div className="relative" style={{ width: layout.width }}>
@@ -162,13 +165,19 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                     <span
                                         key={column.key}
                                         aria-hidden="true"
-                                        className={cn("absolute inset-y-0 border-l border-foreground/[0.06]", column.gap && "bg-foreground/[0.03]")}
+                                        className={cn(
+                                            "absolute inset-y-0 border-l border-foreground/[0.06]",
+                                            column.gap && "bg-foreground/[0.03]",
+                                        )}
                                         style={{ left: column.x, width: column.width }}
                                     />
                                 ))}
 
                                 {lane.versions === undefined && !lane.error && (
-                                    <span aria-hidden="true" className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 bg-foreground/[0.06] motion-safe:animate-pulse" />
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 bg-foreground/[0.06] motion-safe:animate-pulse"
+                                    />
                                 )}
 
                                 {/* the branch's life before its first version, from where it started */}
@@ -214,7 +223,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                             style={{ left: place.x, width: place.width }}
                                         >
                                             <span className="text-[11px] font-extrabold leading-none tabular-nums">{label}</span>
-                                            {zoom === "days" && <ClipBars seed={id} changes={changes} />}
+                                            {zoom === "days" && changes !== null && <span className="truncate text-xs">{changes} edits</span>}
                                         </button>
                                     );
                                 })}
@@ -246,15 +255,4 @@ function LaneStatus({ lane, active }: { lane: HistoryLane; active: boolean }) {
     if (!lane.versions) return <StatusLed status="syncing" label="Loading" />;
     const count = lane.versions.length;
     return <StatusLed status={active ? "active" : "idle"} label={count === 1 ? "1 version" : `${count} versions`} />;
-}
-
-/** A tiny waveform, like a clip in a DAW: taller when the mixer changed more. */
-function ClipBars({ seed, changes }: { seed: string; changes: number | null }) {
-    return (
-        <span aria-hidden="true" className="flex h-4 items-end gap-[3px]">
-            {clipBarsOf(seed, changes).map((height, bar) => (
-                <span key={bar} className="w-0.5 bg-current opacity-60" style={{ height }} />
-            ))}
-        </span>
-    );
 }

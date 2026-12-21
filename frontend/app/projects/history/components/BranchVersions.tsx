@@ -1,3 +1,4 @@
+import { Selection } from "@/components/StudioMotion";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { HistoryVersion } from "./ArrangementView";
@@ -19,7 +20,7 @@ export function BranchVersions({ branchName, versions, selectedId, onSelect }: B
                     {branchName}
                 </span>
             </h2>
-            <ol className="max-h-[28rem] overflow-y-auto">
+            <ol className="version-line max-h-[28rem] overflow-y-auto">
                 {versions.map(({ entry, label }) => {
                     const id = entry.version.id;
                     const savedAt = entry.version.created_at;
@@ -32,9 +33,10 @@ export function BranchVersions({ branchName, versions, selectedId, onSelect }: B
                                 className={cn(
                                     "grid min-h-11 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-left text-sm transition-colors duration-150",
                                     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
-                                    id === selectedId ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]",
+                                    id === selectedId ? "is-current" : "hover:bg-foreground/[0.03]",
                                 )}
                             >
+                                {id === selectedId && <Selection group="version-row" />}
                                 <span className="text-xs font-extrabold tabular-nums">{label}</span>
                                 <span title={entry.version.message || undefined} className="truncate">
                                     {entry.version.message || "No message"}

@@ -67,8 +67,7 @@ function PullRequestActions({ projectId, pullRequest }: { projectId: string; pul
                 onSettled: () => setConfirming(false),
             },
         );
-    const decline = () =>
-        closePullRequest.mutate(pullRequest.id, { onSuccess: () => toast.success("Proposal declined. Nothing was changed.") });
+    const decline = () => closePullRequest.mutate(pullRequest.id, { onSuccess: () => toast.success("Proposal declined. Nothing was changed.") });
 
     if (!canClose && !canAccept) return null;
     return (
@@ -110,8 +109,7 @@ function PullRequestActions({ projectId, pullRequest }: { projectId: string; pul
                 }
             >
                 <p className="text-foreground-muted">
-                    {target} gets a new version, the latest one of {source}. Everything saved on {target} before stays in
-                    its history.
+                    {target} gets a new version, the latest one of {source}. Everything saved on {target} before stays in its history.
                 </p>
             </Dialog>
         </div>
@@ -172,9 +170,7 @@ function PullRequestContent({ projectId, pullRequestId }: { projectId: string; p
                         <ClosedLine pullRequest={pullRequest} />
                     </div>
                 </div>
-                {pullRequest.description && (
-                    <p className="border-l-2 border-foreground pl-4 whitespace-pre-wrap">{pullRequest.description}</p>
-                )}
+                {pullRequest.description && <p className="border-l-2 border-foreground pl-4 whitespace-pre-wrap">{pullRequest.description}</p>}
                 <PullRequestActions projectId={projectId} pullRequest={pullRequest} />
             </section>
             <PullRequestChanges projectId={projectId} pullRequest={pullRequest} />
@@ -195,6 +191,7 @@ function PullRequestPageContent() {
         <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
             {project ? (
                 <ProjectPageHeader
+                    projectId={projectId}
                     ownerUsername={project.owner.username}
                     projectName={project.name}
                     branchName={summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? "main"}

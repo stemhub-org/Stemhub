@@ -31,24 +31,33 @@ function ProjectHistoryContent() {
     const searchParams = useSearchParams();
     const projectId = searchParams.get("id");
     if (!projectId) {
-        return (
-            <ErrorState
-                title="Couldn't load the history"
-                error={new Error("No project ID provided.")}
-                className="mx-auto mt-16 max-w-md"
-            />
-        );
+        return <ErrorState title="Couldn't load the history" error={new Error("No project ID provided.")} className="mx-auto mt-16 max-w-md" />;
     }
-    return <ProjectHistory projectId={projectId} requestedBranchId={searchParams.get("branch_id")} />;
+    return (
+        <ProjectHistory
+            key={searchParams.toString()}
+            initialVersion={searchParams.get("version_id")}
+            projectId={projectId}
+            requestedBranchId={searchParams.get("branch_id")}
+        />
+    );
 }
 
-function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; requestedBranchId: string | null }) {
+function ProjectHistory({
+    projectId,
+    requestedBranchId,
+    initialVersion,
+}: {
+    initialVersion: string | null;
+    projectId: string;
+    requestedBranchId: string | null;
+}) {
     const summaryQuery = useProjectSummary(projectId, requestedBranchId);
     const { data: currentUser } = useCurrentUser();
     const { data: activity } = useProjectActivity(projectId);
     const { data: pullRequests } = usePullRequests(projectId);
     const [zoom, setZoom] = useState<Zoom>("days");
-    const [chosenId, setChosenId] = useState<string | null>(null);
+    const [chosenId, setChosenId] = useState<string | null>(initialVersion);
 
     // main on top, then the other branches in the order they were made
     const branches = [...(summaryQuery.data?.summary.branches ?? [])].sort(
@@ -95,6 +104,7 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
             <ProjectPageHeader
+                projectId={projectId}
                 ownerUsername={project.owner.username}
                 projectName={project.name}
                 branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? "main"}
@@ -125,7 +135,7 @@ function ProjectHistory({ projectId, requestedBranchId }: { projectId: string; r
 
             {selected && (
                 <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                    <VersionDetail version={selected.version} branchName={selected.lane.branch.name} comparedToLabel={comparedTo?.label} />
+                    <VersionDetail key={selectedId} version={selected.version} branchName={selected.lane.branch.name} comparedToLabel={comparedTo?.label} />
                     <BranchVersions
                         branchName={selected.lane.branch.name}
                         versions={selected.lane.versions ?? []}
