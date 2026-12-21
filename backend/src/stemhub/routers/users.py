@@ -6,7 +6,7 @@ it didn't exist. The queries live in stemhub.follows.
 """
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import follows
@@ -113,3 +113,31 @@ async def list_following(
     """Who this producer follows, most recent follow first."""
     user = await _visible_user_or_404(db, username)
     return _follow_list(await follows.load_page(db, follows.following_query(user.id), limit, offset))
+
+
+# PUT and DELETE, not POST: both set a state (following or not), so sending
+# one twice, as a client retrying on a bad network does, changes nothing.
+@router.put("/{username}/follow", status_code=status.HTTP_204_NO_CONTENT)
+async def follow_user(
+    username: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user = await _visible_user_or_404(db, username)
+    if user.id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You can't follow yourself.")
+    await db.execute(follows.follow_statement(current_user.id, user.id))
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/{username}/follow", status_code=status.HTTP_204_NO_CONTENT)
+async def unfollow_user(
+    username: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user = await _visible_user_or_404(db, username)
+    await db.execute(follows.unfollow_statement(current_user.id, user.id))
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

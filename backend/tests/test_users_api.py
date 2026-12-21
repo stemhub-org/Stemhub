@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.dialects import postgresql
 
 from stemhub import follows
 from stemhub.auth import get_current_user
@@ -138,3 +139,45 @@ def test_projects_list_uses_explore_shape(client):
 @pytest.mark.parametrize("limit", [0, 101])
 def test_limit_out_of_range_is_422(client, limit):
     assert client.get(f"/users/maya/followers?limit={limit}").status_code == 422
+
+
+def _sql(statement) -> str:
+    return str(statement.compile(dialect=postgresql.dialect()))
+
+
+def test_follow_is_idempotent(client, db):
+    assert client.put("/users/maya/follow").status_code == 204
+    assert client.put("/users/Maya/follow").status_code == 204
+
+    assert db.commits == 2
+    assert all("ON CONFLICT (follower_id, followed_id) DO NOTHING" in _sql(s) for s in db.statements)
+
+
+def test_cannot_follow_yourself(client, db):
+    response = client.put("/users/me/follow")
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "You can't follow yourself."
+    assert db.statements == []
+
+
+def test_following_a_hidden_account_is_404_and_writes_nothing(client, db):
+    assert client.put("/users/ghost/follow").status_code == 404
+    assert db.statements == []
+    assert db.commits == 0
+
+
+def test_unfollow_deletes_the_follow(client, db):
+    assert client.delete("/users/maya/follow").status_code == 204
+
+    assert db.commits == 1
+    assert _sql(db.statements[0]).startswith("DELETE FROM user_follow")
+
+
+def test_unfollow_when_not_following_is_204(client):
+    # The fake database deletes nothing, as when there was no follow.
+    assert client.delete("/users/fan/follow").status_code == 204
+
+
+def test_unfollowing_a_hidden_account_is_404(client):
+    assert client.delete("/users/ghost/follow").status_code == 404
