@@ -15,7 +15,7 @@ function StatStrip({ title, stats }: { title: string; stats: Stat[] }) {
     return (
         <section aria-label={title} className="flex flex-col gap-3">
             <h2 className="caps-label text-foreground-muted">{title}</h2>
-            <StatGrid variant="console" minCellWidth="14rem" stats={stats} />
+            <StatGrid variant="flat" minCellWidth="14rem" stats={stats} />
         </section>
     );
 }
@@ -27,7 +27,9 @@ export default function AdminPlatformPage() {
     const [now] = useState(() => Date.now());
 
     if (error) {
-        return <ErrorState error={error} title="Couldn't load the platform figures" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
+        return (
+            <ErrorState error={error} title="Couldn't load the platform figures" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />
+        );
     }
 
     return (
@@ -81,8 +83,16 @@ export default function AdminPlatformPage() {
             )}
 
             <div className="grid items-start gap-6 xl:grid-cols-2">
-                {stats ? <SignupsActivity days={stats.signups_last_30_days} /> : <div aria-hidden="true" className="h-40 bg-foreground/[0.04]" />}
-                {recentUsers ? <RecentSignups users={recentUsers} now={now} /> : <div aria-hidden="true" className="h-72 bg-foreground/[0.04]" />}
+                {stats ? (
+                    <SignupsActivity days={stats.signups_last_30_days} />
+                ) : (
+                    <div aria-hidden="true" className="h-40 bg-foreground/[0.04]" />
+                )}
+                {recentUsers ? (
+                    <RecentSignups users={recentUsers} now={now} />
+                ) : (
+                    <div aria-hidden="true" className="h-72 bg-foreground/[0.04]" />
+                )}
             </div>
         </div>
     );
