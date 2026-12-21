@@ -1,0 +1,344 @@
+.studio .week-chart {
+    position: relative;
+    gap: 0;
+    isolation: isolate;
+}
+.studio .week-chart button {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    min-width: 0;
+    flex: 1;
+    padding: 0 1.5px;
+    border: 0;
+    background: none;
+}
+.studio .week-chart button span {
+    transition:
+        opacity 0.17s,
+        background 0.17s;
+    border-radius: 4px 4px 2px 2px;
+}
+.studio .week-chart:has([data-active="true"]) button[data-active="false"] span {
+    opacity: 0.3;
+}
+.studio .week-chart button[data-active="true"] span {
+    background: var(--focus);
+    opacity: 1;
+}
+.activity-tip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 20px;
+    letter-spacing: -0.02em;
+    animation: studio-in 0.15s ease-out;
+}
+.activity-tip strong {
+    color: var(--focus);
+    font-weight: 600;
+}
+.studio .profile-jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--foreground-muted);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 0;
+}
+.studio .profile-jump:hover {
+    color: var(--foreground);
+}
+.profile-jump svg {
+    transition: translate 0.2s;
+}
+.profile-jump:hover svg {
+    translate: 2px -2px;
+}
+.studio nav.preference-rail {
+    display: flex;
+    gap: 4px;
+    overflow: auto;
+    scrollbar-width: none;
+}
+.studio .preference-rail button {
+    justify-content: flex-start;
+    border-radius: 12px;
+    font-weight: 490;
+}
+.preference-rail button > svg:last-of-type {
+    opacity: 0;
+}
+.preference-rail button[aria-current] > svg:last-of-type {
+    opacity: 0.6;
+}
+.studio .preference-rail button[aria-current] svg:first-child {
+    color: var(--focus);
+}
+.studio .preference-rail button:not([aria-current]):hover {
+    background: var(--rail);
+}
+.studio .settings-fields:is(.personal-settings, .project-preferences) {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    min-width: 0;
+}
+.personal-settings > .flex,
+.project-preferences {
+    gap: 18px;
+}
+.studio .settings-fields .preference-panel,
+.artist-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(18px, 2.15vw, 30px);
+    min-width: 0;
+    box-shadow: 0 4px 12px #00000004;
+    animation: studio-in 0.28s var(--movement) backwards;
+}
+.studio .preference-panel:nth-child(2) {
+    animation-delay: 45ms;
+}
+.studio .preference-panel:nth-child(3) {
+    animation-delay: 90ms;
+}
+.studio .preference-panel h2 {
+    font-size: 20px;
+    letter-spacing: -0.045em;
+    font-weight: 560;
+    line-height: 1.3;
+}
+.studio .settings-fields .preference-panel[data-danger="true"] {
+    border-color: color-mix(in srgb, #e76865 28%, var(--line));
+    background: color-mix(in srgb, #e76865 3%, var(--surface));
+}
+.studio .settings-fields :is(input:not([type="radio"], [type="file"]), textarea) {
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--background) 62%, var(--surface));
+    border: 1px solid var(--line);
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 430;
+    line-height: 1.45;
+}
+.studio .settings-fields :is(input:not([type="radio"]), textarea):focus {
+    background: var(--surface);
+    border-color: var(--foreground-muted);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 7%, transparent);
+    outline: none;
+}
+.studio .settings-fields .caps-label {
+    font-weight: 510;
+    color: var(--foreground);
+}
+.studio .project-preferences li [role="img"],
+.studio .project-preferences li img {
+    border-radius: 50%;
+}
+.studio .settings-fields ul.border,
+.preference-panel > div.border {
+    border-radius: 12px;
+}
+.studio .settings-fields li span.bg-accent {
+    background: var(--focus);
+    transform-origin: left;
+    animation: meter-in 0.55s var(--movement);
+}
+@keyframes meter-in {
+    from {
+        transform: scaleX(0);
+    }
+}
+.artist-strip {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-top: 74px;
+}
+.artist-strip:before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 103px;
+    z-index: -1;
+    background:
+        linear-gradient(0deg, #08091155, transparent),
+        url(/prints/1.webp) 50% 45% / cover;
+    transition: scale 0.65s var(--movement);
+}
+.artist-strip:hover:before {
+    scale: 1.035;
+}
+.artist-info {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.artist-info > :first-child {
+    border-radius: 50%;
+    box-shadow: 0 0 0 5px var(--surface);
+    align-self: flex-start;
+}
+.studio .artist-info h2 {
+    font-size: 22px;
+    font-weight: 550;
+    letter-spacing: -0.045em;
+}
+.artist-info p {
+    color: var(--foreground-muted);
+    font-size: 12px;
+}
+.artist-info > div:not(:first-child) {
+    padding-top: 37px;
+}
+.studio .save-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.studio .save-row[data-dirty="true"]:before {
+    content: "Unsaved changes";
+    margin-right: auto;
+    color: var(--foreground-muted);
+    font-size: 12px;
+}
+.personal-settings .save-row[data-dirty="true"] {
+    position: sticky;
+    bottom: 14px;
+    z-index: 5;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(20px);
+    border-radius: 18px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 40px #0002;
+    animation: studio-in 0.18s var(--movement);
+}
+.project-preferences {
+    display: grid;
+    align-items: start;
+}
+.panel-intro {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 5px 10px;
+}
+.panel-intro p {
+    grid-column: 1/-1;
+}
+.panel-intro svg {
+    color: var(--foreground-muted);
+}
+.studio .project-preferences fieldset label span {
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 450;
+    color: var(--foreground-muted);
+}
+.studio .project-preferences fieldset label input:checked + span {
+    background: var(--foreground);
+    border-color: var(--foreground);
+    color: var(--background);
+}
+.visibility-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.visibility-cards label {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 8px;
+    align-items: center;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    cursor: pointer;
+    transition:
+        background 0.18s,
+        border-color 0.18s;
+}
+.visibility-cards label:has(:checked) {
+    border-color: var(--foreground-muted);
+    background: var(--background-secondary);
+}
+.visibility-cards label:hover {
+    border-color: var(--foreground-muted);
+}
+.visibility-cards input {
+    position: absolute;
+    right: 14px;
+    top: 18px;
+    accent-color: var(--foreground);
+    width: 14px;
+    height: 14px;
+}
+.visibility-cards small {
+    grid-column: 1/-1;
+    color: var(--foreground-muted);
+    font-size: 12px;
+}
+.invite-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 14px;
+}
+.invite-grid > label:first-child {
+    grid-column: 1/-1;
+}
+@media (min-width: 1024px) {
+    .studio nav.preference-rail {
+        flex-direction: column;
+        position: sticky;
+        top: 100px;
+    }
+    .project-preferences {
+        grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+    .project-preferences > :first-child {
+        grid-row: 1/3;
+    }
+}
+@media (max-width: 720px) {
+    .artist-info {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 12px;
+    }
+    .artist-info > div:last-child {
+        padding-top: 0;
+        grid-column: 1/-1;
+    }
+    .studio .settings-fields .save-row:before {
+        display: none;
+    }
+    .studio .preference-rail button {
+        padding-inline: 12px;
+        gap: 8px;
+    }
+    .studio .settings-fields :is(input:not([type="radio"]), textarea) {
+        font-size: 16px;
+    }
+}
+@media (max-width: 480px) {
+    .visibility-cards {
+        grid-template-columns: 1fr;
+    }
+    .studio .personal-settings li {
+        padding-inline: 12px;
+    }
+}

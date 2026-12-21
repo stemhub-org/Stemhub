@@ -1,0 +1,314 @@
+.studio .header-print {
+    width: 86px;
+    height: 86px;
+}
+.studio .profile-print {
+    width: 100%;
+    height: 112px;
+}
+.studio .view-mode {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    color: var(--foreground-muted);
+}
+.studio .view-mode[aria-pressed="true"] {
+    background: var(--background-tertiary);
+    color: var(--foreground);
+}
+.studio .collection .print {
+    width: 64px;
+    height: 64px;
+}
+.collection a {
+    border-radius: 10px;
+    gap: 16px;
+    padding-inline: 10px;
+}
+.collection .text-lg {
+    font-size: 15px;
+}
+.collection .text-sm {
+    font-size: 12px;
+}
+.collection.tiled {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: 18px;
+}
+.collection.tiled li {
+    min-width: 0;
+    border: none;
+}
+.collection.tiled a {
+    flex-direction: column;
+    align-items: stretch;
+    background: var(--surface);
+    padding: 12px;
+    height: 100%;
+}
+.studio .tiled .print {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.65;
+}
+.tiled a > div:last-child {
+    width: 100%;
+    margin-top: auto;
+}
+.settings-fields {
+    padding: 26px;
+}
+.studio nav[aria-label="Settings"] {
+    gap: 3px;
+}
+.studio nav[aria-label="Project"] a[aria-current] {
+    box-shadow: inset 0 -2px var(--focus);
+}
+.studio nav[aria-label="Project"] a {
+    padding-inline: 12px;
+}
+.studio .version-line li {
+    border: none;
+    position: relative;
+}
+.version-line li:before {
+    content: "";
+    position: absolute;
+    left: 19px;
+    inset-block: 0;
+    border-left: 1px solid var(--line);
+    pointer-events: none;
+}
+.version-line button {
+    padding-left: 38px;
+}
+.version-line button:before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    width: 9px;
+    height: 9px;
+    background: var(--surface);
+    border: 2px solid var(--foreground-muted);
+    border-radius: 50%;
+}
+.version-line [aria-current]:before {
+    background: var(--focus);
+    border-color: var(--focus);
+}
+.version-line [aria-current] {
+    background: color-mix(in srgb, var(--focus) 9%, transparent);
+    color: var(--focus);
+}
+.studio [data-version] {
+    border-radius: 5px;
+}
+.studio [aria-label="Project preview"] {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+}
+.studio [aria-label="Project preview"] > span {
+    display: none;
+}
+.studio dl .bg-well {
+    background: var(--background-secondary);
+    border-radius: 9px;
+    box-shadow: none;
+}
+.studio .dark.bg-well {
+    border-radius: 9px;
+    box-shadow: none;
+    background: #101114;
+}
+.studio .bg-well > .uppercase {
+    text-transform: none;
+    font:
+        13px Consolas,
+        monospace;
+    letter-spacing: 0;
+}
+.studio [role="slider"] {
+    touch-action: pan-y;
+}
+.studio .cue {
+    position: absolute;
+    top: -8px;
+    transform: translateX(-50%);
+    background: #303238;
+    color: white;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font:
+        12px Consolas,
+        monospace;
+    pointer-events: none;
+    z-index: 1;
+}
+.studio input[type="range"] {
+    accent-color: var(--focus);
+}
+.studio th {
+    background: var(--background-secondary);
+}
+.studio tbody tr:hover {
+    background: var(--background-secondary);
+}
+@media (max-width: 700px) {
+    .studio .header-print {
+        width: 48px;
+        height: 48px;
+    }
+    .studio main header.flex-wrap {
+        gap: 12px;
+    }
+    .studio .settings-fields {
+        padding: 16px;
+    }
+    .studio .collection:not(.tiled) .print {
+        width: 40px;
+        height: 40px;
+    }
+    .studio .collection a {
+        padding-inline: 4px;
+    }
+    .studio .collection.tiled a {
+        padding: 12px;
+    }
+    .studio nav[aria-label="Project"] a {
+        padding-inline: 8px;
+        font-size: 12px;
+    }
+}
+
+.studio .accounts {
+    border-radius: 12px;
+    background: var(--surface);
+}
+.studio .accounts th {
+    font-size: 12px;
+    color: var(--foreground-muted);
+}
+.studio .accounts td:first-child > div > :first-child {
+    border-radius: 50%;
+}
+.studio ~ div:has([aria-label="Dismiss"]) {
+    max-width: min(360px, 90vw);
+    right: 5vw;
+}
+.studio ~ div :is([role="status"], [role="alert"]) {
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 26px #0002;
+}
+.studio .rail .studio-side > div:last-child {
+    padding-bottom: 42px;
+}
+.studio [aria-label="Project preview"] button[aria-label="Play"],
+.studio [aria-label="Project preview"] button[aria-label="Pause"] {
+    border-radius: 50%;
+}
+@media (max-width: 639px) {
+    .studio .accounts table {
+        display: block;
+        min-width: 0;
+    }
+    .studio .accounts thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .studio .accounts tbody {
+        display: block;
+    }
+    .studio .accounts tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 9px;
+        padding: 16px;
+    }
+    .studio .accounts td {
+        grid-column: 1/-1;
+        padding: 0;
+        text-align: left;
+        max-width: 100%;
+    }
+    .studio .accounts td:nth-child(3) {
+        grid-column: 1;
+    }
+    .studio .accounts td:nth-child(4) {
+        grid-column: 2;
+    }
+    .studio .accounts td:last-child > div {
+        flex-wrap: wrap;
+        justify-content: start;
+    }
+    .studio .header-print + div {
+        flex-basis: calc(100% - 68px);
+    }
+    .studio .desk > header {
+        flex-wrap: wrap;
+    }
+}
+
+.studio [role="dialog"] [role="listbox"] {
+    border: none;
+    box-shadow: none;
+    padding: 8px;
+}
+.studio [role="dialog"] [role="combobox"] {
+    border: 0;
+    background: transparent;
+}
+.studio [role="dialog"] [role="option"][aria-selected="true"] {
+    background: var(--background-secondary);
+    color: var(--foreground);
+    box-shadow: inset 3px 0 var(--focus);
+}
+.studio .version-line [aria-current] {
+    font-weight: 600;
+}
+.studio section[aria-labelledby="recent-versions"] li:hover {
+    background: var(--background-secondary);
+}
+.studio .settings-fields section > div {
+    min-width: 0;
+}
+.studio :is(.desk, .studio-side) .print {
+    isolation: isolate;
+}
+
+.studio [role="option"] .print {
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+}
+.studio [role="dialog"] input[role="combobox"]:focus-visible {
+    outline: none;
+}
+.studio [role="dialog"] div:has(> input[role="combobox"]:focus-visible) {
+    border-bottom-color: var(--focus);
+}
+@media (max-height: 805px) {
+    .studio .shortcuts a:nth-of-type(n + 4) {
+        display: none;
+    }
+}
+@media (max-height: 720px) {
+    .studio .shortcuts {
+        display: none;
+    }
+}
+.studio .rail .studio-side > div:last-child {
+    padding-bottom: 50px;
+}
+.studio .latest a:focus-visible {
+    border-radius: 7px;
+}
+.studio .week-chart span[data-empty="true"] {
+    background: var(--line);
+}
