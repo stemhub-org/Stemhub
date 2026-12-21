@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Camera } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -22,14 +23,18 @@ export function ProfileTab({ user }: { user: UserProfile }) {
     const toast = useToast();
     const updateProfile = useUpdateProfile();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [form, setForm] = useState({
+    const initial = {
         username: user.username,
         avatar_url: user.avatar_url ?? "",
         bio: user.bio ?? "",
         location: user.location ?? "",
         website: user.website ?? "",
         genres: user.genres ?? [],
-    });
+    };
+    const [form, setForm] = useState(initial);
+    const changed = (Object.keys(initial) as (keyof typeof initial)[]).some((key) =>
+        key === "genres" ? form.genres.join(",") !== initial.genres.join(",") : form[key] !== initial[key],
+    );
     const [picking, setPicking] = useState(false);
     const [places, setPlaces] = useState<PlaceSuggestion[]>([]);
     const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,35 +83,37 @@ export function ProfileTab({ user }: { user: UserProfile }) {
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col">
-            <Block title="Picture" aside="Shown on your profile, next to your projects and your proposals.">
-                <div className="flex flex-wrap items-center gap-5">
-                    <Avatar
-                        src={form.avatar_url || null}
-                        alt={form.username}
-                        name={form.username}
-                        className="size-24 shrink-0 border-2 border-primary object-cover"
-                    />
-                    <div className="flex flex-col gap-3">
-                        <p className="text-sm text-foreground-muted">JPEG, PNG or WEBP, 2 MB at most.</p>
-                        <div className="flex flex-wrap gap-2">
-                            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={onPicture} className="hidden" />
-                            <Button type="button" variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
-                                {form.avatar_url ? "Change picture" : "Add a picture"}
+            <section className="artist-strip" aria-label="Picture">
+                <div className="artist-info">
+                    <Avatar src={form.avatar_url || null} alt={form.username} name={form.username} className="size-20 shrink-0 object-cover" />
+                    <div className="min-w-0 flex-1">
+                        <h2 className="truncate">{form.username || user.username}</h2>
+                        <p>JPG, PNG or WebP · Max 2 MB</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={onPicture} className="hidden" />
+                        <Button
+                            type="button"
+                            icon={<Camera size={15} />}
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            {form.avatar_url ? "Change picture" : "Add a picture"}
+                        </Button>
+                        {form.avatar_url && (
+                            <Button
+                                type="button"
+                                variant="remove"
+                                size="sm"
+                                onClick={() => setForm((current) => ({ ...current, avatar_url: "" }))}
+                            >
+                                Remove
                             </Button>
-                            {form.avatar_url && (
-                                <Button
-                                    type="button"
-                                    variant="remove"
-                                    size="sm"
-                                    onClick={() => setForm((current) => ({ ...current, avatar_url: "" }))}
-                                >
-                                    Remove
-                                </Button>
-                            )}
-                        </div>
+                        )}
                     </div>
                 </div>
-            </Block>
+            </section>
 
             <Block title="About you" aside="What other producers see on your profile.">
                 <Field label="Username" htmlFor="settings-username">
@@ -138,7 +145,10 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                             />
                         </Field>
                         {places.length > 0 && (
-                            <ul aria-label="Places" className="absolute inset-x-0 top-full z-30 mt-1 border-[1.5px] border-foreground bg-background">
+                            <ul
+                                aria-label="Places"
+                                className="absolute inset-x-0 top-full z-30 mt-1 border-[1.5px] border-foreground bg-background"
+                            >
                                 {places.map((place) => (
                                     <li key={place.place_id}>
                                         <button
@@ -188,7 +198,20 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                 />
             </Block>
 
-            <div className="pt-2">
+            <div className="save-row" data-dirty={changed}>
+                {changed && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={updateProfile.isPending}
+                        onClick={() => {
+                            setForm(initial);
+                            setPlaces([]);
+                        }}
+                    >
+                        Discard
+                    </Button>
+                )}
                 <Button type="submit" loading={updateProfile.isPending}>
                     Save changes
                 </Button>

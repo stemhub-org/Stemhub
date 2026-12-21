@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Globe2, LockKeyhole, SlidersHorizontal, Users, Trash2 } from "lucide-react";
 import { PROJECT_CATEGORIES, PROJECT_VISIBILITY } from "@/components/NewProjectModal";
 import { useToast } from "@/components/ToastProvider";
 import { Avatar } from "@/components/ui/Avatar";
@@ -43,7 +43,7 @@ const ROLES = [
 export function ProjectSettings({ project, currentUserId }: ProjectSettingsProps) {
     if (project.owner.id !== currentUserId) return null;
     return (
-        <div className="flex flex-col">
+        <div className="settings-fields project-preferences">
             <DetailsSection project={project} />
             <CollaboratorsSection projectId={project.id} />
             <DangerZone project={project} />
@@ -53,14 +53,15 @@ export function ProjectSettings({ project, currentUserId }: ProjectSettingsProps
 
 /** One row of the settings: what it is on the left, its fields on the right. */
 function Section({ title, aside, danger, children }: { title: string; aside: string; danger?: boolean; children: ReactNode }) {
+    const Icon = danger ? Trash2 : title === "Project details" ? SlidersHorizontal : Users;
     return (
-        <section className="grid gap-x-12 gap-y-5 border-b border-line py-8 first:pt-0 last:border-b-0 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <div className="flex flex-col gap-2">
+        <section className="preference-panel" data-danger={danger}>
+            <div className="panel-intro">
+                <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
                 <h2 className={cn("text-lg font-bold", danger && "text-signal-text")}>{title}</h2>
-                {/* balanced lines, so a short sentence never ends on one lonely word */}
-                <p className="max-w-xs text-sm text-balance text-foreground-muted">{aside}</p>
+                <p className="text-sm text-foreground-muted">{aside}</p>
             </div>
-            <div className="flex max-w-3xl min-w-0 flex-col gap-5">{children}</div>
+            <div className="flex min-w-0 flex-col gap-5">{children}</div>
         </section>
     );
 }
@@ -91,7 +92,7 @@ function DetailsSection({ project }: { project: ProjectDetail }) {
     };
 
     return (
-        <Section title="Project" aside="Its name, what it is about, and who can find it.">
+        <Section title="Project details" aside="Set how your project appears in the library.">
             <form onSubmit={onSubmit} className="flex flex-col gap-5">
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Name</span>
@@ -102,15 +103,53 @@ function DetailsSection({ project }: { project: ProjectDetail }) {
                     <Textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
                 </label>
                 <ChoiceChips legend="Category" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
-                <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-                    <ChoiceChips legend="Visibility" variant="joined" options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
-                    <p className="pb-2 text-sm text-foreground-muted">
-                        {visibility === "public" ? "Anyone can find it in Explore." : "Only you and your collaborators."}
-                    </p>
+                <fieldset>
+                    <legend className="caps-label text-foreground-muted mb-2">Visibility</legend>
+                    <div className="visibility-cards">
+                        {PROJECT_VISIBILITY.map(({ value, label }) => {
+                            const Icon = value === "private" ? LockKeyhole : Globe2;
+                            return (
+                                <label key={value}>
+                                    <input
+                                        type="radio"
+                                        name="visibility"
+                                        aria-label={label}
+                                        checked={visibility === value}
+                                        onChange={() => setVisibility(value)}
+                                    />
+                                    <Icon size={16} />
+                                    <strong>{label}</strong>
+                                    <small>{value === "private" ? "You and collaborators" : "Visible in Explore"}</small>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </fieldset>
+                <div className="save-row" data-dirty={changed}>
+                    {changed && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={updateProject.isPending}
+                            onClick={() => {
+                                setName(project.name);
+                                setDescription(project.description ?? "");
+                                setCategory(project.category);
+                                setVisibility(project.is_public ? "public" : "private");
+                            }}
+                        >
+                            Discard
+                        </Button>
+                    )}
+                    <Button
+                        type="submit"
+
+                        disabled={!changed || !name.trim()}
+                        loading={updateProject.isPending}
+                    >
+                        Save changes
+                    </Button>
                 </div>
-                <Button type="submit" variant="secondary" className="self-start" disabled={!changed || !name.trim()} loading={updateProject.isPending}>
-                    Save changes
-                </Button>
             </form>
         </Section>
     );
@@ -140,8 +179,8 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
     };
 
     return (
-        <Section title="Collaborators" aside="They work on their own branch and propose it to you.">
-            <form onSubmit={onInvite} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+        <Section title="Collaborators" aside="Invite producers and manage their access.">
+            <form onSubmit={onInvite} className="invite-grid">
                 <label className="flex min-w-0 flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Invite by username</span>
                     {/* a search field, so browsers don't fill in the owner's own login */}
@@ -185,15 +224,25 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
                     {collaborators.data.map((collaborator) => {
                         const name = collaborator.user?.username ?? "Unknown producer";
                         return (
-                            <li key={collaborator.user_id} className="flex min-h-16 flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+                            <li
+                                key={collaborator.user_id}
+                                className="flex min-h-16 flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0"
+                            >
                                 {/* on a phone, the role and Remove go under the name rather than squeezing it */}
                                 <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
-                                    <Avatar src={collaborator.user?.avatar_url} alt={name} name={name} className="size-9 shrink-0 object-cover" />
+                                    <Avatar
+                                        src={collaborator.user?.avatar_url}
+                                        alt={name}
+                                        name={name}
+                                        className="size-9 shrink-0 object-cover"
+                                    />
                                     <div className="flex min-w-0 flex-col">
                                         <span title={name} className="truncate text-sm font-bold">
                                             {name}
                                         </span>
-                                        <span className="text-xs whitespace-nowrap text-foreground-muted">Joined {sinceOf(collaborator.created_at)}</span>
+                                        <span className="text-xs whitespace-nowrap text-foreground-muted">
+                                            Joined {sinceOf(collaborator.created_at)}
+                                        </span>
                                     </div>
                                 </div>
                                 <div className="ml-auto flex items-center gap-3">
@@ -244,9 +293,7 @@ function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string;
                 </>
             }
         >
-            <p className="text-foreground-muted">
-                {name} loses access to this project. The versions they saved stay in its history.
-            </p>
+            <p className="text-foreground-muted">{name} loses access to this project. The versions they saved stay in its history.</p>
             {remove.isError && (
                 <p role="alert" className="mt-3 text-sm text-signal-text">
                     {errorMessage(remove.error, "Couldn't remove this collaborator")}
@@ -259,9 +306,11 @@ function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string;
 function DangerZone({ project }: { project: ProjectDetail }) {
     const [confirming, setConfirming] = useState(false);
     return (
-        <Section title="Delete project" aside="Its versions, branches and proposals go with it. The files on your computer stay." danger>
-            <div className="flex flex-wrap items-center justify-between gap-4 border border-signal p-5">
-                <p className="min-w-0 font-bold">Delete {project.name} for everyone on it</p>
+        <Section title="Delete project" aside="This removes every version, branch and proposal. Your local files stay on your computer." danger>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <p className="min-w-0 text-sm break-all">
+                    Remove <strong>{project.name}</strong> for everyone
+                </p>
                 <Button variant="danger" className="border border-signal" onClick={() => setConfirming(true)}>
                     Delete project
                 </Button>
@@ -299,7 +348,14 @@ function DeleteDialog({ project, onClose }: { project: ProjectDetail; onClose: (
                     <Button variant="ghost" onClick={onClose}>
                         Cancel
                     </Button>
-                    <Button type="submit" form="delete-project" variant="danger" className="border border-signal" disabled={!matches} loading={deleteProject.isPending}>
+                    <Button
+                        type="submit"
+                        form="delete-project"
+                        variant="danger"
+                        className="border border-signal"
+                        disabled={!matches}
+                        loading={deleteProject.isPending}
+                    >
                         Delete forever
                     </Button>
                 </>
@@ -307,12 +363,18 @@ function DeleteDialog({ project, onClose }: { project: ProjectDetail; onClose: (
         >
             <form id="delete-project" onSubmit={onConfirm} className="flex flex-col gap-4">
                 <p className="text-foreground-muted">
-                    Every version, branch and proposal of <strong className="text-foreground">{project.name}</strong> is deleted.
-                    The files on your computer are not touched.
+                    Every version, branch and proposal of <strong className="text-foreground">{project.name}</strong> is deleted. The files on
+                    your computer are not touched.
                 </p>
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Type the project name to confirm</span>
-                    <Input autoFocus autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={project.name} />
+                    <Input
+                        autoFocus
+                        autoComplete="off"
+                        value={typed}
+                        onChange={(event) => setTyped(event.target.value)}
+                        placeholder={project.name}
+                    />
                 </label>
                 {deleteProject.isError && (
                     <p role="alert" className="text-sm text-signal-text">
