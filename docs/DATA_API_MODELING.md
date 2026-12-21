@@ -385,8 +385,18 @@ OPEN ──/close───▶ CLOSED
 | `/explore/projects` | `GET` | | Public projects (`sort_by`, `tags`, `limit`, `offset`); each has `tempo_bpm` (number or `null`) and `key`. |
 | `/explore/feed`, `/explore/producers`, `/explore/changelog` | `GET` | | Activity feed (signed in), producers, platform updates. |
 | `/community/challenges`, `/community/events` | `GET` | | Challenges and events; signed-in users join with `POST /community/challenges/{id}/join` and `POST /community/events/{id}/register`. |
+| `/users/{username}` | `GET` | signed in | A producer's public profile: `bio`, `location`, `website`, `genres`, `follower_count`, `following_count`, `public_project_count`, `new_followers_24h` and `is_following` (whether you follow them). Never the email. |
+| `/users/{username}/projects` | `GET` | signed in | Their public projects, newest first, shaped like `/explore/projects` (`limit`, `offset`). |
+| `/users/{username}/followers`, `/users/{username}/following` | `GET` | signed in | Who follows them, who they follow: `id`, `username`, `avatar_url`, `followed_at`, most recent follow first (`limit`, `offset`). |
+| `/users/{username}/follow` | `PUT`, `DELETE` | signed in | Follow or unfollow; `204`. |
 | `/api/admin/*` | | admin | Users, stats, admin/active toggles. |
 | `/health`, `/ready` | `GET` | | Liveness and readiness probes. |
+
+**Profiles and following (`/users`).**
+
+- The username is matched without regard to case. A deleted or inactive account answers `404`, and is never listed or counted among anyone's followers or following.
+- Each count is counted over the same rows as its list, so `follower_count` is always the length of the whole followers list. `new_followers_24h` counts the followers gained over the last 24 hours.
+- Following twice, or unfollowing someone you don't follow, is not an error: both answer `204` and leave the same state, so a client can safely retry. Following yourself answers `400`.
 
 **Project activity (`GET /projects/{id}/activity`).** The feed is read from the project's versions, branches and pull requests; there is no event table. Each item has a `type` and the time it `occurred_at`:
 
