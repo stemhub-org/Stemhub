@@ -33,15 +33,19 @@ function ProposalRow({ projectId, pullRequest }: { projectId: string; pullReques
                 className="grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:grid-cols-[minmax(0,1fr)_auto]"
             >
                 <div className="flex min-w-0 items-center gap-3">
-                    <Avatar alt={author} name={author} className="size-9 shrink-0" />
+                    <Avatar alt={author} name={author} className="size-9 rounded-full shrink-0" />
                     <div className="flex min-w-0 flex-col gap-1">
                         <p title={pullRequest.title} className="truncate font-bold">
                             {pullRequest.title}
                         </p>
-                        <p className="flex min-w-0 items-center gap-1.5 text-sm text-foreground-muted">
-                            <span className="truncate">{branchLabel(pullRequest.source_branch)}</span>
+                        <p className="flex flex-wrap min-w-0 items-center gap-1.5 text-sm text-foreground-muted">
+                            <span className="truncate rounded bg-background-secondary px-1.5 font-mono text-xs">
+                                {branchLabel(pullRequest.source_branch)}
+                            </span>
                             <ArrowRight size={14} aria-label="into" className="shrink-0" />
-                            <span className="truncate">{branchLabel(pullRequest.target_branch)}</span>
+                            <span className="truncate rounded bg-background-secondary px-1.5 font-mono text-xs">
+                                {branchLabel(pullRequest.target_branch)}
+                            </span>
                             <span className="shrink-0" title={formatDateTime(pullRequest.created_at)}>
                                 · {author} · {formatTimeAgo(pullRequest.created_at)}
                             </span>

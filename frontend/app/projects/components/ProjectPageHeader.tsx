@@ -1,6 +1,8 @@
+import { ProjectPrint } from "@/components/ProjectPrint";
 import type { ReactNode } from "react";
 
 interface ProjectPageHeaderProps {
+    projectId?: string;
     ownerUsername: string;
     projectName: string;
     branchName: string;
@@ -12,6 +14,7 @@ interface ProjectPageHeaderProps {
 }
 
 export function ProjectPageHeader({
+    projectId,
     ownerUsername,
     projectName,
     branchName,
@@ -20,8 +23,9 @@ export function ProjectPageHeader({
     action,
 }: ProjectPageHeaderProps) {
     return (
-        <header className="flex flex-wrap items-end justify-between gap-6">
-            <div className="min-w-0">
+        <header className="flex flex-wrap items-center gap-6">
+            {projectId && <ProjectPrint className="header-print" id={projectId} />}
+            <div className="min-w-0 flex-1">
                 <p className="caps-label text-foreground-muted">
                     {ownerUsername} · {branchName}
                 </p>
@@ -29,7 +33,7 @@ export function ProjectPageHeader({
                     <span className="break-words">{projectName}</span>
                     {/* a label stuck on the title, like on a studio tape */}
                     {versionCount !== undefined && (
-                        <span className="inline-block rotate-3 bg-primary px-2 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-primary-foreground">
+                        <span className="inline-block version-total bg-background-secondary px-2 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-foreground-muted">
                             {versionCount === 1 ? "1 version" : `${versionCount} versions`}
                         </span>
                     )}

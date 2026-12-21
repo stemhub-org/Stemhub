@@ -14,14 +14,7 @@ import { TopContributors } from "./components/TopContributors";
 import { ProjectFileList } from "./components/ProjectFileList";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch, errorMessage } from "@/lib/api";
-import {
-    queryKeys,
-    useCurrentUser,
-    useProjectActivity,
-    useProjectSummary,
-    useTopContributors,
-    useVersionAssets,
-} from "@/lib/queries";
+import { queryKeys, useCurrentUser, useProjectActivity, useProjectSummary, useTopContributors, useVersionAssets } from "@/lib/queries";
 import { ProjectSettings } from "./components/ProjectSettings";
 import { PullRequestsTab } from "./components/PullRequestsTab";
 import { Badge } from "@/components/ui/Badge";
@@ -124,8 +117,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     // may change too, so the file list shows as loading rather than stale.
     const assetsLoading = hasVersion && (isRefreshing || assetsQuery.isPending);
     const assets = assetsLoading ? [] : (assetsQuery.data ?? []);
-    const assetsError =
-        assetsLoading || !assetsQuery.isError ? null : errorMessage(assetsQuery.error, "Failed to load the file list");
+    const assetsError = assetsLoading || !assetsQuery.isError ? null : errorMessage(assetsQuery.error, "Failed to load the file list");
 
     const isOwner = currentUserId !== null && summary.project.owner.id === currentUserId;
     // settings are for the owner only; anyone else lands on the overview
@@ -134,6 +126,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
             <ProjectPageHeader
+                projectId={projectId}
                 ownerUsername={summary.project.owner.username}
                 projectName={summary.project.name}
                 branchName={selectedBranchName}
@@ -154,9 +147,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
                 />
             )}
 
-            {activeTab === "settings" && currentUserId && (
-                <ProjectSettings project={summary.project} currentUserId={currentUserId} />
-            )}
+            {activeTab === "settings" && currentUserId && <ProjectSettings project={summary.project} currentUserId={currentUserId} />}
 
             {activeTab === "project" && (
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -210,11 +201,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
 
 export default function ProjectPage() {
     return (
-        <Suspense
-            fallback={
-                <div aria-busy="true" aria-label="Loading project" className="m-6 h-96 bg-foreground/[0.04] lg:m-8" />
-            }
-        >
+        <Suspense fallback={<div aria-busy="true" aria-label="Loading project" className="m-6 h-96 bg-foreground/[0.04] lg:m-8" />}>
             <ProjectPageContent />
         </Suspense>
     );

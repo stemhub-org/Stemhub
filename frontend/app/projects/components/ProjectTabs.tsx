@@ -1,3 +1,4 @@
+import { Selection } from "@/components/StudioMotion";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -38,10 +39,10 @@ export function ProjectTabs({ projectId, active, showSettings }: ProjectTabsProp
                         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
                         tab === active
                             ? "text-foreground shadow-[inset_0_-2px_0_var(--foreground)]"
-                            : "text-foreground-muted hover:text-foreground"
+                            : "text-foreground-muted hover:text-foreground",
                     )}
                 >
-                    {tab === active && <span aria-hidden="true" className="size-2 lime-marker" />}
+                    {tab === active && <Selection group="project-tab" line />}
                     {LABELS[tab]}
                 </Link>
             ))}

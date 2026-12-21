@@ -14,9 +14,7 @@ interface RecentVersionsProps {
 }
 
 export function RecentVersions({ versions, projectId, branchId }: RecentVersionsProps) {
-    const historyHref = projectId
-        ? `/projects/history?id=${projectId}${branchId ? `&branch_id=${branchId}` : ""}`
-        : "/projects/history";
+    const historyHref = projectId ? `/projects/history?id=${projectId}${branchId ? `&branch_id=${branchId}` : ""}` : "/projects/history";
 
     return (
         <section aria-labelledby="recent-versions" className="border border-line">
@@ -42,13 +40,19 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                             <li key={version.id} className="flex gap-4 border-b border-line px-5 py-3.5 last:border-b-0">
                                 <span
                                     aria-hidden="true"
-                                    className="flex size-8 shrink-0 items-center justify-center bg-foreground text-[10px] font-extrabold text-background"
+                                    className="flex size-8 rounded-full shrink-0 items-center justify-center bg-foreground text-[10px] font-extrabold text-background"
                                 >
                                     {initialsOf(authorName)}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-semibold">{version.message || "No message"}</span>
+                                        {projectId ? (
+                                            <Link className="font-semibold hover:underline" href={historyHref + "&version_id=" + version.id}>
+                                                {version.message || "No message"}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-semibold">{version.message || "No message"}</span>
+                                        )}
                                         {index === 0 && <Badge tone="accent">Latest</Badge>}
                                     </div>
                                     <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-foreground-muted">
