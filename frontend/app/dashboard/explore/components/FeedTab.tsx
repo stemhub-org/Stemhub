@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Avatar } from "@/components/ui/Avatar";
+import { ProjectPrint } from "@/components/ProjectPrint";
 import { Badge } from "@/components/ui/Badge";
 import { useChangelog, useExploreFeed } from "@/lib/queries";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
@@ -26,8 +26,8 @@ export function FeedTab() {
                                 href={`/projects?id=${item.project_id}`}
                                 className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
                             >
-                                <Avatar alt={item.producer.username} name={item.producer.username} className="size-9 shrink-0" />
-                                <p className="min-w-0 flex-1 truncate text-sm">
+                                <ProjectPrint id={item.project_id} />
+                                <p className="min-w-0 flex-1 break-words text-sm">
                                     <strong>{item.producer.username}</strong> <span className="text-foreground-muted">published</span>{" "}
                                     <strong>{item.project_name}</strong>
                                 </p>

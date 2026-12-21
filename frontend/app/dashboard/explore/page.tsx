@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionHeading } from "@/components/SectionHeading";
 import { useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FinderIcon, LogIcon, PeopleIcon } from "@/components/StudioIcons";
@@ -36,15 +37,12 @@ export default function ExplorePage() {
         document.getElementById(`explore-tab-${next}`)?.focus();
     };
 
-    const offset = reduceMotion ? 0 : 48;
+    const offset = reduceMotion ? 0 : 12;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-10">
-            <header className="flex flex-col items-center gap-3 pt-4 text-center">
-                <p className="caps-label text-foreground-muted">Open stems / Open minds</p>
-                <h1 className="font-display text-hero font-extrabold lining-nums uppercase">
-                    E<span className="inline-block -rotate-3 bg-primary px-[0.08em] text-primary-foreground">x</span>plore
-                </h1>
+        <div className="mx-auto flex max-w-7xl flex-col gap-6">
+            <header>
+                <SectionHeading lead="Explore" accent="music" />
             </header>
 
             {/* a three-way switch: the Lime block slides under the page you pick */}
@@ -52,7 +50,7 @@ export default function ExplorePage() {
                 role="tablist"
                 aria-label="Explore"
                 onKeyDown={onKeyDown}
-                className="relative mx-auto grid w-full max-w-xl grid-cols-3 border border-line p-1"
+                className="relative grid w-full max-w-xl grid-cols-3 border border-line p-1"
             >
                 <span
                     aria-hidden="true"

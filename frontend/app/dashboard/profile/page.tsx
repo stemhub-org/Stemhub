@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectPrint } from "@/components/ProjectPrint";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -14,7 +15,8 @@ import { ActivityMeter } from "./components/ActivityMeter";
 const RECENT = 4;
 const EDIT_PROFILE = "/dashboard/settings?tab=profile";
 
-const linkClasses = "flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent";
+const linkClasses =
+    "flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent";
 
 /** The producer's own page, as others see it. Everything on it is edited in Settings. */
 export default function ProfilePage() {
@@ -33,13 +35,13 @@ export default function ProfilePage() {
     const website = user.website ? (user.website.startsWith("http") ? user.website : `https://${user.website}`) : null;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-10">
-            <header className="flex flex-wrap items-center gap-x-8 gap-y-6 border-b border-line pb-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-7">
+            <header className="flex flex-wrap items-center gap-x-6 gap-y-4 border-b border-line pb-7">
                 <Avatar
                     src={user.avatar_url}
                     alt={user.username}
                     name={user.username}
-                    className="size-28 shrink-0 border-2 border-primary object-cover sm:size-36"
+                    className="size-20 rounded-full shrink-0 object-cover sm:size-28"
                 />
                 <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-4">
                     {/* the meter underlines the name, three quarters of its width */}
@@ -51,7 +53,12 @@ export default function ProfilePage() {
                     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground-muted">
                         {user.location && <span>{user.location}</span>}
                         {website && (
-                            <a href={website} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4 hover:no-underline">
+                            <a
+                                href={website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-foreground underline underline-offset-4 hover:no-underline"
+                            >
                                 {user.website?.replace(/^https?:\/\//, "")}
                             </a>
                         )}
@@ -85,6 +92,7 @@ export default function ProfilePage() {
                                         href={`/projects?id=${project.id}`}
                                         className="group flex h-full flex-col gap-3 border border-line p-5 hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-foreground dark:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]"
                                     >
+                                        <ProjectPrint id={project.id} className="profile-print" />
                                         <div className="flex items-center justify-between gap-3">
                                             <Badge tone={project.is_public ? "inverse" : "neutral"}>
                                                 {project.is_public ? "Public" : "Private"}

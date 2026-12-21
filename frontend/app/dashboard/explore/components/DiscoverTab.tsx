@@ -1,3 +1,4 @@
+import { ProjectPrint } from "@/components/ProjectPrint";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
@@ -30,12 +31,7 @@ export function DiscoverTab() {
 
     return (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <Panel
-                title="Hot this week"
-                aside="Public projects, the most liked first"
-                status={projects}
-                example={projectsAreExamples}
-            >
+            <Panel title="Hot this week" aside="Public projects, the most liked first" status={projects} example={projectsAreExamples}>
                 {/* each card draws its right and bottom line; the outer ones are clipped so they don't double the frame */}
                 <div className="overflow-hidden">
                     <ol className="-mr-px -mb-px grid sm:grid-cols-2 2xl:grid-cols-3">
@@ -45,12 +41,11 @@ export function DiscoverTab() {
                                     href={projectsAreExamples ? undefined : `/projects?id=${project.id}`}
                                     className={cn(
                                         "flex h-full min-h-48 flex-col justify-between gap-6 p-5 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
-                                        // the top project gets the Lime, like the first place on a chart
-                                        index === 0 && "bg-primary text-primary-foreground",
-                                        !projectsAreExamples && (index === 0 ? "hover:bg-primary/90" : "hover:bg-foreground/[0.03]"),
+                                        !projectsAreExamples && "hover:bg-background-secondary",
                                     )}
                                 >
                                     <div className="flex flex-col gap-3">
+                                        <ProjectPrint id={project.id} className="profile-print" />
                                         <span className="caps-label tabular-nums">#{index + 1}</span>
                                         <span
                                             title={project.name}
@@ -62,7 +57,9 @@ export function DiscoverTab() {
                                     <div className="flex items-end justify-between gap-3">
                                         <div className="min-w-0 text-sm">
                                             <p className="truncate font-bold">by {project.owner.username}</p>
-                                            {project.category && <p className={cn("truncate", index !== 0 && "text-foreground-muted")}>{project.category}</p>}
+                                            {project.category && (
+                                                <p className={cn("truncate", index !== 0 && "text-foreground-muted")}>{project.category}</p>
+                                            )}
                                         </div>
                                         {project.like_count > 0 && (
                                             // turns red under the pointer, like the delete buttons; Ink on the Lime card
@@ -104,12 +101,7 @@ export function DiscoverTab() {
                 >
                     <ol>
                         {ranked.slice(0, TOP).map((producer, index) => (
-                            <ProducerRow
-                                key={producer.id}
-                                producer={producer}
-                                rank={index + 1}
-                                reason={creatorRankReason(producer, sort)}
-                            />
+                            <ProducerRow key={producer.id} producer={producer} rank={index + 1} reason={creatorRankReason(producer, sort)} />
                         ))}
                     </ol>
                 </Panel>
@@ -155,10 +147,12 @@ function ProducerRow({ producer, rank, reason }: { producer: Producer; rank?: nu
                 </span>
                 {reason ? (
                     <span className="truncate text-xs text-foreground-muted tabular-nums">{reason}</span>
-                ) : producer.follower_count > 0 && (
-                    <span className="text-xs text-foreground-muted tabular-nums">
-                        {producer.follower_count} {producer.follower_count === 1 ? "follower" : "followers"}
-                    </span>
+                ) : (
+                    producer.follower_count > 0 && (
+                        <span className="text-xs text-foreground-muted tabular-nums">
+                            {producer.follower_count} {producer.follower_count === 1 ? "follower" : "followers"}
+                        </span>
+                    )
                 )}
                 {genres && <span className="truncate text-xs text-foreground-muted">{genres}</span>}
             </div>

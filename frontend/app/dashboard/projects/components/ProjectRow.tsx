@@ -1,3 +1,4 @@
+import { ProjectPrint } from "@/components/ProjectPrint";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { StepGrid } from "@/components/ui/StepGrid";
@@ -23,14 +24,17 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
             href={`/projects?id=${project.id}`}
             className="group flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
         >
+            <ProjectPrint id={project.id} />
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {/* Lime under the pointer at night only: by day nothing changes */}
-                    <span className="truncate text-lg font-bold transition-colors duration-150 dark:group-hover:text-accent">{project.name}</span>
+                    <span className="truncate text-lg font-bold transition-colors duration-150 dark:group-hover:text-accent">
+                        {project.name}
+                    </span>
                     <Badge tone={project.is_public ? "inverse" : "neutral"}>{project.is_public ? "Public" : "Private"}</Badge>
                     {shared && <Badge tone="inverse">Shared</Badge>}
                 </div>
-                <p className="mt-1 truncate text-foreground-muted">{project.description || "No description."}</p>
+                {project.description && <p className="mt-1 truncate text-foreground-muted">{project.description}</p>}
                 <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-foreground-muted tabular-nums">
                     <span>Created {formatTimeAgo(project.created_at)}</span>
                     {versions !== undefined && <span>{versions === 1 ? "1 version" : `${versions} versions`}</span>}
