@@ -94,6 +94,22 @@ async def test_a_starting_version_stays_readable_once_its_branch_is_deleted(_, s
 
 
 @on_a_project
+async def test_a_version_that_is_all_a_branch_has_cannot_be_deleted(_, sessions, site):
+    first = await save(sessions, site.owner, site.main)
+    feature = await start_branch(sessions, site.owner, site.project, start=first.id)
+
+    async def delete():
+        async with sessions() as db:
+            await delete_version(first.id, current_user=site.owner, db=db)
+
+    with pytest.raises(HTTPException) as refused:
+        await delete()
+    assert refused.value.status_code == 409
+    await save(sessions, site.owner, feature, parent_version_id=first.id)
+    await delete()
+
+
+@on_a_project
 async def test_a_parent_from_another_branch_is_refused(_, sessions, site):
     first = await save(sessions, site.owner, site.main)
     later = await save(sessions, site.owner, site.main)

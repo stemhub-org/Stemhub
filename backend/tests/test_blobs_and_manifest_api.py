@@ -124,6 +124,8 @@ class _FakeResult:
             return [s.project]
         if "from branch" in stmt_text and "join project" in stmt_text:
             return [s.branch]
+        if "branch.start_version_id =" in stmt_text:
+            return []  # no branch starts from another one's version here
         if "from blob" in stmt_text:
             # Filtered by project and by hash: one, or IN (...).
             wanted = _extract_sha_set(self.stmt)

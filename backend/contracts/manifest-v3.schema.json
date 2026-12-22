@@ -53,7 +53,7 @@
         "path": {
           "maxLength": 255,
           "minLength": 1,
-          "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+          "pattern": "^[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ](/[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ])*$",
           "title": "Path",
           "type": "string"
         }
@@ -89,7 +89,7 @@
             {
               "maxLength": 255,
               "minLength": 1,
-              "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+              "pattern": "^[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ](/[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ])*$",
               "type": "string"
             },
             {
@@ -124,7 +124,7 @@
       "description": "What the DAW opens: a project file or, for a DAW whose project is a folder, the folder holding them.",
       "maxLength": 255,
       "minLength": 1,
-      "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+      "pattern": "^[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ](/[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f]*[^/\\\\:<>\"|?*\\x00-\\x1f\\x7f. ])*$",
       "title": "Main Path",
       "type": "string"
     },

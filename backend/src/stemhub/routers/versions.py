@@ -496,6 +496,18 @@ async def update_version(
     return version
 
 
+async def _is_all_a_branch_has(version_id: UUID, *, db: AsyncSession) -> bool:
+    """Whether a live branch started from the version and has none of its own:
+    deleting the version would empty that branch."""
+    own_version = exists().where(Version.branch_id == Branch.id, Version.is_deleted == False)
+    result = await db.execute(
+        select(Branch.id)
+        .where(Branch.start_version_id == version_id, Branch.is_deleted == False, ~own_version)
+        .limit(1)
+    )
+    return result.first() is not None
+
+
 @router.delete("/versions/{version_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_version(
     version_id: UUID,
@@ -525,6 +537,8 @@ async def delete_version(
     await get_project_with_owner_access(
         project_id=project_id, current_user=current_user, db=db
     )
+    if await _is_all_a_branch_has(version_id, db=db):
+        raise HTTPException(status_code=409, detail="A branch with no version of its own yet starts from this version")
 
     # If this is a CAS version, decrement ref_count on each referenced blob,
     # read through the same reader create_version_from_manifest used to bump it.

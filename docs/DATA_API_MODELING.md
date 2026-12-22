@@ -78,7 +78,7 @@ erDiagram
         uuid parent_version_id FK "the version it was saved from"
         uuid merged_version_id FK "the version an accepted pull request brought in, may be null"
         string message "the version text, may be null"
-        string source_daw "FL Studio or Ableton Live"
+        string source_daw "e.g. FL Studio, Ableton Live"
         string source_project_filename "e.g. Song.flp"
         jsonb manifest_json "project file + assets by sha256"
         int manifest_version "3 from the desktop app, 2 from the plugin, 1 for older versions"
@@ -243,7 +243,7 @@ The desktop app sends its version in the `X-StemHub-App-Version` header. Below `
 | `/versions/{id}` | `GET` | read | A version, with its `manifest_json`. |
 | `/versions/{id}/assets` | `GET` | read | The version's **assets** (UI: "Audio & MIDI files"), read from its manifest. |
 | `/versions/{id}` | `PATCH` | author, owner or Admin | Edit the message: `{"message": "…"}` (blank or `null`: none). |
-| `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. |
+| `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. `409` if a branch starts from it and has no version of its own yet. |
 
 **Save flow** (details and failure handling in [content-addressed-storage.md](./content-addressed-storage.md)):
 1. The StemHub plugin hashes the project file and its assets and sends the hashes to `POST /projects/{pid}/blobs/check-missing`.

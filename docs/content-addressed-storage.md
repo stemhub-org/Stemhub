@@ -68,7 +68,8 @@ The contract between the desktop app and the backend, the same for every DAW:
 - `project_files` are the DAW's own files. Most DAWs have one; a project that is a folder (Logic Pro) has several, and `main_path` is then that folder.
 - `references` links what the project names to the version's files, for the ones a restored project couldn't find by itself, and lists the missing ones (`path: null`). `id` is chosen and understood by the app's module for the DAW. The full path the project holds is never sent: it can name people and folders of someone's computer.
 - At most 1000 files (project files and assets together) and 2000 references.
-- The backend checks the paths itself: relative, safe on macOS and Windows, no two that differ only by case or accent encoding, and none that is both a file and a folder.
+- The backend checks the paths itself: relative, safe on macOS and Windows (the app renames a sample called `what?.wav`, and keeps its real name in `references`), no two that differ only by case or accent encoding, and none that is both a file and a folder.
+- The StemHub plugin only knows v1 and v2: it refuses to restore a v3 version, and its history shows the size of the assets only.
 - An unknown field is refused, not dropped: it could name files, which would then be erased as unused. So a field is added to the backend first, or in a new version.
 
 The format is defined once, in `manifest_schemas.py`. The app uses two files of [`backend/contracts/`](../backend/contracts/): the JSON Schema generated from it (`PYTHONPATH=backend/src python -m stemhub.manifest_schemas`), and examples of manifests to accept and to refuse, which both sides test against. `schema_refuses: false` marks the ones JSON Schema can't express, which the app must check itself.

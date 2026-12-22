@@ -116,12 +116,15 @@ MAX_V3_FILES = 1000  # project files and assets together
 MAX_V3_REFERENCES = 2000
 _TEXT = r"[^\x00-\x1f\x7f]"
 _NAME_CHAR = r"[^/\\:\x00-\x1f\x7f]"
-_SEGMENT = rf"{_NAME_CHAR}*[^/\\:\x00-\x1f\x7f. ]"
+# Read by JavaScript too, which refuses needless escapes such as \" in a pattern.
+_SEGMENT = r'[^/\\:<>"|?*\x00-\x1f\x7f]*[^/\\:<>"|?*\x00-\x1f\x7f. ]'
 # Relative, "/"-separated, and every segment means the same on macOS and
-# Windows: no "..", drive letter, or trailing dot or space (which Windows drops).
+# Windows: no "..", drive letter, trailing dot or space (which Windows drops), nor
+# a character Windows refuses. The app renames such files when it collects them.
 _PATH_RE = rf"^{_SEGMENT}(/{_SEGMENT})*$"
 _RESERVED_WINDOWS_NAMES = frozenset(
-    {"con", "prn", "aux", "nul"} | {f"{port}{number}" for port in ("com", "lpt") for number in range(1, 10)}
+    {"con", "prn", "aux", "nul", "conin$", "conout$"}
+    | {f"{port}{number}" for port in ("com", "lpt") for number in "0123456789\u00b9\u00b2\u00b3"}
 )
 
 
@@ -226,7 +229,7 @@ class VersionManifestV3(_V3Model):
 def _check_restorable(paths: list[str]) -> None:
     """Refuse files that would overwrite one another on macOS or Windows, which
     ignore case and accent encoding, or that need a file to also be a folder."""
-    keys = {unicodedata.normalize("NFC", path).casefold() for path in paths}
+    keys = {unicodedata.normalize("NFC", unicodedata.normalize("NFD", path).casefold()) for path in paths}
     if len(keys) != len(paths):
         raise PydanticCustomError("same_path", "Two files have the same path")
     for key in keys:

@@ -191,6 +191,38 @@
         ],
         "references": []
       }
+    },
+    {
+      "name": "a sample renamed because Windows refuses its name",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/what_.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "what?.wav",
+            "path": "Samples/what_.wav"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -432,6 +464,87 @@
             "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "size_bytes": 1,
             "path": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a character Windows refuses",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "what?.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a quote, which Windows refuses",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "kick \"hard\".wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a serial port written with a superscript",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "com\u00b9.wav"
           }
         ],
         "references": []

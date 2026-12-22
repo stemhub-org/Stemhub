@@ -59,6 +59,8 @@ async def create_branch(
                 Branch.project_id == project.id,
                 Branch.is_deleted == False,
             )
+            # Not deleted until the branch exists: delete_version then sees it.
+            .with_for_update(of=Version, read=True)
         )
         if start.scalar_one_or_none() is None:
             raise HTTPException(status_code=400, detail="start_version_id must be a version of this project")
