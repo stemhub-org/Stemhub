@@ -143,6 +143,25 @@ FL's *File > Export > Zipped loop package* writes a ZIP that `backend/src/stemhu
 
 `read_bundle` works in memory and never extracts. It refuses an archive with no `.flp` at the root or several, two names differing only in case (one would overwrite the other on Windows and macOS), an encrypted entry, or a name that isn't a project-model asset path (absolute, `..`, drive, backslash, control character, reserved Windows name), so a resolved sample's entry name can be a model `sample.asset_path` as is. It inflates only the `.flp`, up to `BundleLimits.max_project_bytes`, and caps the entry count and the total declared size. Errors give entry indexes, never names. Samples named inside a plugin's state (Slicex, DirectWave, FPC…) are not resolved; none of the six bundles has any left over.
 
+## How FL finds a sample that has moved
+
+Tried on 2026-12-22 in FL Studio 2026 (26.1.7, macOS), on projects made for this: one sampler channel per case, opened, saved by FL, then event 196 read back. Not tried: Windows, samples inside a plugin's state, extra search folders set in FL.
+
+FL looks in this order:
+
+1. **The path in the `.flp`**, when a file is there. It wins over a copy in the project folder, even if their contents differ. A path starting with `%FLStudioFactoryData%` works the same way.
+2. **The file name, anywhere under the `.flp`'s folder**: beside it, in `Samples/`, in `Samples/Collected/`, in any other subfolder, `Backup` included. Case is ignored, and accents match in composed or decomposed form. Folders whose name starts with a dot are not searched, nor are the parent folder and its other folders.
+3. **The file name in FL's own library**: a missing `Basic 808 Kick.wav` was replaced by the factory sample.
+
+What follows from it:
+
+- **Relative paths are not followed.** `Samples/y/snare.wav` is only searched by its last part, `snare.wav`. The same goes for a Windows path on macOS.
+- **Two samples with the same name get mixed up.** With `x/snare.wav` and `y/snare.wav`, both channels got the `x` file, with no warning. Which one is picked is not something to rely on. Only the full path of each file tells them apart, and FL follows it.
+- **Saving writes the full path** of the file that was found.
+- **Saving with a missing sample loses its path**: event 196 becomes `%FLStudioFactoryData%/`. FL lists the missing samples on opening, then goes on.
+- **Zipped packages** (`.zip` opened directly) are extracted to a temporary folder and searched the same way, so same-named files get mixed up there too. Saving writes back into the zip: samples are added at its root, one per name, and the paths now lead to the temporary folder.
+- Saving over a project puts the previous file in the user's `Projects/Backup`, named `<project> (overwritten on …).flp`.
+
 ## Still to confirm with one-change test projects
 
 Instrument volume and pan events in FL 2025; routing through event 104 (direct proof); the mute flag bit; clip offset units for audio clips; send items at the default level; insert names and effect slots written into a given block. The ordered list of test projects is kept with #269.
