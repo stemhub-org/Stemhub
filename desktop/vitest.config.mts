@@ -10,5 +10,12 @@ export default defineConfig({
         environment: "jsdom",
         setupFiles: ["./vitest.setup.ts"],
         include: ["src/**/*.test.{ts,tsx}"],
+        coverage: {
+            include: ["src/**/*.{ts,tsx}"],
+            // Entry files: they only plug the others into Electron and the page.
+            exclude: ["src/main/index.ts", "src/main/config.ts", "src/renderer/main.tsx"],
+            reporter: ["text"],
+            thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
+        },
     },
 });

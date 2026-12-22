@@ -193,7 +193,7 @@ jobs:
         run: npm run typecheck --prefix desktop
 
       - name: Run the app's tests
-        run: npm test --prefix desktop
+        run: npm run test:coverage --prefix desktop
 
       - name: Build the app
         run: npm run build --prefix desktop

@@ -13,7 +13,8 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.3",
@@ -27,16 +28,18 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-router": "^7.18.7",
-    "recharts": "^2.15.4"
+    "recharts": "^2.15.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.2.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "electron": "^45.6.2",
     "electron-vite": "^5.0.0",
     "jsdom": "^29.1.1",
