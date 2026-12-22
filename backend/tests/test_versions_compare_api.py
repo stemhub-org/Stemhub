@@ -44,10 +44,12 @@ class BlobLookupSession:
     def __init__(self, blob: Blob | None) -> None:
         self.blob = blob
 
-    async def get(self, model, key):
-        return None
+    async def commit(self):
+        pass
 
     async def execute(self, statement):
+        if "FROM project_model" in str(statement):
+            return _BlobLookupResult(None)  # Never read before.
         assert "FROM blob" in str(statement), f"Unexpected DB query in compare test: {statement}"
         return _BlobLookupResult(self.blob)
 

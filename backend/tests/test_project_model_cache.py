@@ -22,7 +22,7 @@ from alembic.script import ScriptDirectory
 from fastapi import FastAPI
 from sqlalchemy import select, text, func
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
 from flp_helpers import MULTI_CHANNEL
 from stemhub.database import Base, get_db
@@ -34,7 +34,7 @@ from stemhub.daws import ProjectReadError, ProjectReader
 from stemhub.daws.fl_studio import FL_STUDIO
 from stemhub.routers.versions import router as versions_router
 from stemhub.routers.admin import router as admin_router
-from stemhub.storage import DiskStore, StorageService, get_storage_service
+from stemhub.storage import DiskStore, StorageError, StorageService, get_storage_service
 from stemhub.blob_gc import sweep_orphan_blobs
 
 pytestmark = pytest.mark.skipif(not os.getenv("STEMHUB_TEST_DATABASE_URL"), reason="requires test Postgres")
@@ -354,7 +354,7 @@ def test_parser_failure_is_cached_and_does_not_fail_save(tmp_path, monkeypatch):
                 )
                 assert result.status_code == 201, result.text
                 # Background work is independently awaited only by the test.
-                await asyncio.gather(*list(cache._prefetch_tasks))
+                await asyncio.gather(*cache._prefetch_tasks.values())
                 async with sessions() as db:
                     rows = (await db.execute(select(CachedProjectModel))).scalars().all()
                     assert len(rows) == 1 and rows[0].error
@@ -386,5 +386,121 @@ def test_a_format_the_reader_does_not_know_yet_is_read_once_its_reader_is_update
                 )
                 use_reader(monkeypatch, replace(FL_STUDIO.reader, version="new"))
                 assert (await client.get(endpoint)).status_code == 200
+
+    asyncio.run(scenario())
+
+
+def test_a_save_neither_waits_for_the_reader_nor_reads_a_file_twice(tmp_path, monkeypatch):
+    async def scenario():
+        async with database() as sessions:
+            user, _, bid, _, manifest, storage = await seed(sessions, tmp_path)
+            monkeypatch.setattr(cache, "AsyncSessionLocal", sessions)
+            monkeypatch.setattr(cache, "get_storage_service", lambda: storage)
+            app, _ = client_for(sessions, user, storage)
+            may_read, reads = threading.Event(), []
+
+            def slow(path):
+                reads.append(path)
+                assert may_read.wait(30)
+                return FL_STUDIO.reader.read(path)
+
+            use_reader(monkeypatch, ProjectReader(version="slow", read=slow))
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                try:
+                    for _ in range(2):
+                        saved = await asyncio.wait_for(
+                            client.post(f"/branches/{bid}/versions/from-manifest", json={"manifest": manifest}), 10
+                        )
+                        assert saved.status_code == 201, saved.text
+                    assert len(cache._prefetch_tasks) == 1
+                finally:
+                    may_read.set()
+                await asyncio.gather(*cache._prefetch_tasks.values())
+            assert len(reads) == 1
+            async with sessions() as db:
+                assert (await db.scalar(select(CachedProjectModel.error))) is None
+                assert (await db.scalar(select(func.count()).select_from(CachedProjectModel))) == 1
+
+    asyncio.run(scenario())
+
+
+def test_no_database_connection_is_held_while_a_file_is_read(tmp_path):
+    async def scenario():
+        async with database() as sessions:
+            _, pid, _, _, manifest, storage = await seed(sessions, tmp_path)
+            async with sessions() as db:
+                schema = await db.scalar(text("SELECT current_schema()"))
+            one_connection = create_async_engine(
+                os.environ["STEMHUB_TEST_DATABASE_URL"], poolclass=AsyncAdaptedQueuePool, pool_size=1,
+                max_overflow=0, pool_timeout=2, connect_args={"server_settings": {"search_path": schema}},
+            )
+            reading, may_read = threading.Event(), threading.Event()
+
+            def slow(path):
+                reading.set()
+                assert may_read.wait(30)
+                return FL_STUDIO.reader.read(path)
+
+            async def read():
+                async with async_sessionmaker(one_connection, expire_on_commit=False)() as db:
+                    return await cache.get_project_model(
+                        reader=ProjectReader(version="slow", read=slow), project_id=pid,
+                        sha256=manifest["project_file"]["sha256"], db=db, storage=storage,
+                    )
+
+            task = asyncio.create_task(read())
+            try:
+                assert await asyncio.to_thread(reading.wait, 10)
+                async with one_connection.connect() as other:
+                    assert await other.scalar(text("SELECT 1")) == 1
+            finally:
+                may_read.set()
+                await task
+                await one_connection.dispose()
+
+    asyncio.run(scenario())
+
+
+def test_a_damaged_download_is_not_remembered_as_an_unreadable_project(tmp_path):
+    async def scenario():
+        async with database() as sessions:
+            _, pid, _, _, manifest, storage = await seed(sessions, tmp_path)
+            sha = manifest["project_file"]["sha256"]
+            [stored] = [path for path in tmp_path.rglob(sha) if path.is_file()]
+            good = stored.read_bytes()
+
+            async def load():
+                async with sessions() as db:
+                    return await cache.get_project_model(
+                        reader=FL_STUDIO.reader, project_id=pid, sha256=sha, db=db, storage=storage
+                    )
+
+            stored.chmod(0o600)
+            stored.write_bytes(good[:100])
+            with pytest.raises(StorageError):
+                await load()
+            stored.write_bytes(good)
+            assert (await load())["source"]["ppq"] == 96
+
+    asyncio.run(scenario())
+
+
+def test_only_the_sections_asked_for_are_loaded_from_the_cache(tmp_path):
+    async def scenario():
+        async with database() as sessions:
+            _, pid, _, _, manifest, storage = await seed(sessions, tmp_path)
+
+            async def load(**sections):
+                async with sessions() as db:
+                    return await cache.get_project_model(
+                        reader=FL_STUDIO.reader, project_id=pid, sha256=manifest["project_file"]["sha256"],
+                        db=db, storage=storage, **sections,
+                    )
+
+            whole = await load()
+            assert await load(sections=("mixer", "unsupported")) == {
+                "mixer": whole["mixer"], "unsupported": whole["unsupported"]
+            }
+            assert await load() == whole
 
     asyncio.run(scenario())

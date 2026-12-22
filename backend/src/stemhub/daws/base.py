@@ -22,7 +22,8 @@ class ProjectReader:
 
     # Part of the cache key: a new one makes every project file be read again.
     version: str
-    # Blocking. Raises ProjectReadError when the file will never be readable.
+    # Blocking. Raises ProjectReadError when this version will never read the file,
+    # and nothing else for that: any other failure is tried again.
     read: Callable[[Path], ProjectModel]
 
 

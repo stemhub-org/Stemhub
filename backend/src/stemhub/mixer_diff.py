@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from typing import Any
 
 MASTER_INSERT_INDEX = 0
+# What mixer_from_project_model needs of a project model.
+MIXER_SECTIONS = ("mixer", "unsupported")
 
 
 @dataclass(frozen=True)

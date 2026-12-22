@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from stemhub.daws import ProjectReadError, adapter_for, readable_daws
 from stemhub.manifests import blob_refs
-from stemhub.mixer_diff import Mixer, MixerDiffResult, mixer_from_project_model
+from stemhub.mixer_diff import MIXER_SECTIONS, Mixer, MixerDiffResult, mixer_from_project_model
 from stemhub.models import Version
 from stemhub.project_model.cache import model_for_version
 from stemhub.schemas import MixerDiffChange, MixerDiffSummary
@@ -33,10 +33,12 @@ def why_not_comparable(base: Version, target: Version) -> str | None:
 def _mixer_read_error_detail(exc: Exception) -> str:
     if isinstance(exc, ProjectReadError):
         return str(exc)
-    # Any other message can name the storage provider's address or a path.
-    logger.error("Couldn't read a project file", exc_info=exc)
     if isinstance(exc, StorageError):
+        # The provider's own message can name the bucket or its address.
+        logger.error("Couldn't read a project file from storage", exc_info=exc)
         return "The project file of this version can't be read from storage right now."
+    # Not its message, which can hold parts of the project.
+    logger.error("Couldn't read a project file: %s", type(exc).__name__)
     return "The project file of this version could not be read. Retry shortly."
 
 
@@ -52,7 +54,9 @@ async def load_mixer_for_compare(
         raise HTTPException(status_code=422, detail="This version has no project file to compare.")
 
     try:
-        document = await model_for_version(version=version, project_id=project_id, db=db, storage=storage)
+        document = await model_for_version(
+            version=version, project_id=project_id, db=db, storage=storage, sections=MIXER_SECTIONS
+        )
         return mixer_from_project_model(document, sha256=project_file.sha256, size_bytes=project_file.size_bytes)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=_mixer_read_error_detail(exc)) from exc

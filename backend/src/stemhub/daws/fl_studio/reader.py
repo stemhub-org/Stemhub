@@ -28,20 +28,35 @@ READER_VERSION = f"fl_studio-0.1.0-{PYFLP_COMMIT}"
 
 def read_flp(path: Path) -> s.ProjectModel:
     """A schema-valid model, including explicit reports of unsupported content."""
+    import pyflp  # noqa: F401 - a missing parser isn't the file's fault
+
+    data = path.read_bytes()
+    try:
+        return _read(path, data)
+    except (ProjectReadError, OSError, MemoryError):
+        raise
+    except Exception as exc:
+        raise ProjectReadError("The FL Studio project file could not be decoded.") from exc
+
+
+def _read(path: Path, data: bytes) -> s.ProjectModel:
     import pyflp
+    from pyflp.project import FileFormat, VALID_PPQS
 
     try:
-        raw = parse_events(path.read_bytes())
-        from pyflp.project import FileFormat, VALID_PPQS
-
+        raw = parse_events(data)
         FileFormat(raw.header.format)
         if raw.header.ppq not in VALID_PPQS:
             raise ValueError("Invalid PPQ")
+    except MemoryError:
+        raise
     except Exception as exc:
         raise ProjectReadError("The FL Studio project file is structurally invalid.") from exc
     unsupported = []
     try:
         project = pyflp.parse(path)
+    except (OSError, MemoryError):
+        raise
     except Exception:
         project, unsupported = _decode_sections(raw)
     return model_from_project(project, ppq=raw.header.ppq, unsupported=unsupported)

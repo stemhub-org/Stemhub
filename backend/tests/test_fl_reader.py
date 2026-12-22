@@ -181,3 +181,25 @@ def test_real_mixer_change_uses_model_units(tmp_path):
     assert changes[0].type == "insert_volume_changed"
     assert changes[0].before == 11000 / 12800
     assert changes[0].after == 0.5
+
+
+def test_a_project_that_decodes_to_nonsense_is_an_unreadable_project(monkeypatch):
+    def nonsense(*args, **kwargs):
+        raise ValueError("private /Users/someone/song.flp")
+
+    monkeypatch.setattr("stemhub.daws.fl_studio.reader.model_from_project", nonsense)
+    with pytest.raises(ProjectReadError, match="could not be decoded") as refused:
+        read_flp(REFERENCE)
+    assert "private" not in str(refused.value)
+
+
+@pytest.mark.parametrize("failure", [OSError("disk"), MemoryError()])
+def test_a_failing_computer_is_not_an_unreadable_project(monkeypatch, failure):
+    def fail(*args, **kwargs):
+        raise failure
+
+    for step in ("pathlib.Path.read_bytes", "pyflp.parse", "stemhub.daws.fl_studio.reader.model_from_project"):
+        with monkeypatch.context() as patched:
+            patched.setattr(step, fail)
+            with pytest.raises(type(failure)):
+                read_flp(REFERENCE)
