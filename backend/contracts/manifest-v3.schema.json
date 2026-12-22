@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:stemhub:manifest:3",
+  "$defs": {
+    "ManifestDaw": {
+      "additionalProperties": false,
+      "description": "The DAW the project was saved with.",
+      "properties": {
+        "name": {
+          "description": "Such as \"FL Studio\".",
+          "maxLength": 50,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As the DAW writes it, if known.",
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ManifestDaw",
+      "type": "object"
+    },
+    "ManifestFile": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "size_bytes",
+        "path"
+      ],
+      "title": "ManifestFile",
+      "type": "object"
+    },
+    "ManifestReference": {
+      "additionalProperties": false,
+      "description": "A file the project uses, and where this version keeps it. What the\nproject itself says (often a full path on someone's disk) is left out.",
+      "properties": {
+        "id": {
+          "description": "Which reference of the project this is. Chosen and understood by the app's module for the DAW only.",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "The file's name, to show.",
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The path of one of the version's files; null: missing when it was saved.",
+          "title": "Path"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "path"
+      ],
+      "title": "ManifestReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The files of one version of a project, saved by the StemHub desktop app.",
+  "properties": {
+    "manifest_version": {
+      "const": 3,
+      "title": "Manifest Version",
+      "type": "integer"
+    },
+    "daw": {
+      "$ref": "#/$defs/ManifestDaw"
+    },
+    "main_path": {
+      "description": "What the DAW opens: a project file or, for a DAW whose project is a folder, the folder holding them.",
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ](/[^/\\\\:\\x00-\\x1f\\x7f]*[^/\\\\:\\x00-\\x1f\\x7f. ])*$",
+      "title": "Main Path",
+      "type": "string"
+    },
+    "project_files": {
+      "description": "The DAW's own files. Most DAWs have one.",
+      "items": {
+        "$ref": "#/$defs/ManifestFile"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Project Files",
+      "type": "array"
+    },
+    "assets": {
+      "description": "The other files: samples, MIDI files.",
+      "items": {
+        "$ref": "#/$defs/ManifestFile"
+      },
+      "maxItems": 1000,
+      "title": "Assets",
+      "type": "array"
+    },
+    "references": {
+      "description": "The files the project uses that are missing, or that a restored project couldn't find by itself.",
+      "items": {
+        "$ref": "#/$defs/ManifestReference"
+      },
+      "maxItems": 2000,
+      "title": "References",
+      "type": "array"
+    }
+  },
+  "required": [
+    "manifest_version",
+    "daw",
+    "main_path",
+    "project_files",
+    "assets",
+    "references"
+  ],
+  "title": "VersionManifestV3",
+  "type": "object"
+}

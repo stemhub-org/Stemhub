@@ -175,7 +175,7 @@ async def create_version_from_manifest(
 ):
     """Create a new version by referencing already-uploaded blobs.
 
-    The manifest (v1 or v2) lists SHA-256 hashes for the project file and
+    The manifest (v1 to v3) lists SHA-256 hashes for the project file and
     every asset. All referenced blobs must already exist in the project
     (uploaded via PUT /projects/{pid}/blobs/{sha256}). ref_count is bumped
     atomically with the Version row insert, once per distinct hash.
@@ -418,7 +418,7 @@ def _file_type_from_path(path: str) -> str | None:
 
 
 def _assets_from_manifest(manifest_json: dict) -> list[AssetSummary]:
-    """Map a manifest's assets (v1 or v2, read by stemhub.manifests) to AssetSummary rows.
+    """Map a manifest's assets (any version, read by stemhub.manifests) to AssetSummary rows.
 
     Skips entries without a usable path so one bad row (unexpected shape from
     an older plugin build, hand-edited row) doesn't 500 the endpoint. Logs
@@ -469,7 +469,7 @@ async def list_version_assets(
     List the audio and MIDI files (assets) of a version, without its project file.
 
     Reads from `Version.manifest_json` (content-addressed manifest, spec §7),
-    v1 or v2. Returns an empty list, not an error, when the version has no
+    any version. Returns an empty list, not an error, when the version has no
     manifest (versions saved before content-addressed storage).
     """
     version = await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)

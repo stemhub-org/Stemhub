@@ -38,11 +38,42 @@ Content-addressed rows, one per unique file per project (see "Scope" below).
 | column             | type    | notes                                       |
 |--------------------|---------|---------------------------------------------|
 | `manifest_json`    | `JSONB` | The version's manifest (see below). Never rewritten once stored. |
-| `manifest_version` | `INT`   | Schema version of `manifest_json`: 2 for new versions, 1 for older ones. |
+| `manifest_version` | `INT`   | Schema version of `manifest_json`: 3 from the desktop app, 2 from the StemHub plugin, 1 for older versions. |
 
 Every version is saved from a manifest. The columns of the earlier single-upload flow (`artifact_path`, `artifact_size_bytes`, `artifact_checksum`, `snapshot_manifest`) and the `track` table, which was never filled, were dropped in migration `1ddecc33a8b7`.
 
-### Manifest v2 (current)
+### Manifest v3 (desktop app)
+
+The contract between the desktop app and the backend, the same for every DAW:
+
+```json
+{
+  "manifest_version": 3,
+  "daw": { "name": "FL Studio", "version": "24.1.1.4285" },
+  "main_path": "Song.flp",
+  "project_files": [
+    { "sha256": "abc...", "size_bytes": 1843200, "path": "Song.flp" }
+  ],
+  "assets": [
+    { "sha256": "def...", "size_bytes": 4823040, "path": "Samples/Collected/kick.wav" }
+  ],
+  "references": [
+    { "id": "3f2a9c", "name": "kick.wav", "path": "Samples/Collected/kick.wav" },
+    { "id": "77b01d", "name": "snare.wav", "path": null }
+  ]
+}
+```
+
+- `daw.name` is any DAW: supporting a new one needs no backend change to save it. A name the backend knows is stored in its usual spelling. `daw.version` is what the DAW writes, when known.
+- `project_files` are the DAW's own files. Most DAWs have one; a project that is a folder (Logic Pro) has several, and `main_path` is then that folder.
+- `references` links what the project names to the version's files, for the ones a restored project couldn't find by itself, and lists the missing ones (`path: null`). `id` is chosen and understood by the app's module for the DAW. The full path the project holds is never sent: it can name people and folders of someone's computer.
+- At most 1000 files (project files and assets together) and 2000 references.
+- The backend checks the paths itself: relative, safe on macOS and Windows, no two that differ only by case or accent encoding, and none that is both a file and a folder.
+- An unknown field is refused, not dropped: it could name files, which would then be erased as unused. So a field is added to the backend first, or in a new version.
+
+The format is defined once, in `manifest_schemas.py`. The app uses two files of [`backend/contracts/`](../backend/contracts/): the JSON Schema generated from it (`PYTHONPATH=backend/src python -m stemhub.manifest_schemas`), and examples of manifests to accept and to refuse, which both sides test against. `schema_refuses: false` marks the ones JSON Schema can't express, which the app must check itself.
+
+### Manifest v2 (StemHub plugin)
 
 ```json
 {
@@ -69,7 +100,7 @@ Every version is saved from a manifest. The columns of the earlier single-upload
 - `path` is where the file goes in the project folder: relative to the project file's folder, `/`-separated, at most 255 characters.
 - A file's display name (the file name without its extension) and type are derived from its `path` when needed (the web app's "Audio & MIDI files" list, `GET /versions/{id}/assets`); nothing else is stored per file. v1 manifests keep the `name` they were stored with.
 
-The StemHub plugin writes and reads manifests in one place, `domain/Manifest.hpp` (`stemhub::manifest`). The backend validates incoming ones with `VersionManifestV2` (`schemas.py`) and reads stored ones only through `manifests.py` (`blob_refs`, `blob_shas`).
+The StemHub plugin writes and reads manifests in one place, `domain/Manifest.hpp` (`stemhub::manifest`). The backend validates incoming ones with `VersionManifestV2` (`manifest_schemas.py`) and reads stored ones only through `manifests.py` (`blob_refs`, `blob_shas`).
 
 ### Manifest v1 (legacy, still read)
 
@@ -117,12 +148,12 @@ Client-side hashing is mandatory — the whole point is that the client can skip
 4. For each missing sha256, it PUTs /projects/{pid}/blobs/{sha256} (multipart, field "file").
      The server hashes the bytes it received (integrity guarantee). On mismatch → delete, 400.
 5. It POSTs /branches/{bid}/versions/from-manifest
-     body: { "message": "...", "parent_version_id": "...", "manifest": { ...manifest v2... } }
+     body: { "message": "...", "parent_version_id": "...", "manifest": { ...manifest v2 or v3... } }
      (message: optional, and "commit_message" is still accepted in its place;
       parent_version_id: the version the saved file was based on, when known;
       expected_head_version_id and version_id: see DATA_API_MODELING.md, "Versions")
      Server validates:
-       - the manifest (v1 or v2), its limits and source_daw
+       - the manifest (v1 to v3), its limits and source_daw
        - parent_version_id is a live version of this branch, or its start version (400 otherwise)
        - nobody saved to the branch since expected_head_version_id, if sent (409 outdated_save otherwise)
        - every referenced sha256 exists in the blob table for this project (409 missing_blobs otherwise)

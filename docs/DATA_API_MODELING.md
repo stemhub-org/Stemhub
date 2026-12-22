@@ -81,7 +81,7 @@ erDiagram
         string source_daw "FL Studio or Ableton Live"
         string source_project_filename "e.g. Song.flp"
         jsonb manifest_json "project file + assets by sha256"
-        int manifest_version "2 for new versions, 1 for older ones"
+        int manifest_version "3 from the desktop app, 2 from the plugin, 1 for older versions"
         datetime created_at
         boolean is_deleted
         uuid deleted_by FK "who deleted it, may be null"
@@ -271,7 +271,7 @@ The desktop app sends its version in the `X-StemHub-App-Version` header. Below `
 - `parent_version_id` is the version the saved file was based on, when known; it must be a live version of this branch, or the one the branch started from (`400` otherwise).
 - `expected_head_version_id` is the branch's latest version as the client knows it: its `start_version_id`, or `null`, while the branch has none of its own. If someone saved since, the save is refused with `409` and `{"detail": {"error": "outdated_save", "head_version_id": "…"}}`. Leave the field out for no such check (the StemHub plugin). Saves to one branch run one at a time, so of two sent at once only the first passes.
 - `version_id` is an optional UUID the client picks for the new version. Sending the same save again, after a lost answer, returns the version already created. `409` with `version_id_taken` if it belongs to another branch or user, or was deleted.
-- The manifest is v2 (v1 is still accepted, see [content-addressed-storage.md](./content-addressed-storage.md)). `source_daw` must be `"FL Studio"` or `"Ableton Live"` (case and extra spaces are ignored; blank means unknown).
+- The manifest is v3 from the desktop app and v2 from the StemHub plugin (v1 is still accepted, see [content-addressed-storage.md](./content-addressed-storage.md)). In v1 and v2, `source_daw` must be `"FL Studio"` or `"Ableton Live"` (case and extra spaces are ignored; blank means unknown).
 - Every referenced blob must already exist in the project, else `409` with `{"detail": {"error": "missing_blobs", "missing": ["def…"]}}`. On success each referenced blob gains one reference, in the same transaction as the version row.
 
 **Example Response (`201`, `VersionResponse`):**
