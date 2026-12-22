@@ -38,6 +38,7 @@ afterEach(() => {
 
 const save = (number: number, files: readonly { sha256: string; size: number }[]): Save => ({
     format: 1,
+    account: "aaaaaaaa-1111-4111-8111-111111111111",
     project_id: "11111111-1111-4111-8111-111111111111",
     branch_id: "22222222-2222-4222-8222-222222222222",
     project_file: "/me/Song.daw",
@@ -57,6 +58,8 @@ const save = (number: number, files: readonly { sha256: string; size: number }[]
         },
     },
     outside: [],
+    approved: true,
+    own_branch: null,
     unsaved: [],
 });
 

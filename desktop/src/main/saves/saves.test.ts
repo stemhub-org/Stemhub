@@ -30,6 +30,7 @@ const add = (path: string, content: string | Uint8Array) => {
 const storedFiles = () => readdirSync(join(root, "saves", "files"));
 const request = (projectFile: string): SaveRequest => ({
     projectFile,
+    account: randomUUID(),
     projectId: randomUUID(),
     branchId: randomUUID(),
     headVersionId: null,
@@ -212,7 +213,7 @@ describe("sendSave", () => {
         const { save } = await prepare(song().file);
         const server = fakeServer();
         server.createVersion.mockRejectedValueOnce(new ApiError("outdated_save", "", {}));
-        await expect(sendSave(save, { api: server, store })).rejects.toMatchObject({ kind: "outdated_save" });
+        await expect(sendSave(save, { api: server, store })).rejects.toMatchObject({ name: "BranchRefused", cause: { kind: "outdated_save" } });
         await expect(sendSave(save, { api: server, store, signal: AbortSignal.abort() })).rejects.toThrow("aborted");
         expect((await store.list()).saves).toHaveLength(1);
         expect(existsSync(store.fileOf(save.version.manifest.assets[0]!.sha256))).toBe(true);

@@ -4,11 +4,13 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { prepareSave, SaveStore, sendSave, type SaveRequest } from ".";
+import { prepareSave, SaveQueue, SaveStore, sendSave, type SaveRequest } from ".";
 import { createApiClient, type ApiClient } from "../api/client";
+import { networkError } from "../api/errors";
 import { newAccount } from "../api/testAccount";
 import { projectWith } from "../daws/flStudio/testProject";
 import { filesOf, manifestSchema } from "../files/manifest";
+import { WorkingCopies } from "../workingCopies";
 
 const baseUrl = process.env.STEMHUB_TEST_API_URL ?? "";
 
@@ -38,7 +40,7 @@ describe.skipIf(!baseUrl)("a save on the StemHub API", () => {
         add("Song/con.mid", "reserved by Windows");
         if (process.platform !== "win32") add('Song/what? "yes".wav', "refused by Windows");
         const projectFile = add("Song/Night Drive.flp", projectWith(...outside, join(root, "gone.wav")));
-        request = { projectFile, projectId: project.id, branchId: main.id, headVersionId: null, parentVersionId: null, message: "First" };
+        request = { projectFile, account: (await api.me()).id, projectId: project.id, branchId: main.id, headVersionId: null, parentVersionId: null, message: "First" };
     });
     afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -76,7 +78,45 @@ describe.skipIf(!baseUrl)("a save on the StemHub API", () => {
 
     it("refuses a save on an outdated version, and keeps it", async () => {
         const { save } = await prepareSave(request, { store, documents: join(root, "Documents") });
-        await expect(sendSave(save, { api, store })).rejects.toMatchObject({ kind: "outdated_save" });
+        await expect(sendSave(save, { api, store })).rejects.toMatchObject({ name: "BranchRefused", cause: { kind: "outdated_save" } });
         expect((await store.list()).saves.map(({ version }) => version.version_id)).toEqual([save.version.version_id]);
+    });
+
+    it("puts a save on a new branch when someone saved meanwhile, through a restart", async () => {
+        const projectFile = add("Late/Late.flp", "mine 1");
+        const project = await api.createProject("Late");
+        const main = (await api.listBranches(project.id))[0] ?? (await api.createBranch(project.id, "main", null));
+        const signedIn = async () => ({ account: request.account, api });
+        const workingCopies = await WorkingCopies.open(join(root, "working-copies.json"));
+        const options = { store: new SaveStore(join(root, "queue")), workingCopies, api, signedIn, knownAccount: () => request.account, documents: join(root, "Documents") };
+        await workingCopies.set({ file: projectFile, account: request.account, project_id: project.id, branch_id: main.id, version_id: null, sha256: null, approved_outside: [] });
+        const queue = await SaveQueue.open(options);
+        await queue.save({ projectFile, message: "mine 1" });
+        const sent = () => vi.waitFor(() => expect(queue.list()).toEqual([]), 5000);
+        await sent();
+        await queue.close();
+        const first = workingCopies.find(projectFile)!.version_id!;
+
+        // Two saves offline, while someone else saves.
+        const cut = await SaveQueue.open({ ...options, signedIn: () => Promise.reject(networkError("offline")) });
+        for (const message of ["mine 2", "mine 3"]) {
+            writeFileSync(projectFile, message);
+            await cut.save({ projectFile, message });
+        }
+        await cut.close();
+        const theirs = await prepareSave({ ...request, projectFile: add("Theirs/Late.flp", "theirs"), projectId: project.id, branchId: main.id, headVersionId: first, parentVersionId: first, message: "theirs" }, options);
+        await sendSave(theirs.save, options);
+
+        const back = await SaveQueue.open(options);
+        await vi.waitFor(() => expect(back.list()).toEqual([]), 5000);
+        await back.close();
+        const branches = await api.listBranches(project.id);
+        const own = branches.find(({ id }) => id !== main.id)!;
+        const messages = async (branch: string) => (await api.listVersions(branch, { limit: 10 })).map(({ message }) => message);
+        expect(branches).toHaveLength(2);
+        expect(own).toMatchObject({ start_version_id: first, name: expect.stringMatching(/^main \d{4}-/) });
+        expect(await messages(own.id)).toEqual(["mine 3", "mine 2"]);
+        expect(await messages(main.id)).toEqual(["theirs", "mine 1"]);
+        expect(workingCopies.find(projectFile)?.branch_id).toBe(own.id);
     });
 });

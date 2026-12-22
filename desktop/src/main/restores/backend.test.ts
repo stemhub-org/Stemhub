@@ -27,7 +27,7 @@ describe.skipIf(!baseUrl)("a restore from the StemHub API", () => {
         return file;
     };
     const save = async (projectFile: string, parent: string | null) => {
-        const request: SaveRequest = { ...ids, projectFile, headVersionId: parent, parentVersionId: parent, message: null };
+        const request: SaveRequest = { ...ids, account: (await api.me()).id, projectFile, headVersionId: parent, parentVersionId: parent, message: null };
         return (await prepareSave(request, { store, documents })).save;
     };
 

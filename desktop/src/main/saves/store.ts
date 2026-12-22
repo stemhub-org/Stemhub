@@ -14,6 +14,8 @@ import { FileUnreadable, SaveError } from "./errors";
 
 const saveSchema = z.object({
     format: z.literal(1),
+    /** The user who made it: never sent with another's sign-in. */
+    account: z.guid(),
     project_id: z.guid(),
     branch_id: z.guid(),
     /** The file saved, on this computer. */
@@ -29,6 +31,11 @@ const saveSchema = z.object({
     }),
     /** The version's files that come from outside the project's folder, and where from. */
     outside: z.array(z.object({ path: manifestPathSchema, source: z.string() })),
+    /** Whether the user agreed to upload those. */
+    approved: z.boolean(),
+    /** The branch made for this save, when it couldn't go on the one it was meant for. Named first,
+     * then created (`id`): a crash in between doesn't make two. */
+    own_branch: z.object({ name: z.string(), id: z.guid().nullable() }).nullable(),
     /** What the project uses that isn't in the version. */
     unsaved: z.array(z.object({ name: z.string(), reason: z.enum(["missing", "network", "unreadable"]) })),
 });
@@ -107,6 +114,11 @@ export class SaveStore {
             }
         }
         return { saves: saves.toSorted((a, b) => (a.created_at < b.created_at ? -1 : 1)), unreadable };
+    }
+
+    /** Writes what changed in a save still to send. */
+    update(save: Save): Promise<void> {
+        return this.inTurn(() => this.write(save));
     }
 
     /** Forgets a save, once it is on the server or no longer wanted. */

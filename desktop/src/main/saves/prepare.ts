@@ -12,6 +12,8 @@ const MAX_MESSAGE_LENGTH = 500;
 
 export interface SaveRequest {
     projectFile: string;
+    /** The user saving. */
+    account: string;
     projectId: string;
     branchId: string;
     /** The branch's latest version as the app knows it. */
@@ -19,6 +21,8 @@ export interface SaveRequest {
     /** The version the project file comes from. */
     parentVersionId: string | null;
     message: string | null;
+    /** The samples from outside the project's folder that the user already agreed to upload. */
+    approvedOutside?: readonly string[];
 }
 
 export interface PrepareOptions {
@@ -107,8 +111,11 @@ function saveOf(request: SaveRequest, dawName: string, collected: Collected, pro
         ...collected.unsaved,
         ...files.filter(({ path }) => !isSaved(path)).map(({ source }) => ({ name: basename(source), reason: "unreadable" as const })),
     ];
+    const outside = files.filter((file) => file.outside && isSaved(file.path)).map(({ path, source }) => ({ path, source }));
+    const approved = new Set(request.approvedOutside);
     return {
         format: 1,
+        account: request.account,
         project_id: request.projectId,
         branch_id: request.branchId,
         project_file: request.projectFile,
@@ -131,7 +138,9 @@ function saveOf(request: SaveRequest, dawName: string, collected: Collected, pro
                 })),
             },
         },
-        outside: files.filter(({ outside, path }) => outside && isSaved(path)).map(({ path, source }) => ({ path, source })),
+        outside,
+        approved: outside.every(({ source }) => approved.has(source)),
+        own_branch: null,
         unsaved,
     };
 }

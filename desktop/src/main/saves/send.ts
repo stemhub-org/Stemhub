@@ -4,6 +4,7 @@ import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { Version } from "../api/schemas";
 import { filesOf } from "../files/manifest";
+import { BranchRefused } from "./errors";
 import type { Save, SaveStore } from "./store";
 
 export interface SendOptions {
@@ -14,7 +15,8 @@ export interface SendOptions {
     onProgress?: (done: number, total: number) => void;
 }
 
-/** Creates the version, then forgets the local copy. If it fails, the save stays in the store. */
+/** Creates the version, then forgets the local copy. If it fails, the save stays in the store.
+ * Fails with `BranchRefused` when it could go on another branch. */
 export async function sendSave(save: Save, options: SendOptions): Promise<Version> {
     const { api, store, signal } = options;
     const files = [...new Set(filesOf(save.version.manifest).map(({ sha256 }) => sha256))];
@@ -27,7 +29,10 @@ export async function sendSave(save: Save, options: SendOptions): Promise<Versio
 }
 
 async function createVersion(save: Save, options: SendOptions): Promise<Version> {
-    const create = () => options.api.createVersion(save.branch_id, save.version);
+    const create = () =>
+        options.api.createVersion(save.branch_id, save.version).catch((error: unknown) => {
+            throw isAboutBranch(error) ? new BranchRefused(error) : error;
+        });
     try {
         return await create();
     } catch (error) {
@@ -37,6 +42,9 @@ async function createVersion(save: Save, options: SendOptions): Promise<Version>
         return create();
     }
 }
+
+const isAboutBranch = (error: unknown): error is ApiError =>
+    error instanceof ApiError && (error.kind === "outdated_save" || (error.kind === "refused" && [400, 404].includes(error.status)));
 
 async function upload(missing: readonly string[], save: Save, { api, store, signal, onProgress }: SendOptions): Promise<void> {
     const own = new Set(filesOf(save.version.manifest).map(({ sha256 }) => sha256));
