@@ -14,6 +14,7 @@ from stemhub.fl_mixer import (
     load_fl_mixer,
     parse_fl_mixer,
 )
+from stemhub.storage import FetchedFile
 
 
 class FakePlugin:
@@ -97,9 +98,9 @@ class FakeStorage:
     def __init__(self, blob_file: Path) -> None:
         self.blob_file = blob_file
 
-    def resolve_blob_path(self, storage_uri: str) -> Path:
+    def fetch_blob(self, storage_uri: str) -> FetchedFile:
         del storage_uri
-        return self.blob_file
+        return FetchedFile(self.blob_file, is_copy=False)
 
 
 def test_parse_fl_mixer_normalizes_inserts_and_effect_slots() -> None:

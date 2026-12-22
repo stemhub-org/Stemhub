@@ -99,18 +99,18 @@ def load_fl_mixer(
     ensure_pyflp_available()
     pyflp = importlib.import_module("pyflp")
 
-    flp_path = storage.resolve_blob_path(storage_uri)
-    flp_bytes = flp_path.read_bytes()
-    try:
-        project = pyflp.parse(flp_path)
-    except Exception as exc:  # pragma: no cover - parser internals vary by FLP shape
-        return FlMixer(
-            inserts=(),
-            flp_sha256=hashlib.sha256(flp_bytes).hexdigest(),
-            flp_size_bytes=len(flp_bytes),
-            mixer_supported=False,
-            parse_error=str(exc),
-        )
+    with storage.fetch_blob(storage_uri) as flp_path:
+        flp_bytes = flp_path.read_bytes()
+        try:
+            project = pyflp.parse(flp_path)
+        except Exception as exc:  # pragma: no cover - parser internals vary by FLP shape
+            return FlMixer(
+                inserts=(),
+                flp_sha256=hashlib.sha256(flp_bytes).hexdigest(),
+                flp_size_bytes=len(flp_bytes),
+                mixer_supported=False,
+                parse_error=str(exc),
+            )
 
     return parse_fl_mixer(
         project,

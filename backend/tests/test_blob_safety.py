@@ -21,7 +21,7 @@ from stemhub.models import Blob, Branch, Project, User, Version
 from stemhub.routers.blobs import CheckMissingRequest, check_missing, upload_blob
 from stemhub.routers.versions import create_version_from_manifest, delete_version
 from stemhub.schemas import VersionFromManifestCreate
-from stemhub.storage import LocalFilesystemStorageService
+from stemhub.storage import DiskStore, StorageService
 
 pytestmark = requires_postgres
 
@@ -80,7 +80,7 @@ async def _ref_counts(sessions) -> list[int]:
 async def _stored_files(sessions, storage) -> set[bytes]:
     async with sessions() as db:
         uris = (await db.execute(select(Blob.storage_uri))).scalars().all()
-    return {storage.resolve_blob_path(uri).read_bytes() for uri in uris}
+    return {storage.fetch_blob(uri).path.read_bytes() for uri in uris}
 
 
 def _hold_commit(db):
@@ -105,7 +105,7 @@ def _save(seed, db, parent_id=None):
 
 def test_two_versions_saved_at_once_are_both_counted(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (engine, sessions):
             seed = await _seed(sessions, storage)
             async with sessions() as first, sessions() as second:
@@ -123,7 +123,7 @@ def test_two_versions_saved_at_once_are_both_counted(tmp_path):
 
 def test_a_version_deleted_twice_at_once_is_only_discounted_once(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (engine, sessions):
             seed = await _seed(sessions, storage, versions=2)
             async with sessions() as first, sessions() as second:
@@ -148,7 +148,7 @@ def test_a_version_deleted_twice_at_once_is_only_discounted_once(tmp_path):
 
 def test_cleanup_erases_unused_files_and_their_rows(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (_, sessions):
             await _seed(sessions, storage)
             async with sessions() as db:
@@ -161,7 +161,7 @@ def test_cleanup_erases_unused_files_and_their_rows(tmp_path):
 
 def test_cleanup_ignores_files_in_use(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (_, sessions):
             await _seed(sessions, storage, versions=1)
             async with sessions() as db:
@@ -172,7 +172,7 @@ def test_cleanup_ignores_files_in_use(tmp_path):
 
 def test_cleanup_keeps_recent_files_a_save_may_be_about_to_use(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (_, sessions):
             await _seed(sessions, storage, age=timedelta(hours=1))
             async with sessions() as db:
@@ -183,7 +183,7 @@ def test_cleanup_keeps_recent_files_a_save_may_be_about_to_use(tmp_path):
 
 def test_cleanup_keeps_used_files_whose_count_is_wrong_and_repairs_it(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (_, sessions):
             await _seed(sessions, storage, versions=2, ref_count=0)
             async with sessions() as db:
@@ -196,7 +196,7 @@ def test_cleanup_keeps_used_files_whose_count_is_wrong_and_repairs_it(tmp_path):
 
 def test_cleanup_leaves_the_files_of_a_save_in_progress(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (_, sessions):
             seed = await _seed(sessions, storage)
             async with sessions() as saving, sessions() as cleaning:
@@ -214,12 +214,12 @@ def test_cleanup_leaves_the_files_of_a_save_in_progress(tmp_path):
     asyncio.run(scenario())
 
 
-class _FailsOnce(LocalFilesystemStorageService):
+class _FailsOnce(StorageService):
     """The first deletion fails with an error the storage layer didn't wrap,
     after erasing the file when ``erases`` is set (a timeout on the answer)."""
 
     def __init__(self, root, *, erases: bool):
-        super().__init__(root)
+        super().__init__(DiskStore(root))
         self.erases, self.failed = erases, False
 
     def delete_blob(self, storage_uri):
@@ -310,7 +310,7 @@ def test_cleanup_leaves_a_file_uploaded_again_since_it_was_listed(tmp_path, monk
 
 def test_deleting_a_version_while_its_child_is_saved_does_not_deadlock(tmp_path):
     async def scenario():
-        storage = LocalFilesystemStorageService(tmp_path)
+        storage = StorageService(DiskStore(tmp_path))
         async with database() as (engine, sessions):
             seed = await _seed(sessions, storage, versions=1)
             [parent_id] = seed.version_ids

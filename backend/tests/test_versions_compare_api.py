@@ -19,7 +19,8 @@ from stemhub.models import Blob, User, Version
 from stemhub import mixer_compare as mixer_compare_module
 from stemhub.routers import versions as versions_router_module
 from stemhub.routers.versions import router as versions_router
-from stemhub.storage import get_storage_service
+from stemhub.mixer_compare import _mixer_read_error_detail
+from stemhub.storage import StorageError, get_storage_service
 
 
 class DummyAsyncSession:
@@ -531,3 +532,8 @@ def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and
 
     assert response.status_code == 200
     assert response.json()["changes"] == []
+
+
+def test_a_storage_failure_does_not_reveal_the_provider() -> None:
+    detail = _mixer_read_error_detail(StorageError("gcs: 403 https://storage.example/private-bucket"))
+    assert detail == "The project file of this version can't be read from storage right now."

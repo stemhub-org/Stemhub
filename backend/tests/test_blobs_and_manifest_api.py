@@ -28,7 +28,7 @@ from stemhub.database import get_db
 from stemhub.models import Blob, Branch, Collaborator, Project, User, Version
 from stemhub.routers.blobs import router as blobs_router
 from stemhub.routers.versions import router as versions_router
-from stemhub.storage import LocalFilesystemStorageService, get_storage_service
+from stemhub.storage import DiskStore, StorageService, get_storage_service
 
 
 # ── Fixtures ──
@@ -236,7 +236,7 @@ def test_blob_upload_stores_bytes_and_row(tmp_path) -> None:
     project = _project(user.id)
     branch = _branch(project.id)
     session = FakeSession(user=user, project=project, branch=branch)
-    storage = LocalFilesystemStorageService(tmp_path)
+    storage = StorageService(DiskStore(tmp_path))
     client = _make_client(session, storage)
 
     payload = b"hello world"
@@ -259,7 +259,7 @@ def test_blob_upload_rejects_sha_mismatch(tmp_path) -> None:
     project = _project(user.id)
     branch = _branch(project.id)
     session = FakeSession(user=user, project=project, branch=branch)
-    storage = LocalFilesystemStorageService(tmp_path)
+    storage = StorageService(DiskStore(tmp_path))
     client = _make_client(session, storage)
 
     # Claim a hash that doesn't match the bytes.
@@ -277,7 +277,7 @@ def test_a_refused_upload_leaves_the_stored_file_with_the_same_bytes(tmp_path) -
     # A project file changed back to an earlier state between hashing and
     # uploading: its bytes are already stored, under their own hash.
     session = _new_session()
-    storage = LocalFilesystemStorageService(tmp_path)
+    storage = StorageService(DiskStore(tmp_path))
     client = _make_client(session, storage)
     earlier = b"version 1"
     earlier_sha = hashlib.sha256(earlier).hexdigest()
@@ -287,7 +287,7 @@ def test_a_refused_upload_leaves_the_stored_file_with_the_same_bytes(tmp_path) -
     response = client.put(f"{url}/{'0' * 64}", files={"file": ("song.flp", io.BytesIO(earlier))})
 
     assert response.status_code == 400
-    assert storage.resolve_blob_path(session.blobs[0].storage_uri).read_bytes() == earlier
+    assert storage.fetch_blob(session.blobs[0].storage_uri).path.read_bytes() == earlier
 
 
 # ── from-manifest tests ──
@@ -367,7 +367,7 @@ def test_create_version_from_manifest_bumps_ref_count(tmp_path) -> None:
         created_at=datetime.now(timezone.utc),
     ))
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{branch.id}/versions/from-manifest",
         json={
@@ -392,7 +392,7 @@ def test_create_version_from_a_v2_manifest_stores_it_as_sent(tmp_path) -> None:
     _add_blob(session, kick_sha)
     manifest = _manifest_v2(project_sha, 10, [(kick_sha, 20, "Samples/kick.wav")])
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"message": "v2 save", "manifest": manifest},
@@ -415,7 +415,7 @@ def test_create_version_drops_v1_fields_that_are_never_read(tmp_path) -> None:
     manifest = _manifest(project_sha, 10, kick_sha, 20)
     manifest["mixer_state"] = {"inserts": []}
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -433,7 +433,7 @@ def test_create_version_reads_a_manifest_without_a_version_as_v1(tmp_path) -> No
     manifest = _manifest(project_sha, 10, kick_sha, 20)
     del manifest["manifest_version"]
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -448,7 +448,7 @@ def test_create_version_rejects_an_unknown_manifest_version(tmp_path) -> None:
     manifest = _manifest_v2("1" * 64, 10, [])
     manifest["manifest_version"] = 3
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -468,7 +468,7 @@ def test_create_version_rejects_a_v2_manifest_that_also_lists_tracks(tmp_path) -
     manifest = _manifest_v2(project_sha, 10, [(kick_sha, 20, "Samples/kick.wav")])
     manifest["tracks"] = [{"sha256": snare_sha, "size_bytes": 30, "filename": "snare.wav", "name": "Snare"}]
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -488,7 +488,7 @@ def test_create_version_rejects_a_v1_manifest_that_also_lists_assets(tmp_path) -
     manifest = _manifest(project_sha, 10, kick_sha, 20)
     manifest["assets"] = [{"sha256": snare_sha, "size_bytes": 30, "path": "Samples/snare.wav"}]
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -506,7 +506,7 @@ def test_create_version_accepts_commit_message_as_an_alias_of_message(tmp_path) 
     project_sha = "1" * 64
     _add_blob(session, project_sha)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"commit_message": "old plugin", "manifest": _manifest_v2(project_sha, 10, [])},
@@ -524,7 +524,7 @@ def test_create_version_without_a_message_stores_none(tmp_path) -> None:
     project_sha = "1" * 64
     _add_blob(session, project_sha)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": _manifest_v2(project_sha, 10, [])},
@@ -542,7 +542,7 @@ def test_create_version_stores_the_old_plugin_placeholder_as_no_message(tmp_path
     project_sha = "1" * 64
     _add_blob(session, project_sha)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={message_field: "Save from plugin", "manifest": _manifest_v2(project_sha, 10, [])},
@@ -560,7 +560,7 @@ def test_create_version_keeps_messages_that_only_resemble_the_placeholder(tmp_pa
     project_sha = "1" * 64
     _add_blob(session, project_sha)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"message": message, "manifest": _manifest_v2(project_sha, 10, [])},
@@ -577,7 +577,7 @@ def test_create_version_normalizes_source_daw_case_and_spacing(tmp_path) -> None
     manifest = _manifest_v2(project_sha, 10, [])
     manifest["source_daw"] = "  ableton   LIVE "
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -596,7 +596,7 @@ def test_create_version_rejects_an_unsupported_source_daw(tmp_path) -> None:
     manifest = _manifest_v2(project_sha, 10, [])
     manifest["source_daw"] = "Logic Pro"
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"manifest": manifest},
@@ -625,7 +625,7 @@ def _session_for_a_non_owner(*, is_public: bool = False, role: str | None = None
 
 
 def _post_v2_version(session: FakeSession, tmp_path):
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     manifest = _manifest_v2("1" * 64, 10, [("2" * 64, 20, "Samples/kick.wav")])
     return client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
@@ -673,7 +673,7 @@ def test_create_version_from_manifest_returns_409_when_blobs_missing(tmp_path) -
     proj_sha = "a" * 64
     asset_sha = "b" * 64
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.post(
         f"/branches/{branch.id}/versions/from-manifest",
         json={
@@ -718,7 +718,7 @@ def test_delete_cas_version_decrements_ref_count(tmp_path) -> None:
     )
     session.versions.append(version)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     response = client.delete(f"/versions/{version.id}")
     assert response.status_code == 204
     assert version.is_deleted is True
@@ -738,7 +738,7 @@ def test_ref_counts_return_to_their_start_after_creating_and_deleting_v1_and_v2_
     for sha, ref_count in start.items():
         _add_blob(session, sha, ref_count=ref_count)
 
-    client = _make_client(session, LocalFilesystemStorageService(tmp_path))
+    client = _make_client(session, StorageService(DiskStore(tmp_path)))
     v1_response = client.post(
         f"/branches/{session.branch.id}/versions/from-manifest",
         json={"commit_message": "v1", "manifest": _manifest(v1_project, 1, shared, 1)},

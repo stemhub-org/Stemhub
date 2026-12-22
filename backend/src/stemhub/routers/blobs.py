@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -20,6 +20,7 @@ from ._project_access import (
     get_project_with_read_access,
     get_project_with_write_access,
 )
+from ._stored_file_response import StoredFileResponse
 
 router = APIRouter(prefix="/projects/{project_id}/blobs", tags=["blobs"])
 
@@ -163,19 +164,19 @@ async def download_blob(
     if blob is None:
         raise HTTPException(status_code=404, detail="File not found")
 
-    # Backends that support presigned URLs (e.g. GCS) return one and we
-    # redirect the client to it — bytes never flow through the API server.
-    presigned = storage.get_blob_download_url(blob.storage_uri)
-    if presigned is not None:
-        return RedirectResponse(url=presigned, status_code=307)
+    # A store that can hand out temporary links sends the bytes itself: they
+    # never go through the API server.
+    url = storage.blob_download_url(blob.storage_uri)
+    if url is not None:
+        return RedirectResponse(url=url, status_code=307)
 
     try:
-        path = storage.resolve_blob_path(blob.storage_uri)
+        file = storage.fetch_blob(blob.storage_uri)
     except StorageNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    return FileResponse(
-        path=str(path),
+    return StoredFileResponse(
+        file,
         media_type=blob.mime_type or "application/octet-stream",
         headers={"X-Blob-SHA256": blob.sha256},
     )

@@ -15,7 +15,7 @@ from stemhub.blob_gc import sweep_orphan_blobs
 from stemhub.models import Blob, Branch, Project, PullRequest, User, Version
 from stemhub.routers import pull_requests
 from stemhub.routers.versions import delete_version
-from stemhub.storage import LocalFilesystemStorageService
+from stemhub.storage import DiskStore, StorageService
 
 pytestmark = requires_postgres
 
@@ -63,7 +63,7 @@ def test_promoted_files_survive_source_deletion_and_gc(tmp_path, manifest_versio
     async def scenario():
         async with _database() as (_, sessions):
             owner, project_id, target_id, source_id, pr_id = await _seed(sessions, manifest_version=manifest_version)
-            storage = LocalFilesystemStorageService(tmp_path)
+            storage = StorageService(DiskStore(tmp_path))
             for sha in ("a" * 64, "b" * 64):
                 (tmp_path / f"{sha}.bin").write_bytes(b"x")
             async with sessions() as db:
@@ -86,7 +86,7 @@ def test_promoted_files_survive_source_deletion_and_gc(tmp_path, manifest_versio
                 blobs = (await db.execute(select(Blob).where(Blob.project_id == project_id))).scalars().all()
                 assert len(blobs) == 2
                 assert all(blob.ref_count == 1 for blob in blobs)
-                assert all(storage.resolve_blob_path(blob.storage_uri).read_bytes() == b"x" for blob in blobs)
+                assert all(storage.fetch_blob(blob.storage_uri).path.read_bytes() == b"x" for blob in blobs)
                 promoted = (await db.execute(select(Version).where(Version.branch_id == target_id))).scalar_one()
                 assert not promoted.is_deleted
     asyncio.run(scenario())
@@ -98,7 +98,7 @@ def test_a_version_whose_files_are_gone_is_not_promoted(tmp_path, monkeypatch):
     async def scenario():
         async with _database() as (_, sessions):
             owner, project_id, target_id, source_id, pr_id = await _seed(sessions)
-            storage = LocalFilesystemStorageService(tmp_path)
+            storage = StorageService(DiskStore(tmp_path))
             lock_blobs = pull_requests.lock_blobs
 
             async def lock_after_the_erasure(db, **kwargs):

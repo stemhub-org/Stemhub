@@ -91,7 +91,7 @@ erDiagram
         string sha256 PK "hex SHA-256 of the bytes"
         bigint size_bytes
         string mime_type "best effort"
-        text storage_uri "localfs path or GCS object"
+        text storage_uri "store and key of the file"
         int ref_count "live manifests referencing it"
         datetime created_at
     }
@@ -337,7 +337,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | :--- | :--- | :--- | :--- |
 | `/projects/{pid}/blobs/check-missing` | `POST` | write | `{"sha256s": [...]}` (at most 1000) → `{"missing": [...]}`: the hashes the project doesn't store yet. |
 | `/projects/{pid}/blobs/{sha256}` | `PUT` | write | Upload one file (multipart field `file`). The server hashes the bytes and refuses a mismatch (`400`). Idempotent. |
-| `/projects/{pid}/blobs/{sha256}` | `GET` | read | Download one file: the bytes (header `X-Blob-SHA256`), or a `307` to a short-lived signed URL on GCS. |
+| `/projects/{pid}/blobs/{sha256}` | `GET` | read | Download one file: the bytes (header `X-Blob-SHA256`), or a `307` to a short-lived signed URL (GCS, S3/R2). |
 | `/api/admin/blobs/gc` | `POST` | admin | One pass of the sweep that deletes unreferenced blobs past the grace window. |
 
 ---

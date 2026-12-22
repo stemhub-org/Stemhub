@@ -3,6 +3,7 @@
 Shared by the version history (routers/versions.py) and the pull request diff
 (routers/pull_requests.py), so both describe a mixer change the same way.
 """
+import logging
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -14,6 +15,8 @@ from stemhub.manifests import FileRef, blob_refs
 from stemhub.models import Blob, Version
 from stemhub.schemas import MixerDiffChange, MixerDiffSummary
 from stemhub.storage import StorageError, StorageService
+
+logger = logging.getLogger(__name__)
 
 
 def _project_file_ref(version: Version) -> FileRef | None:
@@ -33,7 +36,11 @@ def is_fl_studio_version(version: Version) -> bool:
 
 
 def _mixer_read_error_detail(exc: Exception) -> str:
-    if isinstance(exc, (MixerReadError, StorageError, RuntimeError)):
+    if isinstance(exc, StorageError):
+        # The provider's own message can name the bucket or its address.
+        logger.error("Couldn't read a project file from storage", exc_info=exc)
+        return "The project file of this version can't be read from storage right now."
+    if isinstance(exc, (MixerReadError, RuntimeError)):
         return str(exc)
     return f"Failed to read the FL Studio project file: {exc}"
 

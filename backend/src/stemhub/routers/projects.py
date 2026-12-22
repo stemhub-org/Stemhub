@@ -5,7 +5,6 @@ from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
 from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -20,6 +19,7 @@ from stemhub.routers._project_access import (
     get_project_with_read_access,
     get_project_with_write_access,
 )
+from stemhub.routers._stored_file_response import StoredFileResponse
 from stemhub.schemas import (
     BranchResponse,
     OwnerSummary,
@@ -51,6 +51,12 @@ def _project_has_preview(storage: StorageService, project_id: UUID) -> bool:
     except Exception:
         logger.warning("Couldn't check the preview of project %s", project_id, exc_info=True)
         return False
+
+
+async def _lock_preview(db: AsyncSession, project_id: UUID) -> None:
+    """One change of a project's preview at a time, until the request ends:
+    two uploads at once would each delete the other's file."""
+    await db.execute(select(Project.id).where(Project.id == project_id).with_for_update(key_share=True))
 
 
 def _resolve_media_type(file_path: Path) -> str:
@@ -224,6 +230,7 @@ async def upload_project_preview(
     if extension not in {".wav", ".mp3", ".ogg", ".flac"}:
         raise HTTPException(status_code=400, detail="Unsupported preview audio format")
 
+    await _lock_preview(db, project.id)
     storage.store_project_preview(
         project_id=project.id,
         filename=preview.filename,
@@ -246,14 +253,14 @@ async def download_project_preview(
     )
 
     try:
-        preview_path = storage.resolve_project_preview_path(project.id)
+        preview = storage.fetch_project_preview(project.id)
     except StorageNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    return FileResponse(
-        path=preview_path,
-        media_type=_resolve_media_type(preview_path),
-        filename=f"{project.name}-preview{preview_path.suffix or '.wav'}",
+    return StoredFileResponse(
+        preview,
+        media_type=_resolve_media_type(preview.path),
+        filename=f"{project.name}-preview{preview.path.suffix or '.wav'}",
     )
 
 
@@ -267,6 +274,7 @@ async def delete_project_preview(
     project = await get_project_with_write_access(
         project_id=project_id, current_user=current_user, db=db
     )
+    await _lock_preview(db, project.id)
     storage.delete_project_preview(project.id)
 
 @router.put("/{project_id}", response_model=ProjectResponse)
