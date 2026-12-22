@@ -704,6 +704,34 @@ class ProducerResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
+class PublicProfileResponse(BaseModel):
+    """GET /users/{username}: what anyone signed in sees of a producer.
+    No email or account flags (issue #352)."""
+    id: UUID
+    username: str
+    avatar_url: Optional[str] = None
+    bio: Optional[str] = None
+    location: Optional[str] = None
+    website: Optional[str] = None
+    genres: Optional[list[str]] = None
+    created_at: datetime
+    follower_count: int
+    following_count: int
+    public_project_count: int
+    # Followers gained over the last 24 hours, the "+N" of the profile.
+    new_followers_24h: int
+    # Whether the signed-in user follows this producer.
+    is_following: bool
+
+
+class FollowUserResponse(BaseModel):
+    """A producer in a followers or following list."""
+    id: UUID
+    username: str
+    avatar_url: Optional[str] = None
+    followed_at: datetime
+
 class ChallengeResponse(BaseModel):
     id: UUID
     title: str
