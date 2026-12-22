@@ -1,4 +1,4 @@
-"""Comparing the FL Studio mixers of two versions.
+"""Comparing the mixers of two versions, whatever their DAW.
 
 Shared by the version history (routers/versions.py) and the pull request diff
 (routers/pull_requests.py), so both describe a mixer change the same way.
@@ -9,41 +9,35 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from stemhub.fl_mixer import FlMixer, MixerDiffResult, mixer_from_project_model
-from stemhub.manifests import FileRef, blob_refs
+from stemhub.daws import ProjectReadError, adapter_for, readable_daws
+from stemhub.manifests import blob_refs
+from stemhub.mixer_diff import Mixer, MixerDiffResult, mixer_from_project_model
 from stemhub.models import Version
+from stemhub.project_model.cache import model_for_version
 from stemhub.schemas import MixerDiffChange, MixerDiffSummary
 from stemhub.storage import StorageError, StorageService
-from stemhub.project_model.cache import model_for_version
-from stemhub.project_model.fl_reader import ProjectReadError
 
 logger = logging.getLogger(__name__)
 
 
-def _project_file_ref(version: Version) -> FileRef | None:
-    project_file, _ = blob_refs(version.manifest_json)
-    return project_file
-
-
-def is_fl_studio_version(version: Version) -> bool:
-    # Stored rows are read as they are (source_daw is only normalized on write).
-    if version.source_daw:
-        return version.source_daw.strip().casefold() == "fl studio"
-    if version.source_project_filename and version.source_project_filename.lower().endswith(".flp"):
-        return True
-    project_file = _project_file_ref(version)
-    path = project_file.path if project_file else None
-    return path is not None and path.lower().endswith(".flp")
+def why_not_comparable(base: Version, target: Version) -> str | None:
+    """What prevents comparing two versions whatever their files hold, if anything."""
+    adapters = (adapter_for(base), adapter_for(target))
+    if any(adapter is None or adapter.reader is None for adapter in adapters):
+        return f"Only {readable_daws()} projects can be compared"
+    if adapters[0] is not adapters[1]:
+        return "Only projects of the same DAW can be compared"
+    return None
 
 
 def _mixer_read_error_detail(exc: Exception) -> str:
-    if isinstance(exc, StorageError):
-        # The provider's own message can name the bucket or its address.
-        logger.error("Couldn't read a project file from storage", exc_info=exc)
-        return "The project file of this version can't be read from storage right now."
     if isinstance(exc, ProjectReadError):
         return str(exc)
-    return "The FL Studio project file could not be read. Retry shortly."
+    # Any other message can name the storage provider's address or a path.
+    logger.error("Couldn't read a project file", exc_info=exc)
+    if isinstance(exc, StorageError):
+        return "The project file of this version can't be read from storage right now."
+    return "The project file of this version could not be read. Retry shortly."
 
 
 async def load_mixer_for_compare(
@@ -52,8 +46,8 @@ async def load_mixer_for_compare(
     project_id: UUID,
     db: AsyncSession,
     storage: StorageService,
-) -> FlMixer:
-    project_file = _project_file_ref(version)
+) -> Mixer:
+    project_file, _ = blob_refs(version.manifest_json)
     if project_file is None:
         raise HTTPException(status_code=422, detail="This version has no project file to compare.")
 

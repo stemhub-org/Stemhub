@@ -1,7 +1,7 @@
 """Read FL 20–2025 musical content without retaining private paths or parser errors.
 
 Only schema fields are copied. An unreadable section is reported in unsupported,
-independently of the other sections. Bump EXTRACTOR_VERSION whenever extraction
+independently of the other sections. Bump READER_VERSION whenever extraction
 semantics change; the parser pin is part of the persistent cache key too.
 """
 
@@ -15,16 +15,15 @@ from typing import Any, Callable
 
 from pydantic import TypeAdapter
 
+from stemhub.daws.base import ProjectReadError
 from stemhub.parser_version import PYFLP_COMMIT
-from . import schema as s, units as u
-from .flp_events import parse as parse_events, fl_version
-from .references import check_references
+from stemhub.project_model import schema as s
+from stemhub.project_model.references import check_references
 
-EXTRACTOR_VERSION = f"0.1.0-{PYFLP_COMMIT}"
+from . import units as u
+from .flp_events import fl_version, parse as parse_events
 
-
-class ProjectReadError(ValueError):
-    pass
+READER_VERSION = f"fl_studio-0.1.0-{PYFLP_COMMIT}"
 
 
 def read_flp(path: Path) -> s.ProjectModel:

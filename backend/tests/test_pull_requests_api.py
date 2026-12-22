@@ -36,7 +36,7 @@ from sqlalchemy.sql.selectable import Select
 
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
-from stemhub.fl_mixer import FlMixer, FlMixerInsert
+from stemhub.mixer_diff import Mixer, MixerInsert
 from stemhub.models import Blob, Branch, Collaborator, Project, PullRequest, User, Version
 from stemhub.routers import pull_requests as pull_requests_module
 from stemhub.routers.pull_requests import router as pull_requests_router
@@ -971,9 +971,9 @@ def test_accept_counts_distinct_project_scoped_blobs_atomically(manifest_version
 # ── Diff (issue #254) ──
 
 
-def _mixer(*, kick_volume: int) -> FlMixer:
-    return FlMixer(
-        inserts=(FlMixerInsert(index=1, name="Kick", enabled=True, volume=kick_volume, pan=0, slots=()),)
+def _mixer(*, kick_volume: int) -> Mixer:
+    return Mixer(
+        inserts=(MixerInsert(index=1, name="Kick", enabled=True, volume=kick_volume, pan=0, slots=()),)
     )
 
 
@@ -985,7 +985,7 @@ def _diff_session(*, target_has_head: bool = True):
     return session, main, feature, pr, main_head, feature_head
 
 
-def _stub_mixers(monkeypatch, mixers: dict[uuid.UUID, FlMixer | Exception]) -> None:
+def _stub_mixers(monkeypatch, mixers: dict[uuid.UUID, Mixer | Exception]) -> None:
     """Answer the project-file read with a mixer (or a failure) per version."""
 
     async def fake_load_mixer_for_compare(*, version, project_id, db, storage):
@@ -1104,15 +1104,15 @@ def test_diff_reports_an_unreadable_project_file_instead_of_failing(monkeypatch)
 @pytest.mark.parametrize(
     ("unreadable", "reason"),
     [
-        ("source", "The mixer of the source branch's FL Studio project could not be read"),
-        ("target", "The mixer of the target branch's FL Studio project could not be read"),
+        ("source", "The mixer of the source branch's project could not be read"),
+        ("target", "The mixer of the target branch's project could not be read"),
     ],
 )
 def test_diff_reports_a_project_whose_mixer_cannot_be_parsed(monkeypatch, unreadable: str, reason: str) -> None:
     """A project file the parser cannot read loads as an empty mixer; comparing
     it would list every insert of the other side as added or removed."""
     session, _, _, pr, main_head, feature_head = _diff_session()
-    broken = FlMixer(inserts=(), mixer_supported=False, parse_error="unknown event")
+    broken = Mixer(inserts=(), mixer_supported=False)
     mixers = {main_head.id: _mixer(kick_volume=100), feature_head.id: _mixer(kick_volume=110)}
     mixers[feature_head.id if unreadable == "source" else main_head.id] = broken
     _stub_mixers(monkeypatch, mixers)

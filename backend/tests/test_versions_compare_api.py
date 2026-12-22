@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
-from stemhub.fl_mixer import (
-    FlEffectSlot,
-    FlMixer,
-    FlMixerInsert,
+from stemhub.mixer_diff import (
+    EffectSlot,
+    Mixer,
+    MixerInsert,
 )
 from stemhub.models import Blob, User, Version
 from stemhub import mixer_compare as mixer_compare_module
@@ -111,7 +111,7 @@ def _create_test_client(
 ):
     """Build a TestClient with fake branch/version lookups and (optionally) a
     faked mixer loader. ``load_mixer_side_effect`` receives the Version
-    being loaded and returns an FlMixer (or raises)."""
+    being loaded and returns an Mixer (or raises)."""
     app = FastAPI()
     app.include_router(versions_router)
     session = session if session is not None else DummyAsyncSession()
@@ -163,16 +163,16 @@ def test_compare_versions_returns_mixer_diff(monkeypatch) -> None:
     target_version = _build_version(branch_id=branch_id)
 
     mixers = {
-        base_version.id: FlMixer(
+        base_version.id: Mixer(
             inserts=(
-                FlMixerInsert(
+                MixerInsert(
                     index=5,
                     name="Drums",
                     enabled=True,
                     volume=12800,
                     pan=0,
                     slots=(
-                        FlEffectSlot(
+                        EffectSlot(
                             index=2,
                             name="Balance",
                             internal_name="Fruity Balance",
@@ -184,16 +184,16 @@ def test_compare_versions_returns_mixer_diff(monkeypatch) -> None:
                 ),
             )
         ),
-        target_version.id: FlMixer(
+        target_version.id: Mixer(
             inserts=(
-                FlMixerInsert(
+                MixerInsert(
                     index=5,
                     name="Drums",
                     enabled=True,
                     volume=14120,
                     pan=0,
                     slots=(
-                        FlEffectSlot(
+                        EffectSlot(
                             index=2,
                             name="Soft Clipper",
                             internal_name="Fruity Soft Clipper",
@@ -240,9 +240,9 @@ def test_compare_versions_returns_empty_diff_when_mixers_match(monkeypatch) -> N
     current_user = _build_user()
     base_version = _build_version(branch_id=branch_id)
     target_version = _build_version(branch_id=branch_id)
-    mixer = FlMixer(
+    mixer = Mixer(
         inserts=(
-            FlMixerInsert(
+            MixerInsert(
                 index=0,
                 name="Master",
                 enabled=True,
@@ -317,7 +317,7 @@ def test_compare_versions_rejects_non_fl_studio_versions(monkeypatch) -> None:
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Only FL Studio versions can be compared"
+    assert response.json()["detail"] == "Only FL Studio projects can be compared"
 
 
 def test_compare_versions_returns_parser_errors_as_validation_failures(monkeypatch) -> None:
@@ -455,7 +455,7 @@ def test_compare_versions_surfaces_mixer_read_errors(monkeypatch) -> None:
     stored = Blob(project_id=uuid.uuid4(), sha256="a" * 64, size_bytes=1024, storage_uri="projects/x/blobs/aa/a")
 
     async def raise_read_error(**kwargs):
-        from stemhub.project_model.fl_reader import ProjectReadError
+        from stemhub.daws.fl_studio.reader import ProjectReadError
         raise ProjectReadError("This version has no project file to read.")
 
     monkeypatch.setattr(mixer_compare_module, "model_for_version", raise_read_error)
@@ -499,7 +499,7 @@ def test_compare_versions_wraps_unexpected_read_failures_without_internal_terms(
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "The FL Studio project file could not be read. Retry shortly."
+    assert response.json()["detail"] == "The project file of this version could not be read. Retry shortly."
 
 
 def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and_v2_manifests(monkeypatch) -> None:
@@ -517,7 +517,7 @@ def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and
         project_file_path="Song.flp",
         manifest_version=2,
     )
-    mixer = FlMixer(inserts=())
+    mixer = Mixer(inserts=())
 
     client = _create_test_client(
         monkeypatch=monkeypatch,

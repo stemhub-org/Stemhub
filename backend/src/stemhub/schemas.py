@@ -438,7 +438,7 @@ class MixerDiffSummary(BaseModel):
 
 class MixerDiffChange(BaseModel):
     type: str
-    # FL Studio numbering (Master = 0); None for project-level changes (project_file_changed).
+    # Master = 0; None for project-level changes (project_file_changed).
     insert_index: Optional[int] = None
     insert_name: Optional[str] = None
     slot_index: Optional[int] = None
@@ -459,7 +459,7 @@ class PullRequestDiffResponse(BaseModel):
     latest version. Anything that prevents a comparison is a status, not an
     error, so the pull request page always renders:
     - compared: summary and changes are set;
-    - unsupported: not an FL Studio project, or its file cannot be read
+    - unsupported: a DAW whose projects cannot be compared, or an unreadable file
       (status_message says which);
     - no_source_version / no_target_version: that branch has no version;
     - target_moved: the target got new versions since the pull request was

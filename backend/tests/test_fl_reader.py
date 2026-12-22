@@ -10,9 +10,9 @@ import pytest
 from flp_helpers import REFERENCE, MULTI_CHANNEL, CORRUPTED_DIR, fl2025_file
 from test_parser_regressions import _fl_24_2_project
 from stemhub.parser_version import PYFLP_COMMIT
-from stemhub.project_model.fl_reader import read_flp, model_from_project, ProjectReadError, _Reader
+from stemhub.daws.fl_studio.reader import read_flp, model_from_project, ProjectReadError, _Reader
 from stemhub.project_model import validate_document
-from stemhub.fl_mixer import mixer_from_project_model, diff_fl_mixers
+from stemhub.mixer_diff import mixer_from_project_model, diff_mixers
 
 GOLDENS = Path(__file__).parent / "fixtures" / "project_model" / "goldens"
 
@@ -101,7 +101,7 @@ def test_broken_section_does_not_discard_other_sections():
 
 
 def test_corrupt_typed_event_keeps_unrelated_music(tmp_path):
-    from stemhub.project_model.flp_events import parse, serialize, Event
+    from stemhub.daws.fl_studio.flp_events import parse, serialize, Event
     from dataclasses import replace
 
     raw = parse(REFERENCE.read_bytes())
@@ -154,15 +154,15 @@ def test_sparse_default_inserts_do_not_look_deleted():
     dense = mixer_from_project_model(document)
     document["mixer"]["inserts"] = []
     sparse = mixer_from_project_model(document)
-    assert diff_fl_mixers(dense, sparse).summary.total_changes == 0
+    assert diff_mixers(dense, sparse).summary.total_changes == 0
 
 
 def test_unreadable_mixer_does_not_report_deletions():
     good = mixer_from_project_model(read_flp(REFERENCE).model_dump(mode="json"), sha256="a")
     from dataclasses import replace
 
-    broken = replace(good, inserts=(), mixer_supported=False, flp_sha256="b")
-    result = diff_fl_mixers(good, broken)
+    broken = replace(good, inserts=(), mixer_supported=False, file_sha256="b")
+    result = diff_mixers(good, broken)
     assert [c.type for c in result.changes] == ["project_file_changed"]
 
 
@@ -176,7 +176,7 @@ def test_real_mixer_change_uses_model_units(tmp_path):
     after.write_bytes(data.replace(struct.pack("<i", 11000), struct.pack("<i", 6400), 1))
     base = mixer_from_project_model(read_flp(before).model_dump(mode="json"))
     target = mixer_from_project_model(read_flp(after).model_dump(mode="json"))
-    changes = diff_fl_mixers(base, target).changes
+    changes = diff_mixers(base, target).changes
     assert len(changes) == 1
     assert changes[0].type == "insert_volume_changed"
     assert changes[0].before == 11000 / 12800

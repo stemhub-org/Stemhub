@@ -8,8 +8,8 @@ function change(overrides: Partial<MixerDiffChange> = {}): MixerDiffChange {
         insert_index: 1,
         insert_name: "Kick",
         slot_index: null,
-        before: 100,
-        after: 120,
+        before: 1,
+        after: 1.2,
         message: "",
         ...overrides,
     };
@@ -39,17 +39,21 @@ describe("changeLabel", () => {
 
 describe("formatChangeValue", () => {
     it("formats each kind of value the diff returns", () => {
-        expect(formatChangeValue(true)).toBe("On");
-        expect(formatChangeValue(false)).toBe("Off");
-        expect(formatChangeValue(120)).toBe("120");
-        expect(formatChangeValue("Fruity Reeverb 2")).toBe("Fruity Reeverb 2");
-        expect(formatChangeValue(null)).toBe("—");
+        expect(formatChangeValue(true, "insert_enabled_changed")).toBe("On");
+        expect(formatChangeValue(false, "insert_enabled_changed")).toBe("Off");
+        expect(formatChangeValue(0.859375, "insert_volume_changed")).toBe("85.94%");
+        expect(formatChangeValue(1, "slot_dry_wet_changed")).toBe("100%");
+        expect(formatChangeValue(-0.3, "insert_pan_changed")).toBe("30% left");
+        expect(formatChangeValue(1, "insert_pan_changed")).toBe("100% right");
+        expect(formatChangeValue(0, "insert_pan_changed")).toBe("center");
+        expect(formatChangeValue("Fruity Reeverb 2", "slot_plugin_changed")).toBe("Fruity Reeverb 2");
+        expect(formatChangeValue(null, "slot_added")).toBe("—");
     });
 
     it("names an added or removed insert or effect", () => {
-        expect(formatChangeValue({ index: 2, plugin_name: "Fruity Limiter", name: "Limiter" })).toBe("Fruity Limiter");
-        expect(formatChangeValue({ index: 3, name: "Lead" })).toBe("Lead");
-        expect(formatChangeValue({ index: 3, name: null })).toBe("Present");
+        expect(formatChangeValue({ index: 2, plugin_name: "Fruity Limiter", name: "Limiter" }, "slot_added")).toBe("Fruity Limiter");
+        expect(formatChangeValue({ index: 3, name: "Lead" }, "slot_added")).toBe("Lead");
+        expect(formatChangeValue({ index: 3, name: null }, "slot_added")).toBe("Present");
     });
 });
 

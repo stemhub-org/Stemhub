@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
-from stemhub.fl_mixer import (
-    FlEffectSlot,
-    FlMixer,
-    FlMixerInsert,
+from stemhub.mixer_diff import (
+    EffectSlot,
+    Mixer,
+    MixerInsert,
 )
 from stemhub.models import User, Version
 from stemhub.routers import versions as versions_router_module
@@ -74,7 +74,7 @@ def _create_test_client(
     versions: list[Version],
     load_mixer_side_effect,
 ):
-    """load_mixer_side_effect receives a Version and returns an FlMixer,
+    """load_mixer_side_effect receives a Version and returns an Mixer,
     or raises HTTPException/RuntimeError to test error paths."""
     app = FastAPI()
     app.include_router(versions_router)
@@ -129,19 +129,19 @@ def test_list_version_diff_history_returns_compared_and_initial_entries(monkeypa
     newest = _build_version(branch_id=branch_id, parent_version_id=oldest.id, message="Newest")
 
     mixers = {
-        oldest.id: FlMixer(
-            inserts=(FlMixerInsert(index=0, name="Master", enabled=True, volume=12800, pan=0, slots=()),)
+        oldest.id: Mixer(
+            inserts=(MixerInsert(index=0, name="Master", enabled=True, volume=12800, pan=0, slots=()),)
         ),
-        newest.id: FlMixer(
+        newest.id: Mixer(
             inserts=(
-                FlMixerInsert(
+                MixerInsert(
                     index=0,
                     name="Master",
                     enabled=True,
                     volume=14000,
                     pan=0,
                     slots=(
-                        FlEffectSlot(
+                        EffectSlot(
                             index=1,
                             name="Soft Clipper",
                             internal_name="Fruity Soft Clipper",
@@ -209,7 +209,7 @@ def test_list_version_diff_history_marks_unsupported_versions(monkeypatch) -> No
     assert response.status_code == 200
     payload = response.json()
     assert payload[0]["status"] == "unsupported"
-    assert payload[0]["status_message"] == "Automatic mixer diff is only available for FL Studio versions."
+    assert payload[0]["status_message"] == "Only FL Studio projects can be compared"
 
 
 def test_list_version_diff_history_uses_parent_version_before_previous_version(monkeypatch) -> None:
@@ -227,7 +227,7 @@ def test_list_version_diff_history_uses_parent_version_before_previous_version(m
         monkeypatch=monkeypatch,
         current_user=current_user,
         versions=[newest, middle, oldest],
-        load_mixer_side_effect=lambda _version: FlMixer(inserts=()),
+        load_mixer_side_effect=lambda _version: Mixer(inserts=()),
     )
 
     response = client.get(f"/branches/{branch_id}/versions/diff-history")

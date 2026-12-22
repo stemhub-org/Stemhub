@@ -37,5 +37,5 @@ effect slots of the FL 20.8.4 reference project.
 - `kind`: currently only `fl_studio_project`
 - `expectations.parse`: `success` or `error`
 - `expectations.project`: optional project-level assertions for successful parses
-- `expectations.mixer`: optional assertions on the mixer StemHub reads from the project file (`fl_mixer.parse_fl_mixer`): `mixer_supported`, `insert_count`, `effect_slot_count` (the loaded effect slots of all inserts), `named_inserts_prefix`, `flp_sha256`, `flp_size_bytes`
+- `expectations.mixer`: optional assertions on the mixer StemHub reads from the project file (`tests/fl_mixer_probe.py`): `mixer_supported`, `insert_count`, `effect_slot_count` (the loaded effect slots of all inserts), `named_inserts_prefix`, `file_sha256`, `file_size_bytes`
 - `expectations.error`: expected exception type and message substring for invalid fixtures

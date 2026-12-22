@@ -17,13 +17,11 @@ from typing import Annotated, Any, Literal, Optional, Union
 from pydantic import AfterValidator, BaseModel, ConfigDict, Discriminator, Field, Tag, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from stemhub.daws import ADAPTERS, adapter_named
+
 _SHA256_HEX_RE = "^[0-9a-f]{64}$"
 MAX_MANIFEST_ASSETS = 500
 MAX_MANIFEST_PATH_LENGTH = 255
-
-# The DAWs a version can come from, spelled as stored and shown.
-SUPPORTED_SOURCE_DAWS = ("FL Studio", "Ableton Live")
-_SOURCE_DAW_BY_KEY = {name.casefold(): name for name in SUPPORTED_SOURCE_DAWS}
 
 
 def normalize_source_daw(value: Optional[str]) -> Optional[str]:
@@ -33,12 +31,12 @@ def normalize_source_daw(value: Optional[str]) -> Optional[str]:
     """
     if value is None:
         return None
-    key = " ".join(value.split()).casefold()
-    if not key:
+    if not value.strip():
         return None
-    if key not in _SOURCE_DAW_BY_KEY:
-        raise ValueError(f"source_daw must be one of: {', '.join(SUPPORTED_SOURCE_DAWS)}")
-    return _SOURCE_DAW_BY_KEY[key]
+    adapter = adapter_named(value)
+    if adapter is None:
+        raise ValueError(f"source_daw must be one of: {', '.join(known.name for known in ADAPTERS)}")
+    return adapter.name
 
 
 class _VersionManifestBase(BaseModel):
@@ -163,7 +161,8 @@ class ManifestDaw(_V3Model):
         name = " ".join(value.split())
         if not name:
             raise PydanticCustomError("blank_daw", "The DAW's name is blank")
-        return _SOURCE_DAW_BY_KEY.get(name.casefold(), name)
+        adapter = adapter_named(name)
+        return adapter.name if adapter else name
 
 
 class ManifestFile(_V3Model):

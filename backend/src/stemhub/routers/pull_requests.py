@@ -26,12 +26,12 @@ from stemhub.auth import get_current_user
 from stemhub.blob_usage import lock_blobs
 from stemhub.branch_heads import branch_head, branch_head_id, latest_version
 from stemhub.database import get_db
-from stemhub.fl_mixer import diff_fl_mixers
+from stemhub.mixer_diff import diff_mixers
 from stemhub.mixer_compare import (
-    is_fl_studio_version,
     load_mixer_for_compare,
     mixer_diff_changes,
     mixer_diff_summary,
+    why_not_comparable,
 )
 from stemhub.manifests import blob_shas
 from stemhub.models import Blob, Branch, PullRequest, User, Version
@@ -264,8 +264,8 @@ async def get_pull_request_diff(
             head_version_id=source_head.id,
         )
 
-    if not is_fl_studio_version(target_head) or not is_fl_studio_version(source_head):
-        return unsupported("Only FL Studio projects can be compared")
+    if obstacle := why_not_comparable(target_head, source_head):
+        return unsupported(obstacle)
     try:
         base_mixer = await load_mixer_for_compare(
             version=target_head, project_id=pull_request.project_id, db=db, storage=storage
@@ -281,9 +281,9 @@ async def get_pull_request_diff(
     # added or removed, which is false.
     for side, mixer in (("target", base_mixer), ("source", head_mixer)):
         if not mixer.mixer_supported:
-            return unsupported(f"The mixer of the {side} branch's FL Studio project could not be read")
+            return unsupported(f"The mixer of the {side} branch's project could not be read")
 
-    diff_result = diff_fl_mixers(base_mixer, head_mixer)
+    diff_result = diff_mixers(base_mixer, head_mixer)
     return PullRequestDiffResponse(
         status="compared",
         base_version_id=target_head.id,

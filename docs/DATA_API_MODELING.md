@@ -238,7 +238,7 @@ The desktop app sends its version in the `X-StemHub-App-Version` header. Below `
 | :--- | :--- | :--- | :--- |
 | `/branches/{id}/versions/` | `GET` | read | The branch's live versions: its history (clients show it newest first). |
 | `/branches/{id}/versions/from-manifest` | `POST` | write | **Save**: create a version from a manifest whose blobs are all uploaded. |
-| `/branches/{id}/versions/compare` | `GET` | read | Mixer diff of two FL Studio versions of the branch: `?base_version_id=…&target_version_id=…`. |
+| `/branches/{id}/versions/compare` | `GET` | read | Mixer diff of two versions of the branch: `?base_version_id=…&target_version_id=…`. |
 | `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). |
 | `/versions/{id}` | `GET` | read | A version, with its `manifest_json`. |
 | `/versions/{id}/assets` | `GET` | read | The version's **assets** (UI: "Audio & MIDI files"), read from its manifest. |
@@ -308,7 +308,7 @@ The desktop app sends its version in the `X-StemHub-App-Version` header. Below `
 
 `id` is `{sha256}:{index}` (two assets may hold the same bytes); `name` is the file name without its extension, taken from `path` (v1 manifests keep their stored `name`), and `file_type` comes from `path`. A version without a manifest returns `[]`. The project file itself is not listed.
 
-**Mixer diff (`compare` and `diff-history`).** Only FL Studio versions are compared: the backend projects mixers from the persistent project-model cache, also shared with pull-request diffs. Cache misses extract and validate in worker threads. `compare` answers `400` when both ids are the same and `422` when a version isn't FL Studio or its project file can't be read; `diff-history` marks such entries `"unsupported"` with a `status_message` instead, and the first version of the branch `"initial"`.
+**Mixer diff (`compare` and `diff-history`).** Only versions of one DAW that StemHub can read are compared (FL Studio for now, see [project-model.md](project-model.md#daw-adapters)). Mixers come from the project model of each version, read once per project file and shared with the pull request diffs. `compare` answers `400` when both ids are the same and `422` when they can't be compared or a project file can't be read; `diff-history` marks such entries `"unsupported"` with a `status_message` instead, and the first version of the branch `"initial"`.
 
 ```json
 {

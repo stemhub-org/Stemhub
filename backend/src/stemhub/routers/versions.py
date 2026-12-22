@@ -13,18 +13,18 @@ from stemhub.auth import get_current_user
 from stemhub.blob_usage import lock_blobs
 from stemhub.branch_heads import branch_head_id
 from stemhub.database import get_db
-from stemhub.fl_mixer import FlMixer, diff_fl_mixers
+from stemhub.daws import ProjectReadError
+from stemhub.mixer_diff import Mixer, diff_mixers
 from stemhub.manifests import blob_refs, blob_shas
 # Shared with the pull request diff; kept under their former private names here.
 from stemhub.mixer_compare import (
-    is_fl_studio_version as _is_fl_studio_version,
     load_mixer_for_compare as _load_mixer_for_compare,
     mixer_diff_changes as _mixer_diff_changes,
     mixer_diff_summary as _mixer_diff_summary,
+    why_not_comparable,
 )
 from stemhub.models import Branch, Project, Version, User
 from stemhub.project_model.cache import model_for_version, prefetch_after_save
-from stemhub.project_model.fl_reader import ProjectReadError
 from stemhub.project_model.schema import ProjectModel
 from stemhub.routers._project_access import (
     get_project_with_owner_access,
@@ -260,7 +260,7 @@ async def compare_versions(
     storage: StorageService = Depends(get_storage_service),
 ):
     """
-    Compare the mixers of two FL Studio versions from the same branch.
+    Compare the mixers of two versions from the same branch.
     """
     if base_version_id == target_version_id:
         raise HTTPException(status_code=400, detail="base_version_id and target_version_id must be different")
@@ -269,8 +269,8 @@ async def compare_versions(
     base_version = await _get_version_for_branch(branch_id=branch_id, version_id=base_version_id, db=db)
     target_version = await _get_version_for_branch(branch_id=branch_id, version_id=target_version_id, db=db)
 
-    if not _is_fl_studio_version(base_version) or not _is_fl_studio_version(target_version):
-        raise HTTPException(status_code=422, detail="Only FL Studio versions can be compared")
+    if obstacle := why_not_comparable(base_version, target_version):
+        raise HTTPException(status_code=422, detail=obstacle)
 
     base_mixer = await _load_mixer_for_compare(
         version=base_version, project_id=branch.project_id, db=db, storage=storage
@@ -279,7 +279,7 @@ async def compare_versions(
         version=target_version, project_id=branch.project_id, db=db, storage=storage
     )
 
-    diff_result = diff_fl_mixers(base_mixer, target_mixer)
+    diff_result = diff_mixers(base_mixer, target_mixer)
     return MixerDiffResponse(
         summary=_mixer_diff_summary(diff_result),
         changes=_mixer_diff_changes(diff_result),
@@ -299,7 +299,7 @@ async def list_version_diff_history(
     branch = await _get_branch_with_access(branch_id=branch_id, current_user=current_user, db=db)
     versions = await _list_branch_versions_for_history(branch_id=branch_id, db=db)
     versions_by_id = {version.id: version for version in versions}
-    mixers_cache: dict[UUID, FlMixer] = {}
+    mixers_cache: dict[UUID, Mixer] = {}
     history_entries: list[VersionDiffHistoryEntry] = []
 
     for index, version in enumerate(versions):
@@ -324,13 +324,13 @@ async def list_version_diff_history(
             )
             continue
 
-        if not _is_fl_studio_version(version) or not _is_fl_studio_version(compared_to_version):
+        if obstacle := why_not_comparable(compared_to_version, version):
             history_entries.append(
                 VersionDiffHistoryEntry(
                     version=version_payload,
                     compared_to_version_id=compared_to_version.id,
                     status="unsupported",
-                    status_message="Automatic mixer diff is only available for FL Studio versions.",
+                    status_message=obstacle,
                     summary=None,
                     changes=[],
                 )
@@ -364,7 +364,7 @@ async def list_version_diff_history(
             )
             continue
 
-        diff_result = diff_fl_mixers(base_mixer, current_mixer)
+        diff_result = diff_mixers(base_mixer, current_mixer)
         history_entries.append(
             VersionDiffHistoryEntry(
                 version=version_payload,
@@ -471,8 +471,6 @@ async def get_version_project_model(
     storage: StorageService = Depends(get_storage_service),
 ):
     version = await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)
-    if not _is_fl_studio_version(version):
-        raise HTTPException(status_code=422, detail="Only FL Studio projects have a project model.")
     project_id = (await db.execute(select(Branch.project_id).where(Branch.id == version.branch_id))).scalar_one()
     try:
         return await model_for_version(version=version, project_id=project_id, db=db, storage=storage)

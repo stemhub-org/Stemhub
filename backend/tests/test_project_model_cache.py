@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -28,7 +29,9 @@ from stemhub.database import Base, get_db
 from stemhub.auth import get_current_user
 from stemhub.models import User, Project, Branch, Version, Blob, CachedProjectModel
 from stemhub.project_model import cache
-from stemhub.project_model.fl_reader import ProjectReadError
+from stemhub import daws
+from stemhub.daws import ProjectReadError, ProjectReader
+from stemhub.daws.fl_studio import FL_STUDIO
 from stemhub.routers.versions import router as versions_router
 from stemhub.routers.admin import router as admin_router
 from stemhub.storage import DiskStore, StorageService, get_storage_service
@@ -141,20 +144,24 @@ def client_for(sessions, user, storage):
     return app, identity
 
 
+def use_reader(monkeypatch, reader):
+    """Read FL Studio projects with this reader."""
+    monkeypatch.setattr(daws, "ADAPTERS", (replace(FL_STUDIO, reader=reader), *daws.ADAPTERS[1:]))
+
+
 def test_cache_api_permissions_units_backfill_and_latency(tmp_path, monkeypatch):
     async def scenario():
         async with database() as sessions:
             user, pid, bid, vid, manifest, storage = await seed(sessions, tmp_path)
             app, identity = client_for(sessions, user, storage)
-            original = cache.read_flp
             calls = []
             thread = threading.get_ident()
 
             def extract(path):
                 calls.append(threading.get_ident())
-                return original(path)
+                return FL_STUDIO.reader.read(path)
 
-            monkeypatch.setattr(cache, "read_flp", extract)
+            use_reader(monkeypatch, ProjectReader(version="test", read=extract))
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="http://test"
             ) as client:
@@ -300,23 +307,22 @@ def test_transient_storage_failure_is_retryable(tmp_path, monkeypatch):
     asyncio.run(scenario())
 
 
-def test_cache_is_project_scoped_versioned_and_gc_cascades(tmp_path, monkeypatch):
+def test_cache_is_project_scoped_versioned_and_gc_cascades(tmp_path):
     async def scenario():
         async with database() as sessions:
             _, pid, _, vid, manifest, storage = await seed(sessions, tmp_path)
             sha = manifest["project_file"]["sha256"]
 
-            async def load(project_id=pid):
+            async def load(project_id=pid, reader=FL_STUDIO.reader):
                 async with sessions() as db:
                     return await cache.get_project_model(
-                        project_id=project_id, sha256=sha, db=db, storage=storage
+                        reader=reader, project_id=project_id, sha256=sha, db=db, storage=storage
                     )
 
             await asyncio.gather(load(), load(), load())
             with pytest.raises(ProjectReadError, match="missing from storage"):
                 await load(uuid.uuid4())
-            monkeypatch.setattr(cache, "EXTRACTOR_VERSION", "next-extractor")
-            await load()
+            await load(reader=replace(FL_STUDIO.reader, version="next"))
             async with sessions() as db:
                 assert await db.scalar(select(func.count()).select_from(CachedProjectModel)) == 2
                 blob = await db.get(Blob, (pid, sha))
@@ -358,5 +364,27 @@ def test_parser_failure_is_cached_and_does_not_fail_save(tmp_path, monkeypatch):
                 response = await client.get(f"/versions/{vid}/project-model")
                 assert response.status_code == 422
                 assert "structurally invalid" in response.json()["detail"]
+
+    asyncio.run(scenario())
+
+
+def test_a_format_the_reader_does_not_know_yet_is_read_once_its_reader_is_updated(tmp_path, monkeypatch):
+    async def scenario():
+        async with database() as sessions:
+            user, _, _, vid, _, storage = await seed(sessions, tmp_path)
+            app, _ = client_for(sessions, user, storage)
+
+            def too_new(path):
+                raise ProjectReadError("This project was saved with a newer version.")
+
+            use_reader(monkeypatch, ProjectReader(version="old", read=too_new))
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                endpoint = f"/versions/{vid}/project-model"
+                refused = await client.get(endpoint)
+                assert (refused.status_code, refused.json()["detail"]) == (
+                    422, "This project was saved with a newer version."
+                )
+                use_reader(monkeypatch, replace(FL_STUDIO.reader, version="new"))
+                assert (await client.get(endpoint)).status_code == 200
 
     asyncio.run(scenario())
