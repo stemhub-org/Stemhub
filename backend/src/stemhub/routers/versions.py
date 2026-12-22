@@ -1,15 +1,17 @@
 import logging
 from datetime import datetime, timezone
 from typing import List
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import exists, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from stemhub.auth import get_current_user
 from stemhub.blob_usage import lock_blobs
+from stemhub.branch_heads import branch_head_id
 from stemhub.database import get_db
 from stemhub.fl_mixer import FlMixer, diff_fl_mixers
 from stemhub.manifests import blob_refs, blob_shas
@@ -25,6 +27,7 @@ from stemhub.routers._project_access import (
     get_project_with_owner_access,
     get_project_with_read_access,
     get_project_with_write_access,
+    is_project_admin,
 )
 from stemhub.schemas import (
     AssetSummary,
@@ -33,6 +36,7 @@ from stemhub.schemas import (
     VersionDiffHistoryEntry,
     VersionFromManifestCreate,
     VersionResponse,
+    VersionUpdate,
     VersionWithAuthor,
 )
 from stemhub.storage import StorageService, get_storage_service
@@ -48,14 +52,16 @@ async def _get_branch_with_access(
     current_user: User,
     db: AsyncSession,
     require_write: bool = False,
+    lock: bool = False,
 ) -> Branch:
-    result = await db.execute(
-        select(Branch).join(Project).where(
-            Branch.id == branch_id,
-            Branch.is_deleted == False,
-            Project.is_deleted == False,
-        )
+    query = select(Branch).join(Project).where(
+        Branch.id == branch_id,
+        Branch.is_deleted == False,
+        Project.is_deleted == False,
     )
+    if lock:
+        query = query.with_for_update(of=Branch, key_share=True)
+    result = await db.execute(query)
     branch = result.scalars().first()
     if branch is None:
         raise HTTPException(status_code=404, detail="Branch not found")
@@ -116,6 +122,46 @@ def _build_version_with_author(*, version: Version, branch_name: str) -> Version
     )
 
 
+async def _find_already_saved(
+    payload: VersionFromManifestCreate, *, branch: Branch, current_user: User, db: AsyncSession
+) -> Version | None:
+    """The version an earlier try of this same save created, if any."""
+    if payload.version_id is None:
+        return None
+    result = await db.execute(select(Version).where(Version.id == payload.version_id))
+    version = result.scalar_one_or_none()
+    if version is None:
+        return None
+    if version.branch_id != branch.id or version.created_by != current_user.id or version.is_deleted:
+        raise HTTPException(status_code=409, detail={"error": "version_id_taken"})
+    return version
+
+
+async def _check_history(payload: VersionFromManifestCreate, *, branch: Branch, db: AsyncSession) -> None:
+    """Refuse a save whose parent isn't in the branch, or made without knowing
+    the branch's latest version."""
+    if payload.parent_version_id is not None:
+        parent = await db.execute(
+            select(Version.id).where(
+                Version.id == payload.parent_version_id,
+                or_(Version.branch_id == branch.id, Version.id == branch.start_version_id),
+                Version.is_deleted == False,
+            )
+        )
+        if parent.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=400,
+                detail="parent_version_id must reference a live version on this branch, or the one it started from",
+            )
+    if "expected_head_version_id" in payload.model_fields_set:
+        head_id = await branch_head_id(db, branch)
+        if head_id != payload.expected_head_version_id:
+            raise HTTPException(
+                status_code=409,
+                detail={"error": "outdated_save", "head_version_id": str(head_id) if head_id else None},
+            )
+
+
 @router.post(
     "/branches/{branch_id}/versions/from-manifest",
     response_model=VersionResponse,
@@ -137,23 +183,15 @@ async def create_version_from_manifest(
     See docs/content-addressed-storage.md.
     """
     # Saving a version writes to the project: owner, Admin or Editor only.
+    # Locked until the commit: one save at a time per branch, so the checks
+    # below still hold when the version is written.
     branch = await _get_branch_with_access(
-        branch_id=branch_id, current_user=current_user, db=db, require_write=True
+        branch_id=branch_id, current_user=current_user, db=db, require_write=True, lock=True
     )
-
-    if payload.parent_version_id is not None:
-        parent_result = await db.execute(
-            select(Version.id).where(
-                Version.id == payload.parent_version_id,
-                Version.branch_id == branch_id,
-                Version.is_deleted == False,
-            )
-        )
-        if parent_result.scalar_one_or_none() is None:
-            raise HTTPException(
-                status_code=400,
-                detail="parent_version_id must reference a live version on this branch",
-            )
+    already_saved = await _find_already_saved(payload, branch=branch, current_user=current_user, db=db)
+    if already_saved is not None:
+        return already_saved
+    await _check_history(payload, branch=branch, db=db)
 
     manifest = payload.manifest
     manifest_json = manifest.model_dump(mode="json")
@@ -177,6 +215,7 @@ async def create_version_from_manifest(
         blob.ref_count = blob.ref_count + 1
 
     db_version = Version(
+        id=payload.version_id or uuid4(),
         branch_id=branch_id,
         created_by=current_user.id,
         message=payload.message,
@@ -341,12 +380,20 @@ async def _get_version_with_access(
     version_id: UUID,
     current_user: User,
     db: AsyncSession,
+    require_write: bool = False,
 ) -> Version:
+    # A branch started from the version still needs it once the version's own
+    # branch is deleted.
+    started = aliased(Branch)
+    starts_a_live_branch = exists().where(started.start_version_id == Version.id, started.is_deleted == False)
     result = await db.execute(
-        select(Version, Branch.project_id).join(Branch).join(Project).where(
+        select(Version, Branch.project_id)
+        .join(Branch, Version.branch_id == Branch.id)
+        .join(Project, Branch.project_id == Project.id)
+        .where(
             Version.id == version_id,
             Version.is_deleted == False,
-            Branch.is_deleted == False,
+            or_(Branch.is_deleted == False, starts_a_live_branch),
             Project.is_deleted == False,
         )
     )
@@ -354,9 +401,12 @@ async def _get_version_with_access(
     if not row:
         raise HTTPException(status_code=404, detail="Version not found")
     version, project_id = row
-    await get_project_with_read_access(
-        project_id=project_id, current_user=current_user, db=db
-    )
+    check_access = get_project_with_write_access if require_write else get_project_with_read_access
+    project = await check_access(project_id=project_id, current_user=current_user, db=db)
+    if require_write and version.created_by != current_user.id:
+        # Someone else's version: an owner-level decision.
+        if not await is_project_admin(project=project, user=current_user, db=db):
+            raise HTTPException(status_code=403, detail="Only its author, the project owner or an Admin can edit a version")
     return version
 
 
@@ -427,6 +477,24 @@ async def list_version_assets(
     if isinstance(version.manifest_json, dict):
         return _assets_from_manifest(version.manifest_json)
     return []
+
+
+@router.patch("/versions/{version_id}", response_model=VersionResponse)
+async def update_version(
+    version_id: UUID,
+    payload: VersionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Edit a version's message. Its files never change."""
+    version = await _get_version_with_access(
+        version_id=version_id, current_user=current_user, db=db, require_write=True
+    )
+    version.message = payload.message
+    await db.commit()
+    await db.refresh(version)
+    return version
+
 
 @router.delete("/versions/{version_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_version(

@@ -185,7 +185,9 @@ class BranchBase(BaseModel):
     name: str
 
 class BranchCreate(BranchBase):
-    pass
+    # The version the branch starts from, on any branch of the project.
+    # Omitted: an empty branch.
+    start_version_id: Optional[UUID] = None
 
 class BranchUpdate(BaseModel):
     name: Optional[str] = None
@@ -193,6 +195,7 @@ class BranchUpdate(BaseModel):
 class BranchResponse(BranchBase):
     id: UUID
     project_id: UUID
+    start_version_id: Optional[UUID] = None
     created_by: Optional[UUID] = None
     created_at: datetime
     is_deleted: bool
@@ -268,6 +271,8 @@ class VersionResponse(BaseModel):
     created_by: Optional[UUID] = None
     message: Optional[str] = None
     parent_version_id: Optional[UUID] = None
+    # The version an accepted pull request brought in from its source branch.
+    merged_version_id: Optional[UUID] = None
     source_daw: Optional[str] = None
     source_project_filename: Optional[str] = None
     manifest_json: Optional[dict[str, Any]] = None
@@ -404,11 +409,30 @@ VersionManifest = Annotated[
 LEGACY_PLUGIN_PLACEHOLDER_MESSAGE = "Save from plugin"
 
 
+MAX_VERSION_MESSAGE_LENGTH = 500
+
+
+class VersionUpdate(BaseModel):
+    message: Optional[str] = Field(max_length=MAX_VERSION_MESSAGE_LENGTH)
+
+    @field_validator("message")
+    @classmethod
+    def _blank_means_no_message(cls, value: Optional[str]) -> Optional[str]:
+        return (value or "").strip() or None
+
+
 class VersionFromManifestCreate(BaseModel):
+    # Chosen by the client, so that sending a save again after a lost answer
+    # returns the version already created instead of a second one.
+    version_id: Optional[UUID] = None
+    # The branch's latest version as the client knows it (its start version, or
+    # null, while it has none). The save is refused if someone saved since.
+    # Omitted: no such check (the StemHub plugin).
+    expected_head_version_id: Optional[UUID] = None
     # "commit_message" is still read so plugins built before the rename keep working.
     message: Optional[str] = Field(
         default=None,
-        max_length=500,
+        max_length=MAX_VERSION_MESSAGE_LENGTH,
         validation_alias=AliasChoices("message", "commit_message"),
     )
     parent_version_id: Optional[UUID] = None

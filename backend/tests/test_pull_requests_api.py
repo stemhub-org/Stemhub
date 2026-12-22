@@ -173,6 +173,10 @@ class FakeSession:
 
 
 class _FakeResult:
+    def scalar_one(self):
+        [row] = self.scalars().all()
+        return row
+
     def __init__(self, session: FakeSession, stmt) -> None:
         self.session = session
         self.stmt = stmt

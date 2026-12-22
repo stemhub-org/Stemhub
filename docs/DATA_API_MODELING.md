@@ -63,6 +63,7 @@ erDiagram
         uuid id PK
         uuid project_id FK
         string name "e.g. main, feature-fast-tempo"
+        uuid start_version_id FK "the version it was created from, may be null"
         uuid created_by FK "who created it, may be null"
         datetime created_at
         boolean is_deleted
@@ -75,6 +76,7 @@ erDiagram
         uuid branch_id FK
         uuid created_by FK "author"
         uuid parent_version_id FK "the version it was saved from"
+        uuid merged_version_id FK "the version an accepted pull request brought in, may be null"
         string message "the version text, may be null"
         string source_daw "FL Studio or Ableton Live"
         string source_project_filename "e.g. Song.flp"
@@ -212,11 +214,17 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 
 ---
 
+### Desktop app version
+
+The desktop app sends its version in the `X-StemHub-App-Version` header. Below `STEMHUB_MIN_APP_VERSION`, every request is refused with `426` and `{"detail": {"error": "app_update_required", "minimum_version": "1.2.0"}}`. Clients that don't send the header (the website, the StemHub plugin) are never refused.
+
+---
+
 ### C. Branches
 
 | Endpoint | Method | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `/projects/{id}/branches/` | `POST` | write | Create a branch. |
+| `/projects/{id}/branches/` | `POST` | write | Create a branch: `{"name": "…", "start_version_id": "…"}`. `start_version_id` is optional: any live version of the project (`400` otherwise), else the branch starts empty. |
 | `/projects/{id}/branches/` | `GET` | read | List the project's branches (e.g. `main`, `feature-fast-tempo`). |
 | `/branches/{id}` | `GET` | read | Get a branch. |
 | `/branches/{id}` | `PUT` | owner | Rename a branch. |
@@ -234,6 +242,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). |
 | `/versions/{id}` | `GET` | read | A version, with its `manifest_json`. |
 | `/versions/{id}/assets` | `GET` | read | The version's **assets** (UI: "Audio & MIDI files"), read from its manifest. |
+| `/versions/{id}` | `PATCH` | author, owner or Admin | Edit the message: `{"message": "…"}` (blank or `null`: none). |
 | `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. |
 
 **Save flow** (details and failure handling in [content-addressed-storage.md](./content-addressed-storage.md)):
@@ -259,7 +268,9 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 ```
 
 - `message` is optional (up to 500 characters). `commit_message` is still accepted in its place, so older StemHub plugins keep working.
-- `parent_version_id` is the version the saved file was based on, when known; it must be a live version of this branch (`400` otherwise).
+- `parent_version_id` is the version the saved file was based on, when known; it must be a live version of this branch, or the one the branch started from (`400` otherwise).
+- `expected_head_version_id` is the branch's latest version as the client knows it: its `start_version_id`, or `null`, while the branch has none of its own. If someone saved since, the save is refused with `409` and `{"detail": {"error": "outdated_save", "head_version_id": "…"}}`. Leave the field out for no such check (the StemHub plugin). Saves to one branch run one at a time, so of two sent at once only the first passes.
+- `version_id` is an optional UUID the client picks for the new version. Sending the same save again, after a lost answer, returns the version already created. `409` with `version_id_taken` if it belongs to another branch or user, or was deleted.
 - The manifest is v2 (v1 is still accepted, see [content-addressed-storage.md](./content-addressed-storage.md)). `source_daw` must be `"FL Studio"` or `"Ableton Live"` (case and extra spaces are ignored; blank means unknown).
 - Every referenced blob must already exist in the project, else `409` with `{"detail": {"error": "missing_blobs", "missing": ["def…"]}}`. On success each referenced blob gains one reference, in the same transaction as the version row.
 
@@ -271,6 +282,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
   "created_by": "550e8400-…",
   "message": "Added lead synth",
   "parent_version_id": "9b2f…",
+  "merged_version_id": null,
   "source_daw": "FL Studio",
   "source_project_filename": "Summer Anthem.flp",
   "manifest_json": { "manifest_version": 2, "…": "…" },
@@ -351,7 +363,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | `/pull-requests/{id}` | `GET` | `id` | Get a pull request. |
 | `/pull-requests/{id}/diff` | `GET` | `id` | Mixer changes accepting would apply: the target branch's latest version compared with the source branch's latest version. `409` if the PR isn't open. |
 | `/pull-requests/{id}/close` | `POST` | `id` | Close without accepting (`OPEN` → `CLOSED`; `409` if not open). `CLOSED` is terminal — users open a new PR instead of reopening. |
-| `/pull-requests/{id}/accept` | `POST` | `id` | Accept (`OPEN` → `MERGED`) by promoting the source branch: a new version on the target reuses the source head's manifest (parent: the target head; message `Accept PR: <title>`). Owner or Admin collaborator only (`403` for Editors, `404` for Viewers and non-members). `409` if the PR isn't open, a branch was deleted, the source has no version, or the target got a new version since the PR was opened. Optional body `{expected_source_head_version_id}`: the source version the reviewer saw (the diff's `head_version_id`); `409` if the source branch has a newer one. |
+| `/pull-requests/{id}/accept` | `POST` | `id` | Accept (`OPEN` → `MERGED`) by promoting the source branch: a new version on the target reuses the source head's manifest (`parent_version_id`: the target head; `merged_version_id`: the source head; message `Accept PR: <title>`). Owner or Admin collaborator only (`403` for Editors, `404` for Viewers and non-members). `409` if the PR isn't open, a branch was deleted, the source has no version, or the target got a new version since the PR was opened. Optional body `{expected_source_head_version_id}`: the source version the reviewer saw (the diff's `head_version_id`); `409` if the source branch has a newer one. |
 
 **Pull requests — state machine and invariants:**
 

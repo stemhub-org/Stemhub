@@ -119,10 +119,12 @@ Client-side hashing is mandatory — the whole point is that the client can skip
 5. It POSTs /branches/{bid}/versions/from-manifest
      body: { "message": "...", "parent_version_id": "...", "manifest": { ...manifest v2... } }
      (message: optional, and "commit_message" is still accepted in its place;
-      parent_version_id: the version the saved file was based on, when known)
+      parent_version_id: the version the saved file was based on, when known;
+      expected_head_version_id and version_id: see DATA_API_MODELING.md, "Versions")
      Server validates:
        - the manifest (v1 or v2), its limits and source_daw
-       - parent_version_id is a live version of this branch (400 otherwise)
+       - parent_version_id is a live version of this branch, or its start version (400 otherwise)
+       - nobody saved to the branch since expected_head_version_id, if sent (409 outdated_save otherwise)
        - every referenced sha256 exists in the blob table for this project (409 missing_blobs otherwise)
      Server increments ref_count once for each distinct referenced blob and writes the Version
      row, in one transaction.

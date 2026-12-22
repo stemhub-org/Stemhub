@@ -184,6 +184,13 @@ class Branch(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("project.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)  # e.g. main, feature-fast-tempo
+    # The version it was created from; NULL for a project's first branch, and before this was recorded.
+    # use_alter: branch and version point at each other, so one constraint is added after both tables.
+    start_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("version.id", name="fk_branch_start_version", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     # ON DELETE SET NULL: erasing a user's account must not be blocked by, nor delete, what they did here.
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -193,7 +200,7 @@ class Branch(Base):
 
     # ── Relationships ──
     project: Mapped["Project"] = relationship("Project", back_populates="branches")
-    versions: Mapped[list["Version"]] = relationship("Version", back_populates="branch")
+    versions: Mapped[list["Version"]] = relationship("Version", back_populates="branch", foreign_keys="Version.branch_id")
 
 
 class Version(Base):
@@ -203,6 +210,12 @@ class Version(Base):
     branch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("branch.id"), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     parent_version_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("version.id"), nullable=True)  # Git-like history
+    # The version of the other branch that accepting a proposal brought in: its second parent.
+    merged_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("version.id", name="fk_version_merged_version", ondelete="SET NULL"),
+        nullable=True,
+    )
     message: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
@@ -216,9 +229,11 @@ class Version(Base):
     manifest_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # ── Relationships ──
-    branch: Mapped["Branch"] = relationship("Branch", back_populates="versions")
+    branch: Mapped["Branch"] = relationship("Branch", back_populates="versions", foreign_keys=[branch_id])
     author: Mapped["User | None"] = relationship("User", foreign_keys=[created_by])
-    parent: Mapped["Version | None"] = relationship("Version", remote_side="Version.id", backref="children")
+    parent: Mapped["Version | None"] = relationship(
+        "Version", remote_side="Version.id", foreign_keys=[parent_version_id], backref="children"
+    )
 
 
 class PullRequest(Base):
