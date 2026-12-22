@@ -22,7 +22,8 @@ PROJECT_VIEW_REVISION = "e4c7a2f9b315"
 BETA_SIGNUP_REVISION = "a3b8c5d1e2f4"
 BLOB_ERASING_REVISION = "b7d4e9a1c3f6"
 HISTORY_LINKS_REVISION = "c5e8f0a2b4d7"
-CURRENT_HEAD = HISTORY_LINKS_REVISION
+MODEL_CACHE_REVISION = "d8f1a3c5e7b9"
+CURRENT_HEAD = MODEL_CACHE_REVISION
 
 
 def _script_directory() -> ScriptDirectory:
@@ -142,7 +143,8 @@ def test_alembic_history_joins_auth_and_actor_migrations_under_a_single_head():
     script = _script_directory()
 
     assert script.get_heads() == [CURRENT_HEAD]
-    assert script.get_revision(CURRENT_HEAD).down_revision == BLOB_ERASING_REVISION
+    assert script.get_revision(CURRENT_HEAD).down_revision == HISTORY_LINKS_REVISION
+    assert script.get_revision(HISTORY_LINKS_REVISION).down_revision == BLOB_ERASING_REVISION
     assert script.get_revision(BLOB_ERASING_REVISION).down_revision == BETA_SIGNUP_REVISION
     assert script.get_revision(BETA_SIGNUP_REVISION).down_revision == PROJECT_VIEW_REVISION
     assert script.get_revision(PROJECT_VIEW_REVISION).down_revision == MERGE_REVISION
