@@ -5,6 +5,7 @@ on:
     paths:
       - "backend/**"
       - "frontend/**"
+      - "desktop/**"
       - "docker-compose.yml"
       - ".github/workflows/docker-build.yml"
   push:
@@ -13,6 +14,7 @@ on:
     paths:
       - "backend/**"
       - "frontend/**"
+      - "desktop/**"
       - "docker-compose.yml"
       - ".github/workflows/docker-build.yml"
   workflow_dispatch:
@@ -163,6 +165,38 @@ jobs:
 
       - name: Run frontend unit tests
         run: npm test --prefix frontend
+
+  # Also runs when only frontend/ changes: the app is built from its pages.
+  desktop:
+    name: desktop
+    strategy:
+      matrix:
+        # Paths, file locks and case differ on the two systems the app is for.
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install the app's dependencies
+        run: npm ci --prefix desktop
+
+      - name: Check types
+        run: npm run typecheck --prefix desktop
+
+      - name: Run the app's tests
+        run: npm test --prefix desktop
+
+      - name: Build the app
+        run: npm run build --prefix desktop
 
   compose-integration:
     name: compose-integration

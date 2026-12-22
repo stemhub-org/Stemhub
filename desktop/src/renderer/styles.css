@@ -1,0 +1,45 @@
+/* The web app's styles, as they are. */
+@import "../../../frontend/app/globals.css";
+
+/* Tailwind only sees this package by default: the classes are in the frontend's files. */
+@source "../../../frontend/app";
+@source "../../../frontend/components";
+@source "../../../frontend/lib";
+@source "./";
+
+/* The web loads these with next/font (app/layout.tsx), which the app doesn't have. */
+@font-face {
+    font-family: "Syne";
+    src: url("../../../frontend/public/fonts/syne-latin.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Syne";
+    src: url("../../../frontend/public/fonts/syne-latin-ext.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+    unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("../../../frontend/public/fonts/jakarta-latin.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("../../../frontend/public/fonts/jakarta-latin-ext.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: swap;
+    unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+    --font-syne: "Syne", sans-serif;
+    --font-jakarta: "Plus Jakarta Sans", sans-serif;
+}
+
+body {
+    font-family: var(--font-jakarta);
+}
