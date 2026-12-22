@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,8 +38,9 @@ let core: Core;
 const requests = vi.fn();
 const checks = vi.fn();
 const onMe = vi.fn();
+const onProjects = vi.fn();
 const open = () =>
-    openCore({ session, apiUrl: "http://stemhub.test", appVersion: "1.0.0", appData: join(root, "app"), documents: join(root, "Documents"), sharedFolders: [join(root, "Desktop")] });
+    openCore({ session, apiUrl: "http://stemhub.test", appVersion: "1.0.0", appData: join(root, "app"), documents: join(root, "Documents"), pluginRecord: join(root, "plugin.json"), importRetryMs: 5, sharedFolders: [join(root, "Desktop")] });
 
 beforeEach(async () => {
     root = realpathSync.native(mkdtempSync(join(tmpdir(), "stemhub-core-")));
@@ -53,6 +54,7 @@ beforeEach(async () => {
         if (path.endsWith("/check-missing")) checks(token);
         if (token !== "Bearer good") return Response.json({ detail: "no" }, { status: 401 });
         if (path === "/auth/me") return Response.json({ id: ids.user, username: "me", email: "me@example.com" });
+        if (path === "/projects/") return onProjects();
         if (path === `/versions/${ids.version}`) return Response.json(version);
         if (path.endsWith(`/blobs/${EMPTY_SHA256}`)) return new Response("");
         return Response.json({ detail: "Not found" }, { status: 404 });
@@ -60,9 +62,9 @@ beforeEach(async () => {
     core = await open();
 });
 afterEach(async () => {
-    await core.queue.close();
+    await core.close();
     vi.unstubAllGlobals();
-    for (const mock of [requests, checks, onMe]) mock.mockReset();
+    for (const mock of [requests, checks, onMe, onProjects]) mock.mockReset();
     rmSync(root, { recursive: true, force: true });
 });
 
@@ -116,5 +118,32 @@ describe("the app core", () => {
         await expect(core.queue.save({ projectFile: file, message: null })).rejects.toMatchObject({ kind: "other_account" });
         session.save("good", { remember: false });
         await vi.waitFor(() => expect(checks).toHaveBeenCalledExactlyOnceWith("Bearer good"));
+    });
+
+    it("knows the projects saved with the plugin once the user signs in, even if the server is away at first", async () => {
+        const file = join(root, "Song.flp");
+        writeFileSync(file, "saved with the plugin");
+        const { size, mtimeMs } = statSync(file);
+        const entry = { file, project_id: ids.project, branch_id: ids.branch, version_id: ids.version, size_bytes: size, modified_ms: Math.floor(mtimeMs) };
+        writeFileSync(join(root, "plugin.json"), JSON.stringify({ files: [entry] }));
+        onProjects.mockResolvedValueOnce(Response.json({ detail: "down" }, { status: 503 })).mockResolvedValue(Response.json([{ id: ids.project, name: "Song", owner_id: ids.user }]));
+        session.save("good", { remember: false });
+        await vi.waitFor(() => expect(core.workingCopies.find(file)).toMatchObject({ account: ids.user, version_id: ids.version }));
+        expect(onProjects).toHaveBeenCalledTimes(2);
+        await expect(core.queue.save({ projectFile: file, message: null })).rejects.toMatchObject({ kind: "unchanged" });
+    });
+
+    it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("reads the plugin's record a bit later when it is in use", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const record = join(root, "plugin.json");
+        const file = join(root, "Song.flp");
+        const entry = { file, project_id: ids.project, branch_id: ids.branch, version_id: ids.version, size_bytes: 1, modified_ms: 1 };
+        writeFileSync(record, JSON.stringify({ files: [entry] }), { mode: 0o000 });
+        onProjects.mockImplementation(() => Response.json([{ id: ids.project, name: "Song", owner_id: ids.user }]));
+        session.save("good", { remember: false });
+        await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+        chmodSync(record, 0o600);
+        await vi.waitFor(() => expect(core.workingCopies.find(file)).toMatchObject({ version_id: ids.version, sha256: null }));
+        logged.mockRestore();
     });
 });

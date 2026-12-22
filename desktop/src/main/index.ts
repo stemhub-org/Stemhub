@@ -4,6 +4,7 @@ import { app, BrowserWindow, ipcMain, net, powerMonitor, protocol, safeStorage, 
 import { trustSystemCertificates } from "./certificates";
 import { API_URL, SITE_URL } from "./config";
 import { openCore, type Core } from "./core";
+import { pluginRecordFile } from "./pluginRecord";
 import { APP_ORIGIN, APP_SCHEME, browserUrl, CONTENT_SECURITY_POLICY, isAppUrl, rendererFile } from "./routes";
 import { Session } from "./session";
 import { serveSession } from "./sessionIpc";
@@ -89,6 +90,7 @@ function startCore(session: Session): void {
         appVersion: app.getVersion(),
         appData: app.getPath("userData"),
         documents: app.getPath("documents"),
+        pluginRecord: pluginRecordFile(process.platform, app.getPath("appData"), process.env),
         sharedFolders: [app.getPath("desktop"), app.getPath("downloads"), app.getPath("music")],
     });
     opening.then(({ queue }) => powerMonitor.on("resume", () => queue.wake())).catch((error: unknown) => console.error("Couldn't open the saves:", error));
@@ -102,7 +104,7 @@ function closeBeforeQuitting(opening: Promise<Core>): void {
         if (isClosed) return;
         event.preventDefault();
         void opening
-            .then(({ queue }) => queue.close())
+            .then((core) => core.close())
             .catch((error: unknown) => console.error("Couldn't close the saves:", error))
             .finally(() => {
                 isClosed = true;

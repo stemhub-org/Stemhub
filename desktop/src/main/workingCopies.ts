@@ -58,6 +58,11 @@ export class WorkingCopies {
         return this.keep([copy, ...others].slice(0, MAX_COPIES));
     }
 
+    /** Adds a file after the others, unless it is known already. */
+    async add(copy: WorkingCopy): Promise<void> {
+        if (this.find(copy.file) === null) await this.keep([...this.copies, copy].slice(0, MAX_COPIES));
+    }
+
     update(change: (copy: WorkingCopy) => WorkingCopy): Promise<void> {
         return this.keep(this.copies.map(change));
     }

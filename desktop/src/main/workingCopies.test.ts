@@ -42,13 +42,16 @@ describe("WorkingCopies", () => {
     });
 
     it("keeps the last 1000, and every change made at once", async () => {
+        record = join(folder, "copies.json");
+        const known = Array.from({ length: 995 }, (_, index) => copy(`/me/${995 - index}.flp`));
+        writeFileSync(record, JSON.stringify({ format: 1, files: known }));
         const copies = await WorkingCopies.open(record);
-        await Promise.all(Array.from({ length: 1001 }, (_, index) => copies.set(copy(`/me/${index}.flp`))));
+        await Promise.all([996, 997, 998, 999, 1000, 1001].map((number) => copies.set(copy(`/me/${number}.flp`))));
         await copies.update((known) => ({ ...known, sha256: "x" }));
         const reopened = await WorkingCopies.open(record);
         expect(reopened.list()).toHaveLength(1000);
-        expect(reopened.find("/me/0.flp")).toBeNull();
-        expect(reopened.find("/me/1000.flp")?.sha256).toBe("x");
+        expect(reopened.find("/me/1.flp")).toBeNull();
+        expect(reopened.find("/me/1001.flp")?.sha256).toBe("x");
     });
 
     it("puts aside a record it can't read, and goes on if it can't write", async () => {
