@@ -21,10 +21,10 @@ The app opens on the dashboard, or on the login page when you are signed out.
 | `npm run dev` | The app, with the renderer reloading as you edit the web app's pages |
 | `npm run build` | Builds the app into `out/` |
 | `npm start` | Runs the built app |
-| `npm test` | Tests (Vitest) |
+| `npm test` | Tests (Vitest); `npm run test:coverage` also checks that 80% of the code is covered |
 | `npm run typecheck` | TypeScript, this package and the web app's files it imports |
 
-Settings, read when the app is built or started:
+Settings, written into the app when it is built (or started with `npm run dev`):
 
 | Variable | Default | |
 |----------|---------|---|
@@ -41,6 +41,19 @@ The app does not copy the web app's pages: the renderer imports them from `front
 - **The web's styles.** `src/renderer/styles.css` imports `frontend/app/globals.css` and declares the fonts the web loads with `next/font`.
 - **What differs.** A page can check `IS_DESKTOP` (`frontend/lib/platform.ts`). Only the sign-in pages do, to hide Google sign-in, which needs the browser.
 
-## Main process
+## App core
 
-`src/main/index.ts` opens the window. Once built, the app is served from `app://stemhub` (`src/main/routes.ts`), which the backend allows (CORS, `backend/src/stemhub/main.py`), with a content security policy. Links that open a new window or leave the app open in the browser; file: and javascript: links open nothing.
+The main process (`src/main/`) does the work, with or without a window open. The pages only reach it through `window.stemhub` (`src/shared/bridge.ts`, exposed by `src/preload/`).
+
+- **`index.ts`** opens the window. Once built, the app is served from `app://stemhub` (`routes.ts`), which the backend allows (CORS, `backend/src/stemhub/main.py`), with a content security policy. Links that open a new window or leave the app open in the browser; file: and javascript: links open nothing.
+- **`session.ts`** keeps the access token, for the pages and the core alike. The web app's `lib/authToken.ts` is replaced by `src/renderer/authToken.ts`, so signing in or out on the web's pages does it for the whole app. "Remember me" writes the token to the user's app data, encrypted by the system (Keychain, DPAPI).
+- **One app at a time**: opening it again shows the window it already has.
+- **`api/`** is the StemHub API as the core uses it: `client.ts` has one typed function per call, `schemas.ts` checks the answers, and `errors.ts` says what went wrong and whether trying again may help. It never retries by itself.
+
+## Test against a real backend
+
+`src/main/api/backend.test.ts` checks the client against a running backend. It creates an account and a project there, so use a throwaway one:
+
+```bash
+STEMHUB_TEST_API_URL=http://127.0.0.1:8000 npx vitest run src/main/api/backend.test.ts
+```

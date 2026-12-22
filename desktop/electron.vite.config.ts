@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
-import { FRONTEND_DIR, rendererAliases, rendererDedupe, rendererDefine } from "./renderer.config";
+import { FRONTEND_DIR, rendererAliases, mainDefine, rendererDedupe, rendererDefine } from "./renderer.config";
 
 // "localhost" as 127.0.0.1 for the dev server, where the app window looks for it
 // (Node would otherwise listen on ::1 only, on Windows).
@@ -11,7 +11,11 @@ setDefaultResultOrder("ipv4first");
 
 export default defineConfig({
     main: {
+        define: mainDefine(process.env),
         build: { outDir: "out/main" },
+    },
+    preload: {
+        build: { outDir: "out/preload" },
     },
     renderer: {
         root: resolve(__dirname, "src/renderer"),

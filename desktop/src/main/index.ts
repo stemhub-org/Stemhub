@@ -1,12 +1,17 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, net, protocol, shell } from "electron";
-import { APP_ORIGIN, APP_SCHEME, browserUrl, CONTENT_SECURITY_POLICY, rendererFile } from "./routes";
+import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, shell } from "electron";
+import { trustSystemCertificates } from "./certificates";
+import { SITE_URL } from "./config";
+import { APP_ORIGIN, APP_SCHEME, browserUrl, CONTENT_SECURITY_POLICY, isAppUrl, rendererFile } from "./routes";
+import { Session } from "./session";
+import { serveSession } from "./sessionIpc";
 
-const SITE_URL = process.env.STEMHUB_SITE_URL ?? "https://stemhub.fr";
-// set by electron-vite while developing: the renderer comes from its dev server
-const DEV_RENDERER_URL = process.env.ELECTRON_RENDERER_URL;
+// Set by electron-vite while developing: the renderer comes from its dev server.
+// Never read once installed: that page is given the session.
+const DEV_RENDERER_URL = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 const RENDERER_DIR = join(__dirname, "../renderer");
+const PAGES_ORIGIN = DEV_RENDERER_URL ? new URL(DEV_RENDERER_URL).origin : APP_ORIGIN;
 
 // Before the app is ready: app:// behaves like https (storage, fetch, CORS).
 protocol.registerSchemesAsPrivileged([
@@ -23,13 +28,17 @@ function createWindow(): void {
         backgroundColor: "#0A0A0A",
         show: false,
         autoHideMenuBar: true,
-        webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+        webPreferences: {
+            preload: join(__dirname, "../preload/index.js"),
+            contextIsolation: true,
+            sandbox: true,
+            nodeIntegration: false,
+        },
     });
     window.once("ready-to-show", () => window.show());
 
-    const appOrigin = DEV_RENDERER_URL ? new URL(DEV_RENDERER_URL).origin : APP_ORIGIN;
     const openInBrowser = (url: string) => {
-        const target = browserUrl(url, appOrigin, SITE_URL);
+        const target = browserUrl(url, PAGES_ORIGIN, SITE_URL);
         if (target) void shell.openExternal(target);
     };
 
@@ -40,15 +49,43 @@ function createWindow(): void {
     });
     // so does leaving the app; reloads inside it (e.g. to /login) stay
     window.webContents.on("will-navigate", (event, url) => {
-        if (url === appOrigin || url.startsWith(`${appOrigin}/`)) return;
+        if (isAppUrl(url, PAGES_ORIGIN)) return;
         event.preventDefault();
         openInBrowser(url);
     });
 
-    void window.loadURL(DEV_RENDERER_URL ? new URL("/dashboard", DEV_RENDERER_URL).toString() : `${APP_ORIGIN}/dashboard`);
+    void window.loadURL(`${PAGES_ORIGIN}/dashboard`);
 }
 
-app.whenReady().then(() => {
+/** The session kept by the app core, open to the app's own pages. */
+function openSession(): void {
+    const session = new Session({
+        file: join(app.getPath("userData"), "session"),
+        cipher: {
+            isAvailable: () => safeStorage.isEncryptionAvailable(),
+            encrypt: (text) => safeStorage.encryptString(text),
+            decrypt: (data) => safeStorage.decryptString(data),
+        },
+    });
+    serveSession({
+        ipc: ipcMain,
+        session,
+        appOrigin: PAGES_ORIGIN,
+        broadcast: (channel, ...args) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send(channel, ...args)),
+    });
+}
+
+/** Opening the app again shows the window it already has. */
+function showWindow(): void {
+    const [window] = BrowserWindow.getAllWindows();
+    if (!window) return createWindow();
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+}
+
+function start(): void {
+    trustSystemCertificates();
     protocol.handle(APP_SCHEME, async (request) => {
         const file = rendererFile(request.url, RENDERER_DIR);
         const response = await net.fetch(pathToFileURL(file).toString());
@@ -57,13 +94,19 @@ app.whenReady().then(() => {
         headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
         return new Response(response.body, { status: response.status, headers });
     });
+    openSession();
     createWindow();
 
     // macOS: clicking the Dock icon with no window open opens one
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
-});
+    app.on("second-instance", showWindow);
+}
+
+// One app at a time: two would each have their own idea of the session.
+if (app.requestSingleInstanceLock()) void app.whenReady().then(start);
+else app.quit();
 
 app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
