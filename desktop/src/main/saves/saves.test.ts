@@ -7,7 +7,7 @@ import { prepareSave, SaveStore, sendSave, type SaveRequest } from ".";
 import { ApiError, networkError } from "../api/errors";
 import type { NewVersion, Version } from "../api/schemas";
 import { projectWith } from "../daws/flStudio/testProject";
-import { manifestSchema } from "./manifest";
+import { manifestSchema } from "../files/manifest";
 
 const failCopy = vi.hoisted(() => ({ of: null as string | null }));
 vi.mock("node:fs/promises", async (original) => {

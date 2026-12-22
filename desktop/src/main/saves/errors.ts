@@ -25,7 +25,3 @@ export class FileUnreadable extends Error {
         this.name = "FileUnreadable";
     }
 }
-
-/** The system's code for a failed file operation, such as "ENOENT". */
-export const codeOf = (error: unknown): string | null =>
-    error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : null;

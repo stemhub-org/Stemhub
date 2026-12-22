@@ -5,7 +5,7 @@ import { basename } from "node:path";
 import { dawFor } from "../daws";
 import { collect, type Collected, type CollectedFile, type UnsavedFile } from "./collect";
 import { FileUnreadable, SaveError } from "./errors";
-import type { ManifestFile } from "./manifest";
+import type { ManifestFile } from "../files/manifest";
 import type { AddFile, Copy, Save, SaveStore } from "./store";
 
 const MAX_MESSAGE_LENGTH = 500;

@@ -8,7 +8,7 @@ import { prepareSave, SaveStore, sendSave, type SaveRequest } from ".";
 import { createApiClient, type ApiClient } from "../api/client";
 import { newAccount } from "../api/testAccount";
 import { projectWith } from "../daws/flStudio/testProject";
-import { filesOf, manifestSchema } from "./manifest";
+import { filesOf, manifestSchema } from "../files/manifest";
 
 const baseUrl = process.env.STEMHUB_TEST_API_URL ?? "";
 

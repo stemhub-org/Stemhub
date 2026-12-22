@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import { sha256OfFile } from "../../fileHash";
+import { sha256OfFile } from "../../files/disk";
 import type { CorrectedProject, ProjectContents, ProjectSample, ProjectSource, RestoredProject } from "../daw";
 import { dawVersion, nameOf, samplePathsIn, withSamplePaths, type SamplePath } from "./samplePaths";
 import { comesWithFl, isNetworkPath, searchSamples, type SampleSearch } from "./sampleSearch";

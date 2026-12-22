@@ -11,7 +11,8 @@ const REFUSED = /[/\\:<>"|?*\x00-\x1f\x7f]|\p{Surrogate}/gu;
 const MAX_FOLDERS_LENGTH = 180;
 const MAX_EXTENSION_LENGTH = 16;
 
-function safeSegment(segment: string): string {
+/** A name both systems accept, for a file or a folder. */
+export function safeSegment(segment: string): string {
     const allowed = segment.replace(REFUSED, "_").replace(/[. ]$/, "_");
     return isReservedByWindows(allowed) ? `_${allowed}` : allowed;
 }

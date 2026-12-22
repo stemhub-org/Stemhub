@@ -6,6 +6,8 @@ import type { DawModule } from "../daws";
 
 /** In a folder StemHub restored a version to, which a save from around it leaves out. The plugin's name for it. */
 export const RESTORED_COPY_MARKER = ".stemhub-restored";
+/** In a folder being restored, to know it is the app's own if a crash leaves it there. */
+export const PARTIAL_COPY_MARKER = ".stemhub-partial";
 
 const SAVED_EXTENSIONS = new Set([".wav", ".mp3", ".flac", ".ogg", ".aiff", ".aif", ".m4a", ".mid", ".midi"]);
 /** A folder with more than this isn't a project's: no use in reading a whole disk. */

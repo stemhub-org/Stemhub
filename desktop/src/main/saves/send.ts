@@ -3,7 +3,7 @@
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { Version } from "../api/schemas";
-import { filesOf } from "./manifest";
+import { filesOf } from "../files/manifest";
 import type { Save, SaveStore } from "./store";
 
 export interface SendOptions {

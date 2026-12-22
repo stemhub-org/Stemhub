@@ -50,11 +50,13 @@ The main process (`src/main/`) does the work, with or without a window open. The
 - **One app at a time**: opening it again shows the window it already has.
 - **`api/`** is the StemHub API as the core uses it: `client.ts` has one typed function per call, `schemas.ts` checks the answers, and `errors.ts` says what went wrong and whether trying again may help. It never retries by itself.
 - **`daws/`** holds one module per DAW (`daw.ts` is what the rest of the core knows of it). No other folder names a DAW.
-- **`saves/`** makes a version in two halves. `prepare.ts` picks the files (the audio and MIDI files of the project's folder, plus the samples it uses from elsewhere), copies them into the app's data and records the save. `send.ts` uploads what the server doesn't have and creates the version; after a failure, it can be run again. Paths a version keeps must work on macOS and Windows, so `safePaths.ts` renames what either refuses, and `manifest.ts` applies the backend's rules (`backend/contracts/`).
+- **`saves/`** makes a version in two halves. `prepare.ts` picks the files (the audio and MIDI files of the project's folder, plus the samples it uses from elsewhere), copies them into the app's data and records the save. `send.ts` uploads what the server doesn't have and creates the version; after a failure, it can be run again.
+- **`restores/`** brings a version back in a new folder, hidden until it is complete; the user's files are never touched. Every file is checked, and those already on the computer aren't downloaded again. The DAW's module corrects the project's sample paths when the DAW would open other files. It also reads the versions saved by the plugin (`versionFiles.ts`).
+- **`files/`** is what both share. Paths a version keeps must work on macOS and Windows, so `safePaths.ts` renames what either refuses, and `manifest.ts` applies the backend's rules (`backend/contracts/`).
 
 ## Test against a real backend
 
-The `backend.test.ts` files (`src/main/api/`, `src/main/saves/`) run against a real backend. They create accounts and projects there, so use a throwaway one:
+The `backend.test.ts` files (in `src/main/`) run against a real backend. They create accounts and projects there, so use a throwaway one:
 
 ```bash
 STEMHUB_TEST_API_URL=http://127.0.0.1:8000 npx vitest run backend.test.ts

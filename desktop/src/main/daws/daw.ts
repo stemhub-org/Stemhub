@@ -76,7 +76,7 @@ export interface RestoredProject {
 export interface CorrectedProject {
     /** The bytes given, unless the DAW would have opened another file than the restored one. */
     project: Uint8Array;
-    /** The samples the DAW may not open, or may take for others: to tell the user. */
+    /** The ids of the samples the DAW may not open, or may take for others: to tell the user. */
     uncorrected: readonly string[];
 }
 

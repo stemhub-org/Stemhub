@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, relative, sep } from "node:path";
 import { ProjectReadError, type DawModule, type ProjectSample } from "../daws";
 import { SaveError } from "./errors";
-import { filesAround, isDisguised, isInside, realPathOf, type FolderFile, type UnsavedFile } from "./folderFiles";
-import { MAX_FILES, MAX_REFERENCES, type ManifestReference } from "./manifest";
-import { COLLECTED_FOLDER, SafePaths } from "./safePaths";
+import { filesAround, isDisguised, isInside, realPathOf, type FolderFile, type UnsavedFile } from "../files/folderFiles";
+import { MAX_FILES, MAX_REFERENCES, type ManifestReference } from "../files/manifest";
+import { COLLECTED_FOLDER, SafePaths } from "../files/safePaths";
 
-export { RESTORED_COPY_MARKER, type UnsavedFile } from "./folderFiles";
+export { RESTORED_COPY_MARKER, type UnsavedFile } from "../files/folderFiles";
 
 export interface CollectRequest {
     projectFile: string;

@@ -5,12 +5,12 @@
 //   <folder>/files/<sha256>      the copies, one for all the saves that need it
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { chmod, copyFile, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { sha256OfFile } from "../fileHash";
-import { codeOf, FileUnreadable, SaveError } from "./errors";
-import { manifestPathSchema, manifestSchema } from "./manifest";
+import { codeOf, flush, isDiskFull, isInUse, isNotTheFile, sha256OfFile } from "../files/disk";
+import { manifestPathSchema, manifestSchema } from "../files/manifest";
+import { FileUnreadable, SaveError } from "./errors";
 
 const saveSchema = z.object({
     format: z.literal(1),
@@ -50,16 +50,11 @@ export interface StoredSaves {
     unreadable: readonly string[];
 }
 
-const DISK_FULL = ["ENOSPC", "EDQUOT"];
-/** Failures to copy that aren't the file's: nothing else would be copied either. */
-const NOT_THE_FILE = [...DISK_FULL, "EMFILE", "ENFILE", "ENOMEM", "EROFS"];
-/** What Windows answers when the file to replace is open. */
-const IN_USE = ["EPERM", "EACCES", "EBUSY"];
 const RECORD = ".json";
 const PARTIAL = ".part";
 
 const diskFullOr = (error: unknown): unknown =>
-    DISK_FULL.includes(codeOf(error) ?? "")
+    isDiskFull(error)
         ? new SaveError("disk_full", "This computer's disk is full. Free some space to save.", { cause: error })
         : error;
 
@@ -132,10 +127,11 @@ export class SaveStore {
             // Takes no space where the disk can share the bytes of two files (APFS).
             await copyFile(source, file, constants.COPYFILE_FICLONE);
         } catch (cause) {
-            throw NOT_THE_FILE.includes(codeOf(cause) ?? "") ? diskFullOr(cause) : new FileUnreadable(source, { cause });
+            throw isNotTheFile(cause) ? diskFullOr(cause) : new FileUnreadable(source, { cause });
         }
         // The original may be read-only.
         await chmod(file, 0o600);
+        // A record must never outlive its copies.
         await flush(file);
         const [sha256, { size }] = await Promise.all([sha256OfFile(file), stat(file)]);
         await this.inTurn(async () => {
@@ -194,23 +190,13 @@ const nullIfGone = (error: unknown): null => {
 
 const namesIn = async (folder: string): Promise<string[]> => (await readdir(folder).catch(nullIfGone)) ?? [];
 
-/** Waits until the bytes are on the disk: a record must never outlive its copies. */
-async function flush(file: string): Promise<void> {
-    const handle = await open(file, "r+");
-    try {
-        await handle.sync();
-    } finally {
-        await handle.close();
-    }
-}
-
 /** Puts a copy in its place. The same one may be there already, and being uploaded. */
 async function replace(file: string, place: string, size: number): Promise<void> {
     try {
         await rename(file, place);
     } catch (error) {
         const present = await stat(place).catch(() => null);
-        if (!IN_USE.includes(codeOf(error) ?? "") || present?.size !== size) throw error;
+        if (!isInUse(error) || present?.size !== size) throw error;
         await rm(file, { force: true });
     }
 }
