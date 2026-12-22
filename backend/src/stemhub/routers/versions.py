@@ -9,6 +9,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from stemhub.auth import get_current_user
+from stemhub.blob_usage import lock_blobs
 from stemhub.database import get_db
 from stemhub.fl_mixer import FlMixer, diff_fl_mixers
 from stemhub.manifests import blob_refs, blob_shas
@@ -19,7 +20,7 @@ from stemhub.mixer_compare import (
     mixer_diff_changes as _mixer_diff_changes,
     mixer_diff_summary as _mixer_diff_summary,
 )
-from stemhub.models import Blob, Branch, Project, Version, User
+from stemhub.models import Branch, Project, Version, User
 from stemhub.routers._project_access import (
     get_project_with_owner_access,
     get_project_with_read_access,
@@ -160,13 +161,7 @@ async def create_version_from_manifest(
     # here and the decrement there always cover the same hashes.
     required_shas = blob_shas(manifest_json)
 
-    existing_result = await db.execute(
-        select(Blob).where(
-            Blob.project_id == branch.project_id,
-            Blob.sha256.in_(required_shas),
-        )
-    )
-    existing_blobs = list(existing_result.scalars().all())
+    existing_blobs = await lock_blobs(db, project_id=branch.project_id, shas=required_shas)
     existing_shas = {b.sha256 for b in existing_blobs}
     missing = required_shas - existing_shas
     if missing:
@@ -450,6 +445,10 @@ async def delete_version(
             Branch.is_deleted == False,
             Project.is_deleted == False,
         )
+        # Two deletions at once would each take the version off its blobs' counts.
+        # key_share: a save naming this version as its parent must not wait for
+        # it while holding the blobs this deletion needs.
+        .with_for_update(of=Version, key_share=True)
     )
     row = result.first()
     if not row:
@@ -466,13 +465,7 @@ async def delete_version(
     if version.manifest_json:
         referenced_shas = blob_shas(version.manifest_json)
         if referenced_shas:
-            blob_result = await db.execute(
-                select(Blob).where(
-                    Blob.project_id == project_id,
-                    Blob.sha256.in_(referenced_shas),
-                )
-            )
-            for blob in blob_result.scalars().all():
+            for blob in await lock_blobs(db, project_id=project_id, shas=referenced_shas):
                 if blob.ref_count > 0:
                     blob.ref_count = blob.ref_count - 1
 

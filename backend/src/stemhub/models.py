@@ -293,6 +293,8 @@ class Blob(Base):
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     ref_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Set before the file is erased from storage: it may already be gone. See blob_usage.py.
+    erasing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 # ── Social & Feed Models ──

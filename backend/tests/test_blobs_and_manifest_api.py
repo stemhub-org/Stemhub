@@ -8,15 +8,15 @@ Covers:
   validation.
 - DELETE /versions/{vid}: ref_count decrement for CAS versions, symmetric with
   the create-time increment for both manifest versions.
-- blob_gc.sweep_orphan_blobs: deletes ref_count==0 blobs older than grace window.
+
+The cleanup (blob_gc) and concurrent saves are in test_blob_safety.py.
 """
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import io
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -24,7 +24,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from stemhub.auth import get_current_user
-from stemhub.blob_gc import sweep_orphan_blobs
 from stemhub.database import get_db
 from stemhub.models import Blob, Branch, Collaborator, Project, User, Version
 from stemhub.routers.blobs import router as blobs_router
@@ -105,12 +104,6 @@ class FakeSession:
         else:
             raise TypeError(f"FakeSession does not track {type(obj).__name__}")
 
-    async def delete(self, obj) -> None:
-        if isinstance(obj, Blob):
-            self.blobs.remove(obj)
-        else:
-            raise TypeError(f"FakeSession does not delete {type(obj).__name__}")
-
     async def commit(self) -> None:
         self.commit_calls += 1
 
@@ -132,14 +125,7 @@ class _FakeResult:
         if "from branch" in stmt_text and "join project" in stmt_text:
             return [s.branch]
         if "from blob" in stmt_text:
-            # GC sweep matches WHERE ref_count = 0 AND created_at < cutoff.
-            # The blobs router match filters by (project_id, sha256 IN ...).
-            if "ref_count = " in stmt_text:
-                cutoff = _extract_cutoff(self.stmt)
-                candidates = [b for b in s.blobs if b.ref_count == 0]
-                if cutoff is not None:
-                    candidates = [b for b in candidates if b.created_at < cutoff]
-                return candidates
+            # Filtered by project and by hash: one, or IN (...).
             wanted = _extract_sha_set(self.stmt)
             if wanted is not None:
                 return [b for b in s.blobs if b.sha256 in wanted]
@@ -195,27 +181,16 @@ class _FakeScalars:
 
 
 def _extract_sha_set(stmt) -> set[str] | None:
-    """Best-effort extraction of the IN (...) sha256 set from a SQLAlchemy stmt."""
+    """The hashes a statement filters on, from `sha256 = x` or `sha256 IN (...)`."""
     try:
         for clause in stmt.whereclause.get_children():
-            # Look for an IN clause on Blob.sha256
             if hasattr(clause, "right") and hasattr(clause.right, "value"):
                 value = clause.right.value
+                if isinstance(value, str) and len(value) == 64:
+                    return {value}
                 if isinstance(value, (list, tuple, set)):
                     if all(isinstance(v, str) and len(v) == 64 for v in value):
                         return set(value)
-    except AttributeError:
-        pass
-    return None
-
-
-def _extract_cutoff(stmt) -> datetime | None:
-    try:
-        for clause in stmt.whereclause.get_children():
-            if hasattr(clause, "right") and hasattr(clause.right, "value"):
-                value = clause.right.value
-                if isinstance(value, datetime):
-                    return value
     except AttributeError:
         pass
     return None
@@ -296,6 +271,23 @@ def test_blob_upload_rejects_sha_mismatch(tmp_path) -> None:
     assert response.status_code == 400
     assert "mismatch" in response.json()["detail"]
     assert session.blobs == []
+
+
+def test_a_refused_upload_leaves_the_stored_file_with_the_same_bytes(tmp_path) -> None:
+    # A project file changed back to an earlier state between hashing and
+    # uploading: its bytes are already stored, under their own hash.
+    session = _new_session()
+    storage = LocalFilesystemStorageService(tmp_path)
+    client = _make_client(session, storage)
+    earlier = b"version 1"
+    earlier_sha = hashlib.sha256(earlier).hexdigest()
+    url = f"/projects/{session.project.id}/blobs"
+    assert client.put(f"{url}/{earlier_sha}", files={"file": ("song.flp", io.BytesIO(earlier))}).status_code == 200
+
+    response = client.put(f"{url}/{'0' * 64}", files={"file": ("song.flp", io.BytesIO(earlier))})
+
+    assert response.status_code == 400
+    assert storage.resolve_blob_path(session.blobs[0].storage_uri).read_bytes() == earlier
 
 
 # ── from-manifest tests ──
@@ -773,49 +765,3 @@ def test_ref_counts_return_to_their_start_after_creating_and_deleting_v1_and_v2_
         assert delete_response.status_code == 204
 
     assert {b.sha256: b.ref_count for b in session.blobs} == start
-
-
-# ── GC sweep ──
-
-
-def test_gc_sweep_deletes_old_orphan_blobs(tmp_path) -> None:
-    asyncio.run(_gc_sweep_body(tmp_path))
-
-
-async def _gc_sweep_body(tmp_path) -> None:
-    user = _user()
-    project = _project(user.id)
-    branch = _branch(project.id)
-    session = FakeSession(user=user, project=project, branch=branch)
-    storage = LocalFilesystemStorageService(tmp_path)
-
-    # Two blobs: one orphan+old (should be deleted), one orphan+recent (kept),
-    # one referenced+old (kept).
-    now = datetime.now(timezone.utc)
-    stored_old = storage.store_blob(project_id=project.id, source=io.BytesIO(b"old"))
-    stored_recent = storage.store_blob(project_id=project.id, source=io.BytesIO(b"recent"))
-    stored_ref = storage.store_blob(project_id=project.id, source=io.BytesIO(b"ref"))
-
-    session.blobs.append(Blob(
-        project_id=project.id, sha256=stored_old.checksum_sha256, size_bytes=stored_old.size_bytes,
-        storage_uri=stored_old.path, ref_count=0,
-        created_at=now - timedelta(hours=48),
-    ))
-    session.blobs.append(Blob(
-        project_id=project.id, sha256=stored_recent.checksum_sha256, size_bytes=stored_recent.size_bytes,
-        storage_uri=stored_recent.path, ref_count=0,
-        created_at=now,
-    ))
-    session.blobs.append(Blob(
-        project_id=project.id, sha256=stored_ref.checksum_sha256, size_bytes=stored_ref.size_bytes,
-        storage_uri=stored_ref.path, ref_count=3,
-        created_at=now - timedelta(hours=48),
-    ))
-
-    result = await sweep_orphan_blobs(db=session, storage=storage, grace_hours=24)
-    assert result.deleted == 1
-    assert result.failed == 0
-    remaining_shas = {b.sha256 for b in session.blobs}
-    assert stored_old.checksum_sha256 not in remaining_shas
-    assert stored_recent.checksum_sha256 in remaining_shas
-    assert stored_ref.checksum_sha256 in remaining_shas

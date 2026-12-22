@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from stemhub.auth import get_current_user
+from stemhub.blob_usage import lock_blobs
 from stemhub.database import get_db
 from stemhub.fl_mixer import diff_fl_mixers
 from stemhub.mixer_compare import (
@@ -400,6 +401,10 @@ async def accept_pull_request(
     # Increment in SQL so simultaneous promotions cannot lose an increment.
     referenced_shas = blob_shas(source_head.manifest_json)
     if referenced_shas:
+        locked = await lock_blobs(db, project_id=project.id, shas=referenced_shas)
+        if len(locked) != len(referenced_shas):
+            # The version was deleted, and its files erased, since it was read above.
+            raise HTTPException(status_code=409, detail="Some files of the source version are no longer available")
         await db.execute(
             update(Blob)
             .where(Blob.project_id == project.id, Blob.sha256.in_(referenced_shas))

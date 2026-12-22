@@ -157,6 +157,7 @@ async def run_blob_gc(
         "scanned": result.scanned,
         "deleted": result.deleted,
         "failed": result.failed,
+        "repaired": result.repaired,
         "grace_hours": grace_hours,
         "batch_size": batch_size,
     }

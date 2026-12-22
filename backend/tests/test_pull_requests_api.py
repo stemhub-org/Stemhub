@@ -29,6 +29,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.sql import operators
+from sqlalchemy.sql.elements import UnaryExpression
 from sqlalchemy.sql.elements import False_, True_
 from sqlalchemy.sql.dml import Update
 from sqlalchemy.sql.selectable import Select
@@ -36,7 +37,7 @@ from sqlalchemy.sql.selectable import Select
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
 from stemhub.fl_mixer import FlMixer, FlMixerInsert
-from stemhub.models import Branch, Collaborator, Project, PullRequest, User, Version
+from stemhub.models import Blob, Branch, Collaborator, Project, PullRequest, User, Version
 from stemhub.routers import pull_requests as pull_requests_module
 from stemhub.routers.pull_requests import router as pull_requests_router
 from stemhub.storage import get_storage_service
@@ -131,6 +132,7 @@ class FakeSession:
         self.branches: list[Branch] = []
         self.versions: list[Version] = []
         self.pull_requests: list[PullRequest] = []
+        self.blobs: list[Blob] = []
         self.commit_calls = 0
         self.statements: list[Any] = []
 
@@ -185,16 +187,17 @@ class _FakeResult:
             Branch: s.branches,
             Version: s.versions,
             PullRequest: s.pull_requests,
+            Blob: s.blobs,
         }
         if entity not in rows_by_entity:
             raise NotImplementedError(f"FakeSession does not know how to answer: {entity}")
         rows = [row for row in rows_by_entity[entity] if _row_matches(row, self.stmt.whereclause)]
         # Honour ORDER BY so `.first()` on the head-version query is meaningful.
         for order in reversed(list(self.stmt._order_by_clauses)):
-            rows.sort(
-                key=lambda row: getattr(row, order.element.name),
-                reverse=order.modifier is operators.desc_op,
-            )
+            # `.desc()` wraps the column; a plain column sorts ascending.
+            descending = isinstance(order, UnaryExpression) and order.modifier is operators.desc_op
+            column = order.element if isinstance(order, UnaryExpression) else order
+            rows.sort(key=lambda row: getattr(row, column.name), reverse=descending)
         return rows
 
     def scalars(self):
@@ -230,6 +233,9 @@ def _row_matches(row: Any, whereclause) -> bool:
                 return False
         elif clause.operator is operators.in_op:
             if attr not in _bound_value(clause.right):
+                return False
+        elif clause.operator is operators.is_:  # only `IS NULL` is used
+            if attr is not None:
                 return False
         else:
             raise NotImplementedError(f"FakeSession does not support operator {clause.operator}")
@@ -715,6 +721,7 @@ def _accept_session(*, target_has_head: bool = True):
     pr.source_head_version_id = feature_head.id
     pr.target_head_version_id = main_head.id if main_head else None
     session.pull_requests.append(pr)
+    session.blobs.extend(Blob(project_id=project.id, sha256=sha) for sha in ("a" * 64, "b" * 64))
     return session, project, main, feature, pr, main_head, feature_head
 
 

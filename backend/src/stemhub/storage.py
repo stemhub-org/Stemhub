@@ -34,6 +34,13 @@ class StorageConfigurationError(StorageError):
     pass
 
 
+class StorageChecksumError(StorageError):
+    """The bytes received don't have the hash they were announced with."""
+
+    def __init__(self, *, expected: str, actual: str) -> None:
+        super().__init__(f"sha256 mismatch: expected {expected}, got {actual}")
+
+
 @dataclass(frozen=True)
 class StoredObject:
     path: str
@@ -85,6 +92,11 @@ def _hash_stream_to_tempfile(source: BinaryIO, *, directory: Path | None = None)
     return tmp, size_bytes, checksum.hexdigest()
 
 
+def _ensure_checksum(*, expected: str | None, actual: str) -> None:
+    if expected is not None and actual != expected:
+        raise StorageChecksumError(expected=expected, actual=actual)
+
+
 def _delete_files_in_directory(directory: Path) -> bool:
     if not directory.is_dir():
         return False
@@ -128,8 +140,13 @@ class StorageService(ABC):
         *,
         project_id: UUID,
         source: BinaryIO,
+        expected_sha256: str | None = None,
     ) -> StoredObject:
-        """Store a blob and return its SHA-256, size, and storage_uri (StoredObject.path)."""
+        """Store a blob and return its SHA-256, size, and storage_uri (StoredObject.path).
+
+        With ``expected_sha256``, other bytes raise StorageChecksumError before
+        anything is written: what is stored under their real hash isn't touched.
+        """
         raise NotImplementedError
 
     @abstractmethod
@@ -249,10 +266,12 @@ class GCSStorageService(StorageService):
         *,
         project_id: UUID,
         source: BinaryIO,
+        expected_sha256: str | None = None,
     ) -> StoredObject:
         _rewind_if_possible(source)
         tmp_path, size_bytes, checksum_sha256 = _hash_stream_to_tempfile(source)
         try:
+            _ensure_checksum(expected=expected_sha256, actual=checksum_sha256)
             blob_path = self._build_blob_path(project_id, checksum_sha256)
             gcs_blob = self._bucket.blob(blob_path)
             # No pre-check via exists(): the DB-level idempotency check in the
@@ -387,6 +406,7 @@ class LocalFilesystemStorageService(StorageService):
         *,
         project_id: UUID,
         source: BinaryIO,
+        expected_sha256: str | None = None,
     ) -> StoredObject:
         _rewind_if_possible(source)
         # Stage on the storage filesystem so publishing also works on mounts.
@@ -394,6 +414,7 @@ class LocalFilesystemStorageService(StorageService):
         blob_dir.mkdir(parents=True, exist_ok=True)
         tmp_path, size_bytes, checksum_sha256 = _hash_stream_to_tempfile(source, directory=blob_dir)
         try:
+            _ensure_checksum(expected=expected_sha256, actual=checksum_sha256)
             relative_path = self._blob_relative_path(project_id, checksum_sha256)
             destination = self.root / relative_path
             destination.parent.mkdir(parents=True, exist_ok=True)

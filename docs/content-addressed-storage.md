@@ -29,6 +29,7 @@ Content-addressed rows, one per unique file per project (see "Scope" below).
 | `storage_uri`   | `TEXT`        | Backend-specific location (localfs or GCS).    |
 | `created_at`    | `TIMESTAMPTZ` | First time this blob was uploaded.             |
 | `ref_count`     | `INT`         | Number of live manifests referencing it. GC uses this. |
+| `erasing_since` | `TIMESTAMPTZ` | Set just before the file is erased: the blob counts as missing until it is uploaded again. |
 
 **Composite PK:** `(project_id, sha256)`. A file with the same bytes uploaded to two different projects is stored twice — see "Scope: project-scoped vs global."
 
@@ -156,8 +157,8 @@ version as its parent.
 
 We use **eager ref_count with a periodic sweep as safety net**:
 
-1. **Eager ref_count:** Incremented on version create (including PR acceptance), decremented on version (soft) delete. Both sides read the manifest through `manifests.blob_shas`, so a v1 and a v2 manifest count the same hashes going up and coming down. Accepting a PR increments each distinct referenced blob once, in the same transaction as the promoted version and PR status, even though it copies no files.
-2. **Periodic sweep:** `blob_gc.sweep_orphan_blobs` deletes blobs where `ref_count == 0 AND created_at < now() - 24h`: the storage bytes first, then the row. The 24h grace window prevents races where a client uploaded blobs but hasn't created the version yet. It is a callable, not a scheduler: an external scheduler (or an admin) runs it through `POST /api/admin/blobs/gc`.
+1. **Eager ref_count:** Incremented on version create (including PR acceptance), decremented on version (soft) delete. Both sides read the manifest through `manifests.blob_shas`, so a v1 and a v2 manifest count the same hashes going up and coming down. Accepting a PR increments each distinct referenced blob once, in the same transaction as the promoted version and PR status, even though it copies no files. Each of them first locks the blob rows (`blob_usage.lock_blobs`), so two saves at the same time count as two.
+2. **Periodic sweep:** `blob_gc.sweep_orphan_blobs` deletes blobs where `ref_count == 0 AND created_at < now() - 24h`: the storage bytes first, then the row. The 24h grace window prevents races where a client uploaded blobs but hasn't created the version yet. A blob a save is using at that moment is skipped. The others are first marked (`erasing_since`), then erased one by one: from the mark on, `check-missing`, saves and PR acceptance treat the blob as missing, and uploading it again makes it usable. So an erasure cut short by a crash or a storage error never leaves a version without its file; the next sweep finishes it. The count alone never erases a file: the sweep also looks for the hash in the live versions' manifests, and if it finds it, keeps the file and corrects the count (`repaired` in the response, and an error in the logs). It is a callable, not a scheduler: an external scheduler (or an admin) runs it through `POST /api/admin/blobs/gc`.
 
 ## Storage usage
 

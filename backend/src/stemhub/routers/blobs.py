@@ -2,6 +2,7 @@
 
 See docs/content-addressed-storage.md for the design rationale.
 """
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -13,7 +14,7 @@ from sqlalchemy.future import select
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
 from stemhub.models import Blob, User
-from stemhub.storage import StorageNotFoundError, StorageService, get_storage_service
+from stemhub.storage import StorageChecksumError, StorageNotFoundError, StorageService, get_storage_service
 
 from ._project_access import (
     get_project_with_read_access,
@@ -66,6 +67,7 @@ async def check_missing(
         select(Blob.sha256).where(
             Blob.project_id == project_id,
             Blob.sha256.in_(requested),
+            Blob.erasing_since.is_(None),
         )
     )
     present = {row[0] for row in result.all()}
@@ -87,10 +89,13 @@ async def upload_blob(
     )
 
     existing = await db.execute(
-        select(Blob).where(Blob.project_id == project_id, Blob.sha256 == expected_sha)
+        select(Blob)
+        .where(Blob.project_id == project_id, Blob.sha256 == expected_sha)
+        # The cleanup may be erasing it: wait for the outcome.
+        .with_for_update()
     )
     existing_blob = existing.scalar_one_or_none()
-    if existing_blob is not None:
+    if existing_blob is not None and existing_blob.erasing_since is None:
         return BlobResponse(
             sha256=existing_blob.sha256,
             size_bytes=existing_blob.size_bytes,
@@ -102,12 +107,22 @@ async def upload_blob(
     # This is acceptable: the GC sweep for blobs with ref_count == 0 (see
     # docs/content-addressed-storage.md) will reclaim it after the grace window.
     # The reverse order (DB first) would produce 404s on download and is worse.
-    stored = storage.store_blob(project_id=project_id, source=file.file)
-    if stored.checksum_sha256 != expected_sha:
-        storage.delete_blob(stored.path)
-        raise HTTPException(
-            status_code=400,
-            detail=f"sha256 mismatch: expected {expected_sha}, got {stored.checksum_sha256}",
+    try:
+        stored = storage.store_blob(project_id=project_id, source=file.file, expected_sha256=expected_sha)
+    except StorageChecksumError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if existing_blob is not None:
+        # Its erasure was cut short (see blob_gc.py). It is as new as a first
+        # upload, so the cleanup leaves the save time to use it.
+        existing_blob.storage_uri = stored.path
+        existing_blob.erasing_since = None
+        existing_blob.created_at = datetime.now(timezone.utc)
+        await db.commit()
+        return BlobResponse(
+            sha256=expected_sha,
+            size_bytes=stored.size_bytes,
+            mime_type=existing_blob.mime_type,
         )
 
     blob = Blob(
