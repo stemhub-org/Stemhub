@@ -6,6 +6,7 @@ import contextlib
 import os
 import logging
 from contextlib import asynccontextmanager
+from .app_version import MinimumAppVersionMiddleware, minimum_app_version
 from .auth import router as auth_router
 from .routers.activity import router as activity_router
 from .routers.admin import router as admin_router
@@ -71,6 +72,8 @@ if extra_frontend_origins:
         if origin and origin not in frontend_origins:
             frontend_origins.append(origin)
 
+# Before the CORS one, so that its refusals can be read by the app's windows.
+app.add_middleware(MinimumAppVersionMiddleware, minimum=minimum_app_version())
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_origins,
