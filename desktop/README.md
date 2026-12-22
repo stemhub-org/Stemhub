@@ -49,11 +49,13 @@ The main process (`src/main/`) does the work, with or without a window open. The
 - **`session.ts`** keeps the access token, for the pages and the core alike. The web app's `lib/authToken.ts` is replaced by `src/renderer/authToken.ts`, so signing in or out on the web's pages does it for the whole app. "Remember me" writes the token to the user's app data, encrypted by the system (Keychain, DPAPI).
 - **One app at a time**: opening it again shows the window it already has.
 - **`api/`** is the StemHub API as the core uses it: `client.ts` has one typed function per call, `schemas.ts` checks the answers, and `errors.ts` says what went wrong and whether trying again may help. It never retries by itself.
+- **`daws/`** holds one module per DAW (`daw.ts` is what the rest of the core knows of it). No other folder names a DAW.
+- **`saves/`** makes a version in two halves. `prepare.ts` picks the files (the audio and MIDI files of the project's folder, plus the samples it uses from elsewhere), copies them into the app's data and records the save. `send.ts` uploads what the server doesn't have and creates the version; after a failure, it can be run again. Paths a version keeps must work on macOS and Windows, so `safePaths.ts` renames what either refuses, and `manifest.ts` applies the backend's rules (`backend/contracts/`).
 
 ## Test against a real backend
 
-`src/main/api/backend.test.ts` checks the client against a running backend. It creates an account and a project there, so use a throwaway one:
+The `backend.test.ts` files (`src/main/api/`, `src/main/saves/`) run against a real backend. They create accounts and projects there, so use a throwaway one:
 
 ```bash
-STEMHUB_TEST_API_URL=http://127.0.0.1:8000 npx vitest run src/main/api/backend.test.ts
+STEMHUB_TEST_API_URL=http://127.0.0.1:8000 npx vitest run backend.test.ts
 ```

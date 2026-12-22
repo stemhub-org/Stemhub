@@ -22,7 +22,7 @@ async function locate({ id, path, inPlugin }: SamplePath, search: SampleSearch):
 const MAX_NAME_LENGTH = 255;
 
 /** Without what a manifest refuses, though macOS allows it. The end is kept: it tells the kind of file. */
-const shownName = (path: string): string => nameOf(path).replace(/[/\\:\x00-\x1f\x7f]/g, "_").slice(-MAX_NAME_LENGTH);
+const shownName = (path: string): string => nameOf(path).slice(-MAX_NAME_LENGTH).replace(/[/\\:\x00-\x1f\x7f]|\p{Surrogate}/gu, "_");
 
 /**
  * Writes the restored files' full paths where FL would open something else:

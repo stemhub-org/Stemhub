@@ -90,6 +90,9 @@ describe("readProject", () => {
         const long = (await only(`/Users/me/${"long".repeat(100)}.wav`))!.name;
         expect(long).toHaveLength(255);
         expect(long.endsWith(".wav")).toBe(true);
+        // Never half of a character, which the server refuses.
+        const cut = (await only(`/Users/me/a${"\u{1F941}".repeat(150)}ab.wav`))!.name;
+        expect(cut).toMatch(/^_\u{1F941}+ab\.wav$/u);
     });
 
     it("finds samples in FL Studio's user folder", async () => {

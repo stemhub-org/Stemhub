@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApiClient, type ApiClient } from "./client";
+import { newAccount } from "./testAccount";
 
 const baseUrl = process.env.STEMHUB_TEST_API_URL ?? "";
 
@@ -25,16 +26,11 @@ describe.skipIf(!baseUrl)("the StemHub API", () => {
     let token: string;
     let api: ApiClient;
 
-    const post = (path: string, body: unknown) =>
-        fetch(new URL(path, baseUrl), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    let post: Awaited<ReturnType<typeof newAccount>>["post"];
 
     beforeAll(async () => {
         folder = await mkdtemp(join(tmpdir(), "stemhub-backend-"));
-        const name = `desk${randomBytes(4).toString("hex")}`;
-        const account = { email: `${name}@example.com`, password: randomBytes(18).toString("base64url") };
-        const registered = await post("/auth/register", { ...account, username: name, accept_terms: true });
-        expect(registered.status, await registered.text()).toBe(200);
-        ({ access_token: token } = (await (await post("/auth/login", account)).json()) as { access_token: string });
+        ({ token, post } = await newAccount(baseUrl));
         api = createApiClient({ baseUrl, appVersion: "0.1.0", token: () => token, onSignedOut });
     });
     afterAll(() => rm(folder, { recursive: true, force: true }));
