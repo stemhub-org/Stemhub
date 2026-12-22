@@ -236,14 +236,17 @@ The desktop app sends its version in the `X-StemHub-App-Version` header. Below `
 
 | Endpoint | Method | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `/branches/{id}/versions/` | `GET` | read | The branch's live versions: its history (clients show it newest first). |
+| `/branches/{id}/versions/` | `GET` | read | The branch's live versions, newest first, all or [page by page](#history-pages). |
 | `/branches/{id}/versions/from-manifest` | `POST` | write | **Save**: create a version from a manifest whose blobs are all uploaded. |
 | `/branches/{id}/versions/compare` | `GET` | read | Mixer diff of two versions of the branch: `?base_version_id=…&target_version_id=…`. |
-| `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). |
+| `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). All or [page by page](#history-pages). |
 | `/versions/{id}` | `GET` | read | A version, with its `manifest_json`. |
 | `/versions/{id}/assets` | `GET` | read | The version's **assets** (UI: "Audio & MIDI files"), read from its manifest. |
 | `/versions/{id}` | `PATCH` | author, owner or Admin | Edit the message: `{"message": "…"}` (blank or `null`: none). |
 | `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. `409` if a branch starts from it and has no version of its own yet. |
+
+<a id="history-pages"></a>
+**History pages.** Both lists above take `limit` (1 to 100) and `before`, the id of the last version already received: `?limit=30`, then `?limit=30&before={last id}`, until a page has fewer than `limit` versions. A save or a deletion in between never shifts the pages. Without `limit`, the whole history is returned, as the website and the plugin ask. `404` if `before` isn't a version of the branch.
 
 **Save flow** (details and failure handling in [content-addressed-storage.md](./content-addressed-storage.md)):
 1. The StemHub plugin hashes the project file and its assets and sends the hashes to `POST /projects/{pid}/blobs/check-missing`.

@@ -96,8 +96,8 @@ def _create_test_client(
         del current_user, db
         return SimpleNamespace(id=branch_id, name="main", project_id=project_id)
 
-    async def fake_list_branch_versions_for_history(*, branch_id, db):
-        del db
+    async def fake_newest_versions(db, branch_id, **page):
+        del db, page
         return [version for version in versions if version.branch_id == branch_id]
 
     async def fake_load_mixer_for_compare(*, version, project_id, db, storage):
@@ -110,8 +110,8 @@ def _create_test_client(
     monkeypatch.setattr(versions_router_module, "_get_branch_with_access", fake_get_branch_with_access)
     monkeypatch.setattr(
         versions_router_module,
-        "_list_branch_versions_for_history",
-        fake_list_branch_versions_for_history,
+        "newest_versions",
+        fake_newest_versions,
     )
     monkeypatch.setattr(
         versions_router_module,

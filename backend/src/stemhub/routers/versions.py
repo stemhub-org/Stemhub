@@ -1,9 +1,10 @@
 import logging
 from datetime import datetime, timezone
-from typing import List
+from typing import Annotated, Awaitable, Callable, List, Optional
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import exists, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -43,10 +44,18 @@ from stemhub.schemas import (
     VersionWithAuthor,
 )
 from stemhub.storage import StorageService, get_storage_service
+from stemhub.version_history import MAX_PAGE_SIZE, compared_versions, newest_versions
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["versions"])
+
+PageSize = Annotated[
+    Optional[int], Query(ge=1, le=MAX_PAGE_SIZE, description="How many versions to return; all of them if left out.")
+]
+PageStart = Annotated[
+    Optional[UUID], Query(description="Only the versions older than this one: the last one of the previous page.")
+]
 
 
 async def _get_branch_with_access(
@@ -90,23 +99,6 @@ async def _get_version_for_branch(
     if not version:
         raise HTTPException(status_code=404, detail="Version not found in branch")
     return version
-
-
-async def _list_branch_versions_for_history(
-    *,
-    branch_id: UUID,
-    db: AsyncSession,
-) -> list[Version]:
-    result = await db.execute(
-        select(Version)
-        .options(selectinload(Version.author))
-        .where(
-            Version.branch_id == branch_id,
-            Version.is_deleted == False,
-        )
-        .order_by(Version.created_at.desc())
-    )
-    return list(result.scalars().all())
 
 
 def _build_version_with_author(*, version: Version, branch_name: str) -> VersionWithAuthor:
@@ -238,16 +230,16 @@ async def create_version_from_manifest(
 @router.get("/branches/{branch_id}/versions/", response_model=List[VersionResponse])
 async def list_versions(
     branch_id: UUID,
+    limit: PageSize = None,
+    before: PageStart = None,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    List all versions for a specific branch.
+    List the versions of a branch, newest first: all of them, or one page.
     """
     await _get_branch_with_access(branch_id=branch_id, current_user=current_user, db=db)
-
-    result_versions = await db.execute(select(Version).where(Version.branch_id == branch_id, Version.is_deleted == False))
-    return result_versions.scalars().all()
+    return await newest_versions(db, branch_id, limit=limit, before=before)
 
 
 @router.get("/branches/{branch_id}/versions/compare", response_model=MixerDiffResponse)
@@ -286,97 +278,67 @@ async def compare_versions(
     )
 
 
+async def _history_entry(
+    *, version: Version, base: Version | None, branch: Branch, load_mixer: Callable[[Version], Awaitable[Mixer]]
+) -> VersionDiffHistoryEntry:
+    author = _build_version_with_author(version=version, branch_name=branch.name)
+    if base is None:
+        return VersionDiffHistoryEntry(version=author, status="initial", status_message="First version on this branch.")
+
+    def unsupported(reason: str) -> VersionDiffHistoryEntry:
+        return VersionDiffHistoryEntry(
+            version=author, compared_to_version_id=base.id, status="unsupported", status_message=reason
+        )
+
+    if obstacle := why_not_comparable(base, version):
+        return unsupported(obstacle)
+    try:
+        diff_result = diff_mixers(await load_mixer(base), await load_mixer(version))
+    except HTTPException as exc:
+        # A missing or unreadable project file must not break the page.
+        return unsupported(str(exc.detail))
+    return VersionDiffHistoryEntry(
+        version=author,
+        compared_to_version_id=base.id,
+        status="compared",
+        summary=_mixer_diff_summary(diff_result),
+        changes=_mixer_diff_changes(diff_result),
+    )
+
+
 @router.get("/branches/{branch_id}/versions/diff-history", response_model=List[VersionDiffHistoryEntry])
 async def list_version_diff_history(
     branch_id: UUID,
+    limit: PageSize = None,
+    before: PageStart = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     storage: StorageService = Depends(get_storage_service),
 ):
     """
-    Return branch history where each version is compared against its parent or previous version.
+    Return branch history, newest first, where each version is compared against
+    its parent or previous version: all of it, or one page.
     """
     branch = await _get_branch_with_access(branch_id=branch_id, current_user=current_user, db=db)
-    versions = await _list_branch_versions_for_history(branch_id=branch_id, db=db)
-    versions_by_id = {version.id: version for version in versions}
-    mixers_cache: dict[UUID, Mixer] = {}
-    history_entries: list[VersionDiffHistoryEntry] = []
+    # One more than the page, for its last version to be compared to.
+    versions = await newest_versions(
+        db, branch_id, limit=limit + 1 if limit else None, before=before, options=[selectinload(Version.author)]
+    )
+    page, following = (versions[:limit], versions[limit:]) if limit else (versions, [])
+    bases = await compared_versions(db, branch_id, page, following[0] if following else None)
+    mixers: dict[UUID, Mixer] = {}
 
-    for index, version in enumerate(versions):
-        compared_to_version = None
-        if version.parent_version_id:
-            compared_to_version = versions_by_id.get(version.parent_version_id)
-        if compared_to_version is None and index + 1 < len(versions):
-            compared_to_version = versions[index + 1]
-
-        version_payload = _build_version_with_author(version=version, branch_name=branch.name)
-
-        if compared_to_version is None:
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=None,
-                    status="initial",
-                    status_message="First version on this branch.",
-                    summary=None,
-                    changes=[],
-                )
+    async def load_mixer(version: Version) -> Mixer:
+        if version.id not in mixers:
+            mixers[version.id] = await _load_mixer_for_compare(
+                version=version, project_id=branch.project_id, db=db, storage=storage
             )
-            continue
+        return mixers[version.id]
 
-        if obstacle := why_not_comparable(compared_to_version, version):
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=compared_to_version.id,
-                    status="unsupported",
-                    status_message=obstacle,
-                    summary=None,
-                    changes=[],
-                )
-            )
-            continue
-
-        try:
-            current_mixer = mixers_cache.get(version.id)
-            if current_mixer is None:
-                current_mixer = await _load_mixer_for_compare(
-                    version=version, project_id=branch.project_id, db=db, storage=storage
-                )
-                mixers_cache[version.id] = current_mixer
-
-            base_mixer = mixers_cache.get(compared_to_version.id)
-            if base_mixer is None:
-                base_mixer = await _load_mixer_for_compare(
-                    version=compared_to_version, project_id=branch.project_id, db=db, storage=storage
-                )
-                mixers_cache[compared_to_version.id] = base_mixer
-        except HTTPException as exc:
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=compared_to_version.id,
-                    status="unsupported",
-                    status_message=str(exc.detail),
-                    summary=None,
-                    changes=[],
-                )
-            )
-            continue
-
-        diff_result = diff_mixers(base_mixer, current_mixer)
-        history_entries.append(
-            VersionDiffHistoryEntry(
-                version=version_payload,
-                compared_to_version_id=compared_to_version.id,
-                status="compared",
-                status_message=None,
-                summary=_mixer_diff_summary(diff_result),
-                changes=_mixer_diff_changes(diff_result),
-            )
-        )
-
-    return history_entries
+    return [
+        await _history_entry(version=version, base=bases.get(version.id), branch=branch, load_mixer=load_mixer)
+        for version in page
+    ]
 
 
 async def _get_version_with_access(
@@ -473,12 +435,15 @@ async def get_version_project_model(
     version = await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)
     project_id = (await db.execute(select(Branch.project_id).where(Branch.id == version.branch_id))).scalar_one()
     try:
-        return await model_for_version(version=version, project_id=project_id, db=db, storage=storage)
+        document = await model_for_version(version=version, project_id=project_id, db=db, storage=storage)
     except ProjectReadError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
-        logger.warning("Project model read failed for version %s", version_id)
+        # Not its message, which can hold a path.
+        logger.warning("Project model read failed for version %s: %s", version_id, type(exc).__name__)
         raise HTTPException(status_code=503, detail="The project model is temporarily unavailable. Retry shortly.") from exc
+    # As stored: it was validated when it was read, and checking megabytes again would hold up other requests.
+    return JSONResponse(document)
 
 
 @router.get("/versions/{version_id}/assets", response_model=List[AssetSummary])

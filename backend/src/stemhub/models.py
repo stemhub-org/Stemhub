@@ -205,6 +205,10 @@ class Branch(Base):
 
 class Version(Base):
     __tablename__ = "version"
+    __table_args__ = (
+        # A branch's history, newest first, page by page.
+        Index("ix_version_branch_id_created_at_id", "branch_id", "created_at", "id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True)
     branch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("branch.id"), nullable=False)

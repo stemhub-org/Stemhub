@@ -17,7 +17,7 @@ async def latest_version(db: AsyncSession, branch_id: UUID) -> Version | None:
     result = await db.execute(
         select(Version)
         .where(Version.branch_id == branch_id, Version.is_deleted == False)
-        .order_by(Version.created_at.desc())
+        .order_by(Version.created_at.desc(), Version.id.desc())
         .limit(1)
     )
     return result.scalars().first()
