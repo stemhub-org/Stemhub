@@ -160,7 +160,9 @@ What follows from it:
 - **Saving writes the full path** of the file that was found.
 - **Saving with a missing sample loses its path**: event 196 becomes `%FLStudioFactoryData%/`. FL lists the missing samples on opening, then goes on.
 - **Zipped packages** (`.zip` opened directly) are extracted to a temporary folder and searched the same way, so same-named files get mixed up there too. Saving writes back into the zip: samples are added at its root, one per name, and the paths now lead to the temporary folder.
-- **Plugins keep their own paths**, in their data (event 213): FPC in UTF-16; DirectWave, Slicex, Fruity Slicer, Convolver, GMS, BassDrum, Harmor, Wave Traveller and Scratcher in 8-bit text. FL's 164 bundled projects hold more sample paths there than in channels. How each plugin finds a sample that has moved was not tried, nor links (symlinks, shortcuts) in the project's folder.
+- **Plugins keep their own paths**, in their data (event 213): FPC in UTF-16; DirectWave, Slicex, Fruity Slicer, Convolver, GMS, BassDrum, Harmor, Wave Traveller and Scratcher in 8-bit text. FL's 164 bundled projects hold more sample paths there than in channels. Links (symlinks, shortcuts) in the project's folder were not tried.
+- **Most of FL's own plugins find a moved sample by its name** too, anywhere under the project's folder. Tried on 2026-12-24 with FL Studio 2026 on macOS, one sample each: BassDrum, DirectWave, FPC, Fruity Scratcher, Fruity Slicer, Harmor, Slicex and Wave Traveller open it; **GMS and Fruity Convolver didn't**. Other companies' plugins each have their own way. A plugin's name is in event 201, just before its data (213); "Fruity Wrapper" for those of other companies.
+- **FL writes `Song.flp~`** beside the project, then renames it over `Song.flp`.
 - **Paths from the other system**: `D:\…` means nothing on macOS nor `/Users/…` on Windows, so those samples are found by name only. FL's folder variables work on both, with either separator.
 - Saving over a project puts the previous file in the user's `Projects/Backup`, named `<project> (overwritten on …).flp`.
 
