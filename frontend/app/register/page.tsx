@@ -4,8 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
-import { AuthShell } from "@/components/AuthShell";
+import { AuthDivider, AuthShell } from "@/components/AuthShell";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
@@ -24,9 +23,9 @@ type Problem = { field: FieldName; message: string };
 
 /** Puts the backend's message under the field it is about, or under the button when it's about none. */
 function fieldOf(message: string): FieldName {
-    if (/username/i.test(message)) return "username";
+    if (/nom d’utilisateur|username/i.test(message)) return "username";
     if (/email/i.test(message)) return "email";
-    if (/password/i.test(message)) return "password";
+    if (/mot de passe|password/i.test(message)) return "password";
     return "form";
 }
 
@@ -51,8 +50,8 @@ export default function RegisterPage() {
         if (usernameProblem) return { field: "username", message: usernameProblem };
         const passwordProblem = newPasswordError(password);
         if (passwordProblem) return { field: "password", message: passwordProblem };
-        if (password !== confirmPassword) return { field: "confirm", message: "The passwords don't match." };
-        if (!acceptTerms) return { field: "terms", message: "Accept the Terms of Service and the Privacy Policy to continue." };
+        if (password !== confirmPassword) return { field: "confirm", message: "Les deux mots de passe sont différents." };
+        if (!acceptTerms) return { field: "terms", message: "Accepte les conditions et la politique de confidentialité pour continuer." };
         return null;
     };
 
@@ -70,7 +69,7 @@ export default function RegisterPage() {
                 redirectOnUnauthorized: false,
             });
         } catch (err) {
-            const message = errorMessage(err, "Couldn't create your account.");
+            const message = errorMessage(err, "Impossible de créer ton compte.");
             setProblem({ field: fieldOf(message), message });
             setPending(false);
             return;
@@ -85,35 +84,32 @@ export default function RegisterPage() {
             });
             if (data?.access_token) saveAccessToken(data.access_token, { remember: false });
             queryClient.clear();
-            toast.success("Welcome to StemHub. Your studio is ready.");
+            toast.success("Bienvenue sur StemHub. Ton studio est prêt.");
             router.push("/dashboard");
         } catch {
-            toast.success("Your account is ready. Log in to open your studio.");
+            toast.success("Ton compte est prêt. Connecte-toi pour ouvrir ton studio.");
             router.push("/login");
         }
     };
 
     return (
-        <AuthShell title="Join the" highlight="studio" lead="Every version of your FL Studio projects, saved. Free during the beta.">
-            <div className="flex flex-col gap-6">
+        <AuthShell title="Crée ton" accent="compte." art="ribbons">
+            <div className="flex flex-col gap-4">
                 {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
                 {!IS_DESKTOP && (
                     <>
-                        <GoogleSignIn label="Continue with Google" />
-                        <div className="flex items-center gap-3" aria-hidden="true">
-                            <span className="h-px flex-1 bg-line" />
-                            <span className="caps-label text-foreground-muted">or</span>
-                            <span className="h-px flex-1 bg-line" />
-                        </div>
+                        <GoogleSignIn label="S’inscrire avec Google" />
+                        <AuthDivider />
                     </>
                 )}
 
-                <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-                    <Field label="Username" htmlFor="register-username" error={errorOf("username")}>
+                <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+                    <Field label="Nom d’utilisateur" htmlFor="register-username" error={errorOf("username")}>
                         <Input
                             id="register-username"
                             name="username"
                             autoComplete="username"
+                            placeholder="maya"
                             required
                             minLength={USERNAME_MIN_LENGTH}
                             maxLength={USERNAME_MAX_LENGTH}
@@ -129,6 +125,7 @@ export default function RegisterPage() {
                             name="email"
                             type="email"
                             autoComplete="email"
+                            placeholder="toi@email.com"
                             required
                             invalid={Boolean(errorOf("email"))}
                             aria-describedby={describedBy("email", "register-email")}
@@ -136,49 +133,44 @@ export default function RegisterPage() {
                             onChange={(event) => setEmail(event.target.value)}
                         />
                     </Field>
-                    <Field
-                        label="Password"
-                        htmlFor="register-password"
-                        error={errorOf("password")}
-                        hint={
-                            <>
-                                <p id="register-password-hint" className="text-xs text-foreground-muted">
-                                    At least {PASSWORD_MIN_LENGTH} characters.
-                                </p>
-                                <PasswordStrengthMeter id="register-password-strength" password={password} userInputs={[username, email]} />
-                            </>
-                        }
-                    >
-                        <div className="relative">
-                            <Input
-                                id="register-password"
-                                name="password"
-                                type={showPassword ? "text" : "password"}
-                                autoComplete="new-password"
-                                required
-                                minLength={PASSWORD_MIN_LENGTH}
-                                invalid={Boolean(errorOf("password"))}
-                                aria-describedby={`register-password-hint register-password-strength${errorOf("password") ? " register-password-error" : ""}`}
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                                className="pr-11"
-                            />
-                            <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+                    <div className="flex flex-col gap-2">
+                        <div className="grid items-start gap-4 sm:grid-cols-2">
+                            <Field label="Mot de passe" htmlFor="register-password" error={errorOf("password")}>
+                                <div className="relative">
+                                    <Input
+                                        id="register-password"
+                                        name="password"
+                                        type={showPassword ? "text" : "password"}
+                                        autoComplete="new-password"
+                                        required
+                                        minLength={PASSWORD_MIN_LENGTH}
+                                        invalid={Boolean(errorOf("password"))}
+                                        aria-describedby={`register-password-hint register-password-strength${errorOf("password") ? " register-password-error" : ""}`}
+                                        value={password}
+                                        onChange={(event) => setPassword(event.target.value)}
+                                    />
+                                    <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+                                </div>
+                            </Field>
+                            <Field label="Confirmation" htmlFor="register-confirm" error={errorOf("confirm")}>
+                                <Input
+                                    id="register-confirm"
+                                    name="confirm-password"
+                                    type={showPassword ? "text" : "password"}
+                                    autoComplete="new-password"
+                                    required
+                                    invalid={Boolean(errorOf("confirm"))}
+                                    aria-describedby={describedBy("confirm", "register-confirm")}
+                                    value={confirmPassword}
+                                    onChange={(event) => setConfirmPassword(event.target.value)}
+                                />
+                            </Field>
                         </div>
-                    </Field>
-                    <Field label="Confirm password" htmlFor="register-confirm" error={errorOf("confirm")}>
-                        <Input
-                            id="register-confirm"
-                            name="confirm-password"
-                            type={showPassword ? "text" : "password"}
-                            autoComplete="new-password"
-                            required
-                            invalid={Boolean(errorOf("confirm"))}
-                            aria-describedby={describedBy("confirm", "register-confirm")}
-                            value={confirmPassword}
-                            onChange={(event) => setConfirmPassword(event.target.value)}
-                        />
-                    </Field>
+                        <p id="register-password-hint" className="text-xs text-foreground-muted">
+                            Au moins {PASSWORD_MIN_LENGTH} caractères
+                        </p>
+                        <PasswordStrengthMeter id="register-password-strength" password={password} userInputs={[username, email]} />
+                    </div>
                     <div className="flex flex-col gap-2">
                         <Checkbox
                             name="accept-terms"
@@ -186,13 +178,13 @@ export default function RegisterPage() {
                             onChange={(event) => setAcceptTerms(event.target.checked)}
                             label={
                                 <>
-                                    I accept the{" "}
-                                    <Link href="/terms" target="_blank" className="font-bold text-foreground underline underline-offset-4">
-                                        Terms of Service
+                                    J’accepte les{" "}
+                                    <Link href="/terms" target="_blank" className="auth-link">
+                                        conditions
                                     </Link>{" "}
-                                    and the{" "}
-                                    <Link href="/privacy" target="_blank" className="font-bold text-foreground underline underline-offset-4">
-                                        Privacy Policy
+                                    et la{" "}
+                                    <Link href="/privacy" target="_blank" className="auth-link">
+                                        politique de confidentialité
                                     </Link>
                                     .
                                 </>
@@ -204,8 +196,8 @@ export default function RegisterPage() {
                             </p>
                         )}
                     </div>
-                    <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
-                        Create my account
+                    <Button type="submit" size="lg" loading={pending} className="w-full">
+                        Créer mon compte
                     </Button>
                     {errorOf("form") && (
                         <p role="alert" className="text-sm text-signal-text">
@@ -215,10 +207,9 @@ export default function RegisterPage() {
                 </form>
 
                 <p className="text-center text-sm text-foreground-muted">
-                    Already have an account?{" "}
-                    <Link href="/login" className="inline-flex items-center gap-1 font-bold text-foreground hover:underline">
-                        Log in
-                        <ArrowRight size={14} aria-hidden="true" />
+                    Déjà un compte&nbsp;?{" "}
+                    <Link href="/login" className="auth-link">
+                        Se connecter
                     </Link>
                 </p>
             </div>

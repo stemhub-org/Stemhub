@@ -15,7 +15,7 @@ export function PasswordVisibilityToggle({ visible, onToggle, className = "" }: 
         <button
             type="button"
             onClick={onToggle}
-            aria-label={visible ? "Hide password" : "Show password"}
+            aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
             aria-pressed={visible}
             className={`absolute top-1/2 right-3 -translate-y-1/2 text-foreground-muted transition-colors hover:text-foreground ${className}`}
         >

@@ -27,21 +27,21 @@ function TermsAcceptance() {
     const logout = useLogout();
 
     return (
-        <AuthShell title="Before you" highlight="continue" lead="One last step before you open your studio.">
+        <AuthShell title="Avant de" accent="continuer." art="ribbons">
             <div className="flex flex-col gap-6">
-                <p className="text-foreground-muted">To use StemHub, read and accept our Terms of Service and Privacy Policy.</p>
+                <p className="text-foreground-muted">Pour utiliser StemHub, lis et accepte nos conditions d’utilisation et notre politique de confidentialité.</p>
                 <Checkbox
                     checked={accepted}
                     onChange={(event) => setAccepted(event.target.checked)}
                     label={
                         <>
-                            I accept the{" "}
-                            <Link href="/terms" target="_blank" className="font-bold text-foreground underline underline-offset-4">
-                                Terms of Service
+                            J’accepte les{" "}
+                            <Link href="/terms" target="_blank" className="auth-link">
+                                conditions
                             </Link>{" "}
-                            and the{" "}
-                            <Link href="/privacy" target="_blank" className="font-bold text-foreground underline underline-offset-4">
-                                Privacy Policy
+                            et la{" "}
+                            <Link href="/privacy" target="_blank" className="auth-link">
+                                politique de confidentialité
                             </Link>
                             .
                         </>
@@ -49,15 +49,15 @@ function TermsAcceptance() {
                 />
                 {acceptTerms.error && (
                     <p role="alert" className="text-sm text-signal-text">
-                        {errorMessage(acceptTerms.error, "Couldn't save your acceptance. Try again.")}
+                        {errorMessage(acceptTerms.error, "Impossible d’enregistrer ton accord. Réessaie.")}
                     </p>
                 )}
                 <div className="flex flex-col gap-3">
                     <Button size="lg" className="w-full" disabled={!accepted} loading={acceptTerms.isPending} onClick={() => acceptTerms.mutate()}>
-                        Continue
+                        Continuer
                     </Button>
                     <Button variant="ghost" className="w-full" onClick={logout}>
-                        Log out instead
+                        Se déconnecter
                     </Button>
                 </div>
             </div>

@@ -11,9 +11,7 @@ export const metadata: Metadata = {
 export default function BetaPage() {
     return (
         <AuthShell
-            title="Teste avant"
-            highlight="tout le monde"
-            lead="La bêta de StemHub ouvre au printemps 2027 avec l'app desktop. Laisse ton email, on choisit les premiers testeurs parmi les pré-inscrits."
+            title="Teste avant" accent="tout le monde."
         >
             <BetaSignupForm />
         </AuthShell>

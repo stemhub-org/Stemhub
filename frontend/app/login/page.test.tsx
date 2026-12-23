@@ -21,9 +21,9 @@ function submitLogin(client = new QueryClient(), { rememberMe = false } = {}) {
     );
     render(<LoginPage />, { wrapper: Wrapper });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jb@stemhub.io" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
-    if (rememberMe) fireEvent.click(screen.getByLabelText("Remember me for 30 days"));
-    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: "secret" } });
+    if (rememberMe) fireEvent.click(screen.getByLabelText("Rester connecté 30 jours"));
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
     return client;
 }
 
@@ -80,7 +80,7 @@ describe("LoginPage", () => {
 
         submitLogin();
 
-        expect((await screen.findByRole("alert")).textContent).toBe("Incorrect email or password");
+        expect((await screen.findByRole("alert")).textContent).toBe("Email ou mot de passe incorrect.");
         expect(push).not.toHaveBeenCalled();
     });
 
@@ -89,7 +89,7 @@ describe("LoginPage", () => {
 
         submitLogin();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("Can't reach the StemHub server");
+        expect((await screen.findByRole("alert")).textContent).toContain("Impossible de joindre StemHub");
     });
 
     it("says when signing in cancelled a scheduled account deletion", async () => {
@@ -97,7 +97,7 @@ describe("LoginPage", () => {
 
         submitLogin();
 
-        expect(await screen.findByText("Welcome back! Your account deletion has been cancelled.")).toBeTruthy();
+        expect(await screen.findByText(/^Bon retour\s! La suppression de ton compte est annulée\.$/)).toBeTruthy();
     });
 
     it("says nothing on a normal sign-in", async () => {
@@ -106,6 +106,6 @@ describe("LoginPage", () => {
         submitLogin();
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
-        expect(screen.queryByText(/account deletion has been cancelled/)).toBeNull();
+        expect(screen.queryByText(/suppression de ton compte est annulée/)).toBeNull();
     });
 });

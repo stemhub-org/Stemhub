@@ -4,8 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
-import { AuthShell } from "@/components/AuthShell";
+import { AuthDivider, AuthShell } from "@/components/AuthShell";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 import { useToast } from "@/components/ToastProvider";
@@ -39,48 +38,52 @@ export default function LoginPage() {
                 redirectOnUnauthorized: false,
             });
             if (data?.access_token) saveAccessToken(data.access_token, { remember: rememberMe });
-            if (data?.account_restored) toast.success("Welcome back! Your account deletion has been cancelled.");
+            if (data?.account_restored) toast.success("Bon retour\u00a0! La suppression de ton compte est annulée.");
             // Start the new session without data cached for a previous user.
             queryClient.clear();
             router.push("/dashboard");
         } catch (err) {
-            setError(errorMessage(err, "Wrong email or password."));
+            setError(errorMessage(err, "Email ou mot de passe incorrect."));
             setPending(false);
         }
     };
 
     return (
-        <AuthShell title="Welcome" highlight="back" lead="Your versions are where you left them. Pick up the session.">
-            <div className="flex flex-col gap-6">
+        <AuthShell title="Bon" accent="retour.">
+            <div className="flex flex-col gap-4">
                 {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
                 {!IS_DESKTOP && (
                     <>
-                        <GoogleSignIn label="Continue with Google" />
-                        <div className="flex items-center gap-3" aria-hidden="true">
-                            <span className="h-px flex-1 bg-line" />
-                            <span className="caps-label text-foreground-muted">or</span>
-                            <span className="h-px flex-1 bg-line" />
-                        </div>
+                        <GoogleSignIn label="Continuer avec Google" />
+                        <AuthDivider />
                     </>
                 )}
 
-                <form onSubmit={onSubmit} className="flex flex-col gap-5">
+                <form onSubmit={onSubmit} className="flex flex-col gap-4">
                     <Field label="Email" htmlFor="login-email">
-                        <Input id="login-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+                        <Input
+                            id="login-email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="toi@email.com"
+                            required
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                        />
                     </Field>
                     {/* a wrong email or password is shown under the password, the field people retype */}
-                    <Field label="Password" htmlFor="login-password" error={error}>
+                    <Field label="Mot de passe" htmlFor="login-password" error={error}>
                         <div className="relative">
                             <Input
                                 id="login-password"
                                 type={showPassword ? "text" : "password"}
                                 autoComplete="current-password"
+                                placeholder="Ton mot de passe"
                                 required
                                 invalid={Boolean(error)}
                                 aria-describedby={error ? "login-password-error" : undefined}
                                 value={password}
                                 onChange={(event) => setPassword(event.target.value)}
-                                className="pr-11"
                             />
                             <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                         </div>
@@ -88,25 +91,24 @@ export default function LoginPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Checkbox
                             name="remember-me"
-                            label="Remember me for 30 days"
+                            label="Rester connecté 30 jours"
                             checked={rememberMe}
                             onChange={(event) => setRememberMe(event.target.checked)}
                         />
                         {/* the backend will wire password reset; the link is ready for it */}
-                        <a href="#" className="text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline">
-                            Forgot your password?
+                        <a href="#" className="text-sm text-foreground-muted underline underline-offset-4 hover:text-foreground">
+                            Mot de passe oublié&nbsp;?
                         </a>
                     </div>
-                    <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
-                        Log in
+                    <Button type="submit" size="lg" loading={pending} className="w-full">
+                        Se connecter
                     </Button>
                 </form>
 
                 <p className="text-center text-sm text-foreground-muted">
-                    New to StemHub?{" "}
-                    <Link href="/register" className="inline-flex items-center gap-1 font-bold text-foreground hover:underline">
-                        Create an account
-                        <ArrowRight size={14} aria-hidden="true" />
+                    Pas encore de compte&nbsp;?{" "}
+                    <Link href="/register" className="auth-link">
+                        Créer un compte
                     </Link>
                 </p>
             </div>

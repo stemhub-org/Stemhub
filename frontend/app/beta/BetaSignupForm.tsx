@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
@@ -47,7 +47,7 @@ export function BetaSignupForm() {
             await joinBeta({ email: email.trim(), daw, level, message, accept_privacy: acceptPrivacy });
             setDone(true);
         } catch (err) {
-            setProblem({ field: "form", message: errorMessage(err, "Impossible d'enregistrer ta pré-inscription. Réessaie dans un instant.") });
+            setProblem({ field: "form", message: errorMessage(err, "Impossible d’enregistrer ta pré-inscription. Réessaie dans un instant.") });
         } finally {
             setPending(false);
         }
@@ -55,32 +55,32 @@ export function BetaSignupForm() {
 
     if (done) {
         return (
-            <div role="status" className="flex flex-col gap-5">
-                <span className="flex size-12 items-center justify-center bg-primary text-primary-foreground">
+            <div role="status" className="flex flex-col gap-4">
+                <span className="flex size-12 items-center justify-center rounded-full bg-foreground text-background">
                     <Check size={24} aria-hidden="true" />
                 </span>
-                <h2 className="font-display text-2xl font-extrabold uppercase">C&apos;est noté.</h2>
+                <h2 className="text-2xl">C’est noté.</h2>
                 <p className="text-foreground-muted">
-                    Tu es sur la liste de la bêta. On t&apos;écrit à <strong className="text-foreground">{email.trim()}</strong> dès qu&apos;une
-                    place s&apos;ouvre pour toi.
+                    Tu es sur la liste de la bêta. On t’écrit à <strong className="text-foreground">{email.trim()}</strong> dès qu’une
+                    place s’ouvre pour toi.
                 </p>
-                <Link href="/" className="inline-flex items-center gap-1 self-start font-bold text-foreground hover:underline">
-                    Retour à l&apos;accueil
-                    <ArrowRight size={14} aria-hidden="true" />
+                <Link href="/" className="auth-link self-start">
+                    Retour à l’accueil
                 </Link>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col gap-6">
-            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
+            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
                 <Field label="Email" htmlFor="beta-email" error={errorOf("email")}>
                     <Input
                         id="beta-email"
                         name="email"
                         type="email"
                         autoComplete="email"
+                        placeholder="toi@email.com"
                         required
                         invalid={Boolean(errorOf("email"))}
                         aria-describedby={errorOf("email") ? "beta-email-error" : undefined}
@@ -91,14 +91,15 @@ export function BetaSignupForm() {
                 <ChoiceChips legend="Ton DAW" options={BETA_DAWS} value={daw} onChange={setDaw} />
                 <ChoiceChips legend="Ton niveau" options={BETA_LEVELS} value={level} onChange={setLevel} />
                 <Field
-                    label="Comment tu gères tes versions ? (facultatif)"
+                    label={"Comment tu gères tes versions\u00a0? (facultatif)"}
                     htmlFor="beta-message"
-                    hint={<p className="text-xs text-foreground-muted">Dossiers, noms de fichiers, cloud… Ça nous aide à choisir les testeurs.</p>}
+                    hint={<p className="text-xs text-foreground-muted">Ça nous aide à choisir les testeurs.</p>}
                 >
                     <Textarea
                         id="beta-message"
                         name="message"
                         rows={3}
+                        placeholder="Dossiers, noms de fichiers, cloud…"
                         maxLength={BETA_MESSAGE_MAX_LENGTH}
                         value={message}
                         onChange={(event) => setMessage(event.target.value)}
@@ -111,8 +112,8 @@ export function BetaSignupForm() {
                         onChange={(event) => setAcceptPrivacy(event.target.checked)}
                         label={
                             <>
-                                J&apos;accepte d&apos;être contacté pour la bêta, selon la{" "}
-                                <Link href="/privacy" target="_blank" className="font-bold text-foreground underline underline-offset-4">
+                                J’accepte d’être contacté pour la bêta, selon la{" "}
+                                <Link href="/privacy" target="_blank" className="auth-link">
                                     politique de confidentialité
                                 </Link>
                                 .
@@ -125,7 +126,7 @@ export function BetaSignupForm() {
                         </p>
                     )}
                 </div>
-                <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
+                <Button type="submit" size="lg" loading={pending} className="w-full">
                     Rejoindre la bêta
                 </Button>
                 {errorOf("form") && (
@@ -136,10 +137,9 @@ export function BetaSignupForm() {
             </form>
 
             <p className="text-center text-sm text-foreground-muted">
-                Déjà un compte ?{" "}
-                <Link href="/login" className="inline-flex items-center gap-1 font-bold text-foreground hover:underline">
+                Déjà un compte&nbsp;?{" "}
+                <Link href="/login" className="auth-link">
                     Connexion
-                    <ArrowRight size={14} aria-hidden="true" />
                 </Link>
             </p>
         </div>
