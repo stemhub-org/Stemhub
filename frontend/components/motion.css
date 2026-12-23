@@ -74,7 +74,7 @@
 .studio .studio-links a:hover:after {
     scale: 1 1;
 }
-.studio :is(.version-line button, nav[aria-label="Settings"] button, .view-mode) {
+.studio :is(.version-line button, .settings-nav button, .view-mode) {
     position: relative;
     isolation: isolate;
 }
@@ -205,13 +205,12 @@
 .studio .stage .orbit {
     transition: filter 0.7s;
 }
-.studio .listen svg:not(.animate-spin),
-.studio [aria-label="Project preview"] button svg {
+.studio .listen svg:not(.animate-spin) {
     animation: studio-pop 0.22s var(--movement);
 }
 .studio .mast-actions .finder-key svg,
 .studio .account-key svg,
-.studio [aria-label="Open profile"] > :last-child {
+.studio .profile-key > :last-child {
     transition:
         transform 0.23s var(--movement),
         box-shadow 0.22s;
@@ -222,7 +221,7 @@
 .studio .mast-actions .account-key:hover svg {
     transform: translateY(2px);
 }
-.studio [aria-label="Open profile"]:hover > :last-child {
+.studio .profile-key:hover > :last-child {
     transform: scale(1.05);
     box-shadow:
         0 0 0 3px var(--background),
@@ -248,11 +247,11 @@
 .studio [role="dialog"] :is(input, textarea):not(.sr-only) {
     border-radius: 10px;
 }
-.studio [role="dialog"] button[aria-label="Close"] svg,
+.studio .dialog-close svg,
 .studio-drawer .close-drawer svg {
     transition: rotate 0.25s var(--movement);
 }
-.studio [role="dialog"] button[aria-label="Close"]:hover svg,
+.studio .dialog-close:hover svg,
 .studio-drawer .close-drawer:hover svg {
     rotate: 90deg;
 }
@@ -316,28 +315,29 @@
     display: inline-block;
     animation: studio-rise 0.42s 0.06s var(--movement) backwards;
 }
-.studio main :is(section.border, .settings-fields, dl.border, [aria-label="Project preview"], .accounts) {
+.studio main :is(section.border, .settings-fields, dl.border, .player, .variation-card, .accounts) {
     animation: studio-in 0.32s var(--movement) backwards;
 }
 .studio main section[aria-labelledby="version-detail"] {
     animation: studio-in 0.2s var(--movement);
 }
 .studio .desk .latest a,
-.studio [aria-labelledby="recent-versions"] li,
+.studio .song-versions li,
+.studio .change-row,
 .studio .accounts tbody tr,
 .studio .version-line li {
     animation: studio-in 0.3s var(--movement) backwards;
 }
-.studio :is(.latest, .accounts tbody, .version-line, [aria-labelledby="recent-versions"] ul) > :nth-child(2) {
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(2) {
     animation-delay: 30ms;
 }
-.studio :is(.latest, .accounts tbody, .version-line, [aria-labelledby="recent-versions"] ul) > :nth-child(3) {
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(3) {
     animation-delay: 55ms;
 }
-.studio :is(.latest, .accounts tbody, .version-line, [aria-labelledby="recent-versions"] ul) > :nth-child(4) {
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(4) {
     animation-delay: 80ms;
 }
-.studio :is(.latest, .accounts tbody, .version-line, [aria-labelledby="recent-versions"] ul) > :nth-child(n + 5) {
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(n + 5) {
     animation-delay: 105ms;
 }
 .studio [data-version] {
@@ -444,9 +444,8 @@
     inset: 0 auto 0 var(--position, 0%);
     width: 2px;
     border-radius: 2px;
-    background: var(--primary);
+    background: #fff;
     pointer-events: none;
-    box-shadow: 0 0 7px #d6ff4860;
 }
 .studio .wave-needle:before {
     content: "";
@@ -480,10 +479,6 @@
     height: 5px;
     max-width: 14vw;
 }
-.studio [aria-label="Project preview"] .bg-well {
-    background: radial-gradient(ellipse at 0 0, #212328, #101114 80%);
-    box-shadow: inset 0 1px #ffffff12;
-}
 @media (max-width: 700px) {
     .studio .stage-seek {
         left: 50%;
@@ -492,13 +487,5 @@
     }
     .studio .stage:has(.stage-seek) {
         margin-bottom: 22px;
-    }
-}
-@media (max-width: 450px) {
-    .studio [aria-label="Project preview"] > div:last-child {
-        gap: 6px;
-    }
-    .studio [aria-label="Project preview"] {
-        padding: 12px;
     }
 }

@@ -19,11 +19,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
     primary: "border-[1.5px] border-ink bg-primary text-primary-foreground",
-    // Lime rises from the bottom under the pointer, as on the landing page; the frame stays Ink on Paper and turns Lime on Ink
-    secondary: cn(
-        "border border-foreground text-foreground hover:text-primary-foreground dark:hover:border-primary",
-        "bg-[linear-gradient(var(--color-primary),var(--color-primary))] bg-bottom bg-no-repeat bg-size-[100%_0%] hover:bg-size-[100%_100%]"
-    ),
+    secondary: "border border-foreground text-foreground hover:bg-foreground/5",
     ghost: "text-foreground hover:bg-foreground/5",
     danger: "text-signal-text hover:bg-signal hover:text-ink",
     // calm in a list of people or files, Signal only once the pointer is on it
@@ -56,7 +52,7 @@ const iconSizeClasses: Record<ButtonSize, string> = {
 export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", square = false): string {
     return cn(
         "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap caps-label",
-        "transition-[color,background-color,background-size,border-color,translate,box-shadow] duration-500 ease-snap active:duration-75 motion-reduce:transition-none",
+        "transition-[color,background-color,border-color,translate,box-shadow] duration-500 ease-snap active:duration-75 motion-reduce:transition-none",
         variant === "primary" ? cn("group/key", pressClasses.key) : pressClasses.flat,
         "relative focus-corners",
         variantClasses[variant],

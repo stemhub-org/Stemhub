@@ -170,9 +170,7 @@
     inset: 0 0 auto;
     height: 103px;
     z-index: -1;
-    background:
-        linear-gradient(0deg, #08091155, transparent),
-        url(/prints/1.webp) 50% 45% / cover;
+    background: url(/prints/1.webp) 50% 45% / cover;
     transition: scale 0.65s var(--movement);
 }
 .artist-strip:hover:before {
@@ -207,7 +205,7 @@
     gap: 10px;
 }
 .studio .save-row[data-dirty="true"]:before {
-    content: "Unsaved changes";
+    content: "Modifications non enregistrées";
     margin-right: auto;
     color: var(--foreground-muted);
     font-size: 12px;

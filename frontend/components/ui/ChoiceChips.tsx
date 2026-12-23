@@ -114,19 +114,16 @@ export function ChoiceChips<T extends string>({
                         />
                         <span
                             className={cn(
-                                "flex h-9 items-center px-3 caps-label whitespace-nowrap transition-[color,background-size,border-color] duration-300",
+                                "flex h-9 items-center px-3 caps-label whitespace-nowrap transition-[color,background-color,border-color] duration-300",
                                 "peer-checked:text-primary-foreground peer-checked:delay-100",
                                 "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-foreground",
                                 // hover only on the options that aren't picked, or the text turns white on Lime
                                 "peer-not-checked:hover:text-foreground",
                                 // joined: the Lime is the block sliding above. Chips stand apart, so a block would cross
-                                // their frames: the picked one fills with Lime from the bottom instead, like a button
+                                // their frames: the picked one fills with Lime instead
                                 joined
                                     ? "text-foreground-muted"
-                                    : cn(
-                                          "border border-line text-foreground-muted peer-not-checked:hover:border-border-hover peer-checked:border-primary",
-                                          "bg-[linear-gradient(var(--color-primary),var(--color-primary))] bg-bottom bg-no-repeat bg-size-[100%_0%] peer-checked:bg-size-[100%_100%] peer-checked:delay-0 ease-snap motion-reduce:transition-none"
-                                      )
+                                    : "border border-line text-foreground-muted peer-not-checked:hover:border-border-hover peer-checked:border-primary peer-checked:bg-primary"
                             )}
                         >
                             {option.label}

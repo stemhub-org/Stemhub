@@ -181,32 +181,25 @@
     border-radius: 99px;
     padding-inline: 20px;
     letter-spacing: -0.015em;
-    box-shadow:
-        inset 0 1px 2px #fff6,
-        inset 0 -1px 3px #0002,
-        0 2px 7px #0001;
-    background: linear-gradient(#383838, #101010);
-    color: white;
+    box-shadow: 0 2px 7px #0001;
+    background: #000;
+    color: #fff;
     font-weight: 530;
     font-size: 14px;
-    border: 1px solid #222;
+    border: 1px solid #000;
     transition:
         transform 0.2s,
-        filter 0.2s,
         box-shadow 0.2s;
 }
 .dark .studio :is(button, a).bg-primary:not([aria-pressed]) {
-    background: linear-gradient(176deg, #fff 25%, #dedede 82%, #fafafa);
-    color: #080808;
-    border-color: #fffe;
+    background: #fff;
+    color: #000;
+    border-color: #fff;
 }
 .studio :is(button, a).bg-primary:not([aria-pressed]):hover,
 .studio .listen:hover {
     transform: translateY(-2px);
-    box-shadow:
-        0 5px 20px #8883,
-        inset 0 1px 3px #8884;
-    filter: brightness(1.1);
+    box-shadow: 0 5px 20px #8883;
 }
 .studio .stage .listen {
     border-radius: 99px;
@@ -219,8 +212,8 @@
     height: 44px;
     color: var(--foreground);
     border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
-    background: linear-gradient(170deg, #8882, transparent 75%);
-    box-shadow: inset 0 1px 2px #8883;
+    background: var(--surface);
+    box-shadow: none;
 }
 .listen svg {
     flex: none;
@@ -302,7 +295,7 @@ html:not(.dark) .scene {
 }
 .studio .desk-bottom aside section {
     border: 1px solid var(--line);
-    background: linear-gradient(155deg, #8881, transparent);
+    background: var(--surface);
 }
 .studio .desk .section-title a {
     font-size: 14px;
@@ -371,11 +364,6 @@ html:not(.dark) .scene {
     font-size: clamp(34px, 3.8vw, 52px);
     font-weight: 490;
     letter-spacing: -0.061em;
-}
-.studio main .text-title .version-total {
-    font:
-        12px Consolas,
-        monospace;
 }
 
 .studio .collection.tiled a:hover {
@@ -539,29 +527,22 @@ html:not(.dark) .scene {
     margin-left: 12px;
     color: var(--foreground-muted);
 }
-.studio [role="tablist"][aria-label="Explore"] {
+.studio .explore-tabs.border {
     border-radius: 40px;
     background: var(--surface);
 }
-.studio [role="tablist"][aria-label="Explore"] > span {
+.studio .explore-tabs > span {
     background: var(--foreground);
     border-radius: 40px;
 }
-.studio [role="tablist"][aria-label="Explore"] > [aria-selected="true"] {
+.studio .explore-tabs > [aria-selected="true"] :is(svg, span) {
     color: var(--background);
 }
 
-.studio nav[aria-label="Settings"] + .settings-fields {
+.studio .settings-nav + .settings-fields {
     animation: reveal-copy 0.22s ease-out;
 }
-.studio nav[aria-label="Project"] a {
-    position: relative;
-    box-shadow: none;
-}
 
-.studio nav[aria-label="Project"] .lime-marker {
-    display: none;
-}
 .studio .desk .section-title a svg {
     transition: transform 0.2s;
 }
@@ -624,13 +605,6 @@ html:not(.dark) .scene {
     }
 }
 
-.studio [aria-label="Project preview"] button.bg-primary {
-    padding-inline: 0;
-    border-radius: 50%;
-}
-.studio [aria-label="Project preview"] button.bg-primary svg {
-    flex-shrink: 0;
-}
 .studio .mast-inner,
 .studio main > .p-6 > .max-w-7xl:not(.desk) {
     max-width: 1240px;

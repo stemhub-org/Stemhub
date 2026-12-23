@@ -222,7 +222,7 @@
     font-size: 13px;
 }
 .desk dl dd:first-of-type:after {
-    content: " owned";
+    content: " à toi";
 }
 .desk .breakdown:before {
     content: " / ";

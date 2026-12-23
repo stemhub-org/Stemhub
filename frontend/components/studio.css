@@ -54,8 +54,8 @@
     font-weight: 600;
     text-transform: none;
 }
-.studio :is(time, .branch, .tabular-nums, .version-total, kbd) {
-    font-family: Consolas, monospace;
+.studio :is(time, .branch, .tabular-nums, kbd) {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
     letter-spacing: 0;
 }
 .studio :is(button, a, input, textarea, select) {
@@ -69,7 +69,6 @@
         textarea,
         select,
         kbd,
-        .version-total,
         fieldset label span,
         [role="group"],
         [role="tablist"],
@@ -102,7 +101,7 @@
     font-weight: 530;
 }
 
-.studio span.inline-flex.caps-label {
+.studio span.inline-flex.caps-label:not(.status-led) {
     font-size: 11px;
     border-radius: 5px;
     background: var(--background-secondary);
@@ -127,6 +126,10 @@
     border-radius: 9px;
     max-width: 100%;
     flex-wrap: wrap;
+}
+/* the option itself shows it's picked */
+.studio fieldset > div.border > .bg-primary {
+    background: none;
 }
 .studio fieldset input:checked + span {
     background: var(--background-tertiary);
@@ -229,7 +232,7 @@
     font-size: 14px;
     color: var(--foreground);
 }
-.studio [aria-label="Open profile"] > :last-child {
+.studio .profile-key > :last-child {
     border-radius: 50%;
     width: 34px;
     height: 34px;
