@@ -28,7 +28,7 @@ export interface Arrangement {
 }
 
 const SLOT = { days: 64, weeks: 36 } as const;
-// a weeks column must still fit its "NOV 16" label
+// a weeks column must still fit its "16/11" label
 const MIN_SLOTS = { days: 1, weeks: 2 } as const;
 // shorter runs of empty days stay on the timeline, longer ones are squeezed
 const COLLAPSE_AFTER = { days: 3, weeks: 2 } as const;
@@ -45,7 +45,7 @@ export function bucketOf(date: Date, zoom: Zoom): Date {
 }
 
 const keyOf = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-const monthOf = (date: Date) => date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+const monthOf = (date: Date) => date.toLocaleDateString("fr-FR", { month: "2-digit" });
 
 /**
  * Lays the versions out like clips in a DAW arrangement: one column per day (or week), as wide as
@@ -96,7 +96,7 @@ export function layoutArrangement(lanes: LaneInput[], zoom: Zoom, now = new Date
             const run = end - index + 1;
             if (run >= COLLAPSE_AFTER[zoom]) {
                 for (let skipped = index; skipped <= end; skipped++) columnOfBucket.set(keyOf(buckets[skipped]), columns.length);
-                columns.push({ key: keyOf(bucket), label: `${run} ${zoom}`, x, width: GAP_WIDTH, gap: true });
+                columns.push({ key: keyOf(bucket), label: zoom === "days" ? `${run} j` : `${run} sem.`, x, width: GAP_WIDTH, gap: true });
                 x += GAP_WIDTH;
                 previousMonth = "";
                 index = end;
@@ -108,8 +108,8 @@ export function layoutArrangement(lanes: LaneInput[], zoom: Zoom, now = new Date
         const width = Math.max(MIN_SLOTS[zoom], busiest) * slot;
         const month = monthOf(bucket);
         const day = String(bucket.getDate());
-        let label = zoom === "weeks" || month !== previousMonth ? `${month} ${day}` : day;
-        if (today) label = zoom === "days" ? "TODAY" : "THIS WEEK";
+        let label = zoom === "weeks" || month !== previousMonth ? `${day.padStart(2, "0")}/${month}` : day;
+        if (today) label = zoom === "days" ? "AUJ." : "CETTE SEM.";
         previousMonth = month;
 
         columnOfBucket.set(keyOf(bucket), columns.length);

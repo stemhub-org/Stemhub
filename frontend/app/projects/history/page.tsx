@@ -4,37 +4,25 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useBranchesDiffHistory, useCurrentUser, useProjectActivity, usePullRequests, useProjectSummary } from "@/lib/queries";
-import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/ProjectPageHeader";
-import { ProjectTabs } from "../components/ProjectTabs";
+import { plural } from "@/lib/format";
+import { useBranchesDiffHistory, usePullRequests, useProjectSummary } from "@/lib/queries";
+import { ProjectFrame, ProjectFrameSkeleton } from "../components/ProjectFrame";
 import type { Zoom } from "./arrangement";
 import { ArrangementView, type HistoryLane } from "./components/ArrangementView";
 import { BranchVersions } from "./components/BranchVersions";
 import { VersionDetail } from "./components/VersionDetail";
-import { branchDisplayName, MAIN_BRANCH, variationCountLabel } from "@/lib/branchName";
+import { MAIN_BRANCH, variationCountLabel } from "@/lib/branchName";
 
 const ZOOMS = [
-    { value: "days", label: "Days" },
-    { value: "weeks", label: "Weeks" },
+    { value: "days", label: "Jours" },
+    { value: "weeks", label: "Semaines" },
 ] as const;
-
-function PageSkeleton() {
-    return (
-        <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-12">
-            <div className="flex flex-col gap-8">
-                <ProjectPageHeaderSkeleton />
-                <div className="h-11 border-b border-line" />
-            </div>
-            <div className="h-72 bg-foreground/[0.04]" />
-        </div>
-    );
-}
 
 function ProjectHistoryContent() {
     const searchParams = useSearchParams();
     const projectId = searchParams.get("id");
     if (!projectId) {
-        return <ErrorState title="Couldn't load the history" error={new Error("No project ID provided.")} className="mx-auto mt-16 max-w-md" />;
+        return <ErrorState title="Impossible de charger l’historique" error={new Error("Ce lien ne mène à aucun projet.")} className="mx-auto mt-16 max-w-md" />;
     }
     return (
         <ProjectHistory
@@ -56,8 +44,6 @@ function ProjectHistory({
     requestedBranchId: string | null;
 }) {
     const summaryQuery = useProjectSummary(projectId, requestedBranchId);
-    const { data: currentUser } = useCurrentUser();
-    const { data: activity } = useProjectActivity(projectId);
     const { data: pullRequests } = usePullRequests(projectId);
     const [zoom, setZoom] = useState<Zoom>("days");
     const [chosenId, setChosenId] = useState<string | null>(initialVersion);
@@ -68,11 +54,11 @@ function ProjectHistory({
     );
     const histories = useBranchesDiffHistory(branches.map((branch) => branch.id));
 
-    if (summaryQuery.isPending) return <PageSkeleton />;
+    if (summaryQuery.isPending) return <ProjectFrameSkeleton />;
     if (summaryQuery.isError) {
         return (
             <ErrorState
-                title="Couldn't load the history"
+                title="Impossible de charger l’historique"
                 error={summaryQuery.error}
                 onRetry={() => summaryQuery.refetch()}
                 className="mx-auto mt-16 max-w-md"
@@ -105,30 +91,19 @@ function ProjectHistory({
     const comparedTo = selected?.lane.versions?.find(({ entry }) => entry.version.id === selected.version.entry.compared_to_version_id);
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
-            <ProjectPageHeader
-                projectId={projectId}
-                ownerUsername={project.owner.username}
-                projectName={project.name}
-                branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? MAIN_BRANCH}
-                description={project.description || ""}
-                versionCount={activity?.total_versions}
-            />
-            <ProjectTabs projectId={projectId} active="history" showSettings={currentUser?.id === project.owner.id} />
-
+        <ProjectFrame project={project} active="history">
             {!loading && allVersions.length === 0 ? (
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
-                    <p className="text-lg font-bold">No versions yet.</p>
+                    <p className="text-lg font-bold">Pas encore de version.</p>
                     <p className="max-w-md text-foreground-muted">
-                        Save from the StemHub plugin in FL Studio: each version shows up here, on its variation.
+                        Enregistre depuis le plugin StemHub dans FL Studio : chaque version apparaît ici, dans sa variante.
                     </p>
                 </section>
             ) : (
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="caps-label text-foreground-muted tabular-nums">
-                            {variationCountLabel(lanes.map((lane) => lane.branch.name))} · {allVersions.length}{" "}
-                            {allVersions.length === 1 ? "version" : "versions"}
+                            {variationCountLabel(lanes.map((lane) => lane.branch.name))} · {plural(allVersions.length, "version")}
                         </p>
                         <ChoiceChips legend="Zoom" hideLegend variant="joined" options={ZOOMS} value={zoom} onChange={setZoom} />
                     </div>
@@ -140,20 +115,20 @@ function ProjectHistory({
                 <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
                     <VersionDetail key={selectedId} version={selected.version} branchName={selected.lane.branch.name} comparedToLabel={comparedTo?.label} />
                     <BranchVersions
-                        branchName={branchDisplayName(selected.lane.branch.name)}
+                        branchName={selected.lane.branch.name}
                         versions={selected.lane.versions ?? []}
                         selectedId={selectedId}
                         onSelect={setChosenId}
                     />
                 </div>
             )}
-        </div>
+        </ProjectFrame>
     );
 }
 
 export default function ProjectHistoryPage() {
     return (
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<ProjectFrameSkeleton />}>
             <ProjectHistoryContent />
         </Suspense>
     );

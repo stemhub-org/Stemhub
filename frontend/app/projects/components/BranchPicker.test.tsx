@@ -8,8 +8,8 @@ const branches = [branch("b-main", "main"), branch("b-drop", "louder-drop")];
 
 function openPicker(onDelete = vi.fn()) {
     render(<BranchPicker branches={branches} selectedBranchId="b-main" onBranchChange={vi.fn()} isOwner onDelete={onDelete} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pick a variation" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete variation louder-drop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choisir une variante" }));
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer la variante louder-drop" }));
     return onDelete;
 }
 
@@ -20,7 +20,7 @@ describe("BranchPicker", () => {
         expect(screen.getByRole("dialog")).toBeTruthy();
         expect(onDelete).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+        fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
         expect(onDelete).toHaveBeenCalledWith("b-drop");
         expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -28,7 +28,7 @@ describe("BranchPicker", () => {
     it("keeps the branch when the dialog is cancelled", () => {
         const onDelete = openPicker();
 
-        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
         expect(onDelete).not.toHaveBeenCalled();
         expect(screen.queryByRole("dialog")).toBeNull();
     });

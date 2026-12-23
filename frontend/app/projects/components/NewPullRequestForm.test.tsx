@@ -29,29 +29,29 @@ function json(body: unknown, status: number) {
 
 const pickOption = (name: string) => fireEvent.click(screen.getByRole("option", { name }));
 
-function pickBranch(field: "From" | "Into", name: string) {
+function pickBranch(field: "De" | "Vers", name: string) {
     fireEvent.click(screen.getByRole("combobox", { name: field }));
     pickOption(name);
 }
 
-const submit = () => screen.getByRole("button", { name: "Send proposal" }) as HTMLButtonElement;
+const submit = () => screen.getByRole("button", { name: "Envoyer la proposition" }) as HTMLButtonElement;
 
 describe("NewPullRequestDialog (propose a branch)", () => {
     it("asks for a second branch when the project has only one", () => {
         renderForm([main]);
 
-        expect(screen.getByText("You need a variation first, to try an idea without touching the Original Mix.")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Send proposal" })).toBeNull();
+        expect(screen.getByText("Crée d’abord une variante, pour tester une idée sans toucher au mix original.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Envoyer la proposition" })).toBeNull();
     });
 
     it("targets main by default and cannot be sent while source and target are the same", () => {
         renderForm([main, feature]);
-        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
+        fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Louder drop" } });
 
-        expect(screen.getByRole("combobox", { name: "Into" }).textContent).toContain("Original Mix");
+        expect(screen.getByRole("combobox", { name: "Vers" }).textContent).toContain("Mix original");
         expect(submit().disabled).toBe(false);
 
-        pickBranch("From", "Original Mix");
+        pickBranch("De", "Mix original");
         expect(submit().disabled).toBe(true);
     });
 
@@ -61,17 +61,17 @@ describe("NewPullRequestDialog (propose a branch)", () => {
         expect(container.ownerDocument.querySelector("select")).toBeNull();
         expect(screen.queryByRole("listbox")).toBeNull();
 
-        fireEvent.click(screen.getByRole("combobox", { name: "From" }));
+        fireEvent.click(screen.getByRole("combobox", { name: "De" }));
         expect(screen.getByRole("option", { name: "drop-plus-fort" }).getAttribute("aria-selected")).toBe("true");
 
-        pickOption("Original Mix");
+        pickOption("Mix original");
         expect(screen.queryByRole("listbox")).toBeNull();
-        expect(screen.getByRole("combobox", { name: "From" }).textContent).toContain("Original Mix");
+        expect(screen.getByRole("combobox", { name: "De" }).textContent).toContain("Mix original");
     });
 
     it("sends the proposal and hands it back", async () => {
         const { fetchMock, onCreated } = renderForm([main, feature], () => json({ id: "pr1", status: "OPEN" }, 201));
-        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
+        fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Louder drop" } });
 
         fireEvent.click(submit());
 
@@ -88,12 +88,12 @@ describe("NewPullRequestDialog (propose a branch)", () => {
         const { onCreated } = renderForm([main, feature], () =>
             json({ detail: "An open pull request already exists for these branches" }, 409),
         );
-        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
+        fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Louder drop" } });
 
         fireEvent.click(submit());
 
-        expect(await screen.findByText("An open pull request already exists for these branches")).toBeTruthy();
-        expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Louder drop");
+        expect(await screen.findByText("Une proposition est déjà ouverte pour cette variante.")).toBeTruthy();
+        expect((screen.getByLabelText("Titre") as HTMLInputElement).value).toBe("Louder drop");
         expect(onCreated).not.toHaveBeenCalled();
     });
 });

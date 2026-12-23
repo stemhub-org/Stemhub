@@ -6,6 +6,7 @@ import Link from "next/link";
 import { RotateCw } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { StatusLed } from "@/components/ui/StatusLed";
+import { plural } from "@/lib/format";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Branch, VersionDiffHistoryEntry } from "@/types/project";
@@ -43,8 +44,8 @@ export function changeCountOf(entry: VersionDiffHistoryEntry): number | null {
 const clipLabelOf = ({ entry, label }: HistoryVersion, branchName: string) => {
     const changes = changeCountOf(entry);
     const saved = formatDateTime(entry.version.created_at);
-    const what = changes === null ? "" : `, ${changes} mixer ${changes === 1 ? "change" : "changes"}`;
-    return `${label} on ${branchName}, saved ${saved}${what}`;
+    const what = changes === null ? "" : `, ${plural(changes, "changement")} dans le mixeur`;
+    return `${label} de ${branchName}, enregistrée le ${saved}${what}`;
 };
 
 export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }: ArrangementViewProps) {
@@ -110,7 +111,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                 style={{ width: `calc(var(--lane-head) + ${layout.width}px)` }}
             >
                 <p id="arrangement-keys" className="sr-only">
-                    Arrow keys move between versions: left and right on a variation, up and down between variations.
+                    Les flèches passent d’une version à l’autre : gauche et droite dans une variante, haut et bas entre les variantes.
                 </p>
 
                 <div aria-hidden="true" className="flex h-9 border-b border-line">
@@ -118,7 +119,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                         data-lane-head
                         className="sticky left-0 z-10 flex w-(--lane-head) shrink-0 items-center border-r border-line bg-background px-4 caps-label text-foreground-muted"
                     >
-                        Branches
+                        Variantes
                     </div>
                     <div className="relative" style={{ width: layout.width }}>
                         {layout.columns.map((column) => (
@@ -156,7 +157,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                         className="w-fit focus-visible:outline-2 focus-visible:outline-foreground"
                                     >
                                         <Badge tone="inverse" className="h-5">
-                                            Proposed
+                                            Proposée
                                         </Badge>
                                     </Link>
                                 )}
@@ -225,7 +226,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                             style={{ left: place.x, width: place.width }}
                                         >
                                             <span className="text-[11px] font-extrabold leading-none tabular-nums">{label}</span>
-                                            {zoom === "days" && changes !== null && <span className="truncate text-xs">{changes} edits</span>}
+                                            {zoom === "days" && changes !== null && <span className="truncate text-[11px] font-normal">{plural(changes, "modif")}</span>}
                                         </button>
                                     );
                                 })}
@@ -242,11 +243,11 @@ function LaneStatus({ lane, active }: { lane: HistoryLane; active: boolean }) {
     if (lane.error) {
         return (
             <span className="flex min-w-0 items-center gap-2">
-                <StatusLed status="failed" label="Couldn't load" />
+                <StatusLed status="failed" label="Échec du chargement" />
                 <button
                     type="button"
                     onClick={lane.onRetry}
-                    aria-label={`Load ${branchDisplayName(lane.branch.name)} again`}
+                    aria-label={`Recharger ${branchDisplayName(lane.branch.name)}`}
                     className="grid size-6 shrink-0 place-items-center text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
                 >
                     <RotateCw size={12} aria-hidden="true" />
@@ -254,7 +255,7 @@ function LaneStatus({ lane, active }: { lane: HistoryLane; active: boolean }) {
             </span>
         );
     }
-    if (!lane.versions) return <StatusLed status="syncing" label="Loading" />;
+    if (!lane.versions) return <StatusLed status="syncing" label="Chargement" />;
     const count = lane.versions.length;
-    return <StatusLed status={active ? "active" : "idle"} label={count === 1 ? "1 version" : `${count} versions`} />;
+    return <StatusLed status={active ? "active" : "idle"} label={plural(count, "version")} />;
 }

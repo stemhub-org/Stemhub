@@ -1,17 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { usePlaybackPaint } from "@/lib/usePlaybackPaint";
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { DevicePanel } from "@/components/ui/DevicePanel";
-import { DeviceScreen } from "@/components/ui/DeviceScreen";
 import { formatPlayTime, usePreview } from "@/lib/usePreview";
-import { cn } from "@/lib/utils";
+import { AudioUploadButton } from "./AudioUploadButton";
 import { PreviewDownload } from "./PreviewDownload";
+import { VolumeControl } from "./VolumeControl";
+import { Waveform } from "./Waveform";
 
-const BARS = 140;
-const SEEK_STEP = 5;
+const BARS = 180;
 
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -20,30 +18,60 @@ function isTyping(target: EventTarget | null): boolean {
     return target.isContentEditable || controls.includes(target.tagName) || target.getAttribute("role") === "slider";
 }
 
+/** Runs the action when Space is pressed outside a control. */
+function useSpaceKey(action: () => void) {
+    const latest = useRef(action);
+    // before the next key can arrive, so a press right after the audio loads isn't lost
+    useLayoutEffect(() => {
+        latest.current = action;
+    });
+    useEffect(() => {
+        const onKeyDown = (event: globalThis.KeyboardEvent) => {
+            if (event.key !== " " || isTyping(event.target)) return;
+            event.preventDefault();
+            latest.current();
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, []);
+}
+
 interface ProjectAudioPlayerProps {
-    projectId?: string | null;
-    projectName?: string;
-    hasPreview?: boolean;
+    projectId: string;
+    projectName: string;
+    hasPreview: boolean;
+    /** called after new audio is uploaded; without it, the audio can't be added or replaced */
+    onUploaded?: () => void;
 }
 
-export function ProjectAudioPlayer({ projectId, projectName, hasPreview }: ProjectAudioPlayerProps) {
-    // remount per project and preview, so playback never leaks between them
-    const previewProjectId = projectId && hasPreview ? projectId : null;
-    return <PreviewPlayer key={previewProjectId ?? "none"} projectId={previewProjectId} projectName={projectName} />;
+export function ProjectAudioPlayer({ projectId, projectName, hasPreview, onUploaded }: ProjectAudioPlayerProps) {
+    // new audio has the same address: a fresh key loads it instead of keeping the old one
+    const [upload, setUpload] = useState(0);
+    const onSuccess = onUploaded && (() => (setUpload((count) => count + 1), onUploaded()));
+
+    if (!hasPreview) {
+        return (
+            <section aria-label="Lecteur" className="player player-empty">
+                <div>
+                    <h2 className="player-title">Pas encore d’audio</h2>
+                    <p>{onSuccess ? "Ajoute un export de ton morceau pour l’écouter ici." : "Personne n’a encore ajouté d’export de ce morceau."}</p>
+                </div>
+                {onSuccess && <AudioUploadButton projectId={projectId} onSuccess={onSuccess} />}
+            </section>
+        );
+    }
+    return <Player key={`${projectId}-${upload}`} projectId={projectId} projectName={projectName} onUploaded={onSuccess} />;
 }
 
-function PreviewPlayer({ projectId, projectName }: { projectId: string | null; projectName?: string }) {
+function Player({ projectId, projectName, onUploaded }: { projectId: string; projectName: string; onUploaded?: () => void }) {
     const audioRef = useRef<HTMLAudioElement>(null);
-    const [hover, setHover] = useState<number | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [playError, setPlayError] = useState(false);
     const { url, peaks, failed } = usePreview(projectId, BARS);
-    const ready = projectId !== null && url !== null;
-    const seekBar = usePlaybackPaint<HTMLDivElement>(audioRef, isPlaying, ready);
-    const [volume, setVolume] = useState(1);
-    const [muted, setMuted] = useState(false);
+    const ready = url !== null;
+    const waveform = usePlaybackPaint<HTMLDivElement>(audioRef, isPlaying, ready);
 
     const togglePlay = () => {
         const audio = audioRef.current;
@@ -51,40 +79,14 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
         if (audio.paused) audio.play().catch(() => setPlayError(true));
         else audio.pause();
     };
-
     const seek = (time: number) => {
         if (!audioRef.current || !ready) return;
         audioRef.current.currentTime = Math.min(Math.max(time, 0), duration);
     };
-
-    const toggle = useRef(togglePlay);
-    useEffect(() => {
-        toggle.current = togglePlay;
-    });
-    useEffect(() => {
-        const onKeyDown = (event: globalThis.KeyboardEvent) => {
-            if (event.key !== " " || isTyping(event.target)) return;
-            event.preventDefault();
-            toggle.current();
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, []);
-
-    const onSeekKey = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === "Home") seek(0);
-        else if (event.key === "End") seek(duration);
-        else if (event.key === "ArrowRight") seek(currentTime + SEEK_STEP);
-        else if (event.key === "ArrowLeft") seek(currentTime - SEEK_STEP);
-        else return;
-        event.preventDefault();
-    };
-
-    // until the real waveform is decoded, a flat line
-    const bars = peaks ?? new Array<number>(BARS).fill(0);
+    useSpaceKey(togglePlay);
 
     return (
-        <DevicePanel label="Project preview" serial={projectId ? "Mixdown" : "No preview"}>
+        <section aria-label="Lecteur" className="player">
             {ready && (
                 <audio
                     ref={audioRef}
@@ -100,108 +102,26 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                     onEnded={() => setIsPlaying(false)}
                 />
             )}
-            <DeviceScreen
-                status={projectId ? projectName || "Mixdown" : "No preview yet"}
-                meta={projectId ? `${formatPlayTime(currentTime)} / ${formatPlayTime(duration)}` : undefined}
-            >
-                {projectId ? (
-                    <div
-                        role="slider"
-                        ref={seekBar}
-                        tabIndex={ready ? 0 : -1}
-                        aria-label="Seek"
-                        aria-valuemin={0}
-                        aria-valuemax={Math.round(duration)}
-                        aria-valuenow={Math.round(currentTime)}
-                        aria-valuetext={`${formatPlayTime(currentTime)} of ${formatPlayTime(duration)}`}
-                        onKeyDown={onSeekKey}
-                        onPointerDown={(e) => {
-                            if (ready && e.button === 0) e.currentTarget.setPointerCapture?.(e.pointerId);
-                        }}
-                        onPointerLeave={() => setHover(null)}
-                        onPointerMove={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-                            setHover(fraction);
-                            if (event.buttons === 1) seek(fraction * duration);
-                        }}
-                        onClick={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            seek(((event.clientX - rect.left) / rect.width) * duration);
-                        }}
-                        className={cn(
-                            "relative flex h-20 items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                            ready && "cursor-pointer",
-                        )}
-                    >
-                        {ready && hover !== null && (
-                            <span className="cue" style={{ left: 100 * hover + "%" }}>
-                                {formatPlayTime(hover * duration)}
-                            </span>
-                        )}
-                        {["base", "played"].map((layer) => (
-                            <span className={"wave-layer " + layer} aria-hidden="true" key={layer}>
-                                {bars.map((peak, index) => (
-                                    <i key={index} style={{ height: Math.max(4, peak * 100) + "%", animationDelay: index * 1.3 + "ms" }} />
-                                ))}
-                            </span>
-                        ))}
-                        <span aria-hidden="true" className="wave-needle" />
-                    </div>
-                ) : (
-                    <p className="text-sm text-foreground-muted">Upload a mixdown to hear it here.</p>
-                )}
-            </DeviceScreen>
+            <div className="player-head">
+                <button type="button" className="player-play" aria-label={isPlaying ? "Pause" : "Lecture"} disabled={!ready} onClick={togglePlay}>
+                    {isPlaying ? <Pause size={18} fill="currentColor" aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
+                </button>
+                <div className="min-w-0 flex-1">
+                    <h2 className="player-title">{projectName}</h2>
+                    <p className="player-time">
+                        {formatPlayTime(currentTime)} / {formatPlayTime(duration)}
+                    </p>
+                </div>
+                {ready && <VolumeControl audioRef={audioRef} />}
+                {onUploaded && <AudioUploadButton projectId={projectId} replace onSuccess={onUploaded} />}
+                <PreviewDownload projectId={projectId} projectName={projectName} />
+            </div>
+            <Waveform ref={waveform} peaks={peaks} bars={BARS} currentTime={currentTime} duration={duration} ready={ready} onSeek={seek} />
             {(failed || playError) && (
                 <p role="alert" className="text-sm text-signal-text">
-                    Couldn’t play this preview. Reload the project or download the mixdown.
+                    Impossible de lire cet audio. Recharge la page ou télécharge-le.
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-4">
-                <Button size="lg" square aria-label={isPlaying ? "Pause" : "Play"} disabled={!ready} onClick={togglePlay}>
-                    {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-                </Button>
-                {ready && (
-                    <div className="volume-group">
-                        <button
-                            type="button"
-                            aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
-                            onClick={() => {
-                                if (!audioRef.current) return;
-                                const silent = muted || volume === 0;
-                                if (volume === 0) {
-                                    setVolume(1);
-                                    audioRef.current.volume = 1;
-                                }
-                                audioRef.current.muted = !silent;
-                                setMuted(!silent);
-                            }}
-                        >
-                            {muted || volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
-                        </button>
-                        <input
-                            type="range"
-                            aria-label="Volume"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            value={muted ? 0 : volume}
-                            className="w-20"
-                            onChange={(e) => {
-                                const next = e.currentTarget.valueAsNumber;
-                                setVolume(next);
-                                setMuted(false);
-                                if (audioRef.current) {
-                                    audioRef.current.volume = next;
-                                    audioRef.current.muted = false;
-                                }
-                            }}
-                        />
-                    </div>
-                )}
-                {ready && <span className="hidden caps-label text-foreground-muted sm:inline">Space to play · arrows to seek</span>}
-                <PreviewDownload projectId={projectId} projectName={projectName} hasPreview={projectId !== null} className="ml-auto" />
-            </div>
-        </DevicePanel>
+        </section>
     );
 }

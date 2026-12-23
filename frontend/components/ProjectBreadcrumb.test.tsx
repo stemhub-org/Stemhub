@@ -29,14 +29,15 @@ describe("ProjectBreadcrumb", () => {
         location.pathname = "/projects/history";
         renderBreadcrumb();
 
-        expect(screen.getByRole("link", { name: "Projects" }).getAttribute("href")).toBe("/dashboard/projects");
+        expect(screen.getByRole("link", { name: "Projets" }).getAttribute("href")).toBe("/dashboard/projects");
         expect(screen.getByRole("link", { name: "Night Bus" }).getAttribute("href")).toBe("/projects?id=p1");
-        expect(screen.getByText("History").getAttribute("aria-current")).toBe("page");
+        expect(screen.getByText("Versions").getAttribute("aria-current")).toBe("page");
     });
 
     it.each([
-        ["pull-requests", "Proposals"],
-        ["settings", "Settings"],
+        ["pull-requests", "Propositions"],
+        ["sounds", "Sons"],
+        ["settings", "Réglages"],
     ])("names the %s tab after the project", (tab, label) => {
         location.pathname = "/projects";
         location.search = `id=p1&tab=${tab}`;
@@ -51,8 +52,8 @@ describe("ProjectBreadcrumb", () => {
         location.search = "id=p1&pr=pr1";
         renderBreadcrumb();
 
-        expect(screen.getByRole("link", { name: "Proposals" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
-        expect(screen.getByText("Proposal").getAttribute("aria-current")).toBe("page");
+        expect(screen.getByRole("link", { name: "Propositions" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
+        expect(screen.getByText("Proposition").getAttribute("aria-current")).toBe("page");
     });
 
     it("ends on the project name on the project page itself", () => {
@@ -73,17 +74,17 @@ describe("ProjectBreadcrumb", () => {
             ),
         });
 
-        expect(screen.getByRole("status", { name: "Loading project" })).toBeTruthy();
-        expect(screen.queryByText("Project")).toBeNull();
+        expect(screen.getByRole("status", { name: "Chargement du projet" })).toBeTruthy();
+        expect(screen.queryByText("Tes")).toBeNull();
     });
 
     it("shows where you are in the admin pages", () => {
         location.pathname = "/admin/users";
         renderBreadcrumb();
 
-        expect(screen.getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/dashboard");
+        expect(screen.getByRole("link", { name: "Accueil" }).getAttribute("href")).toBe("/dashboard");
         expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/admin");
-        expect(screen.getByText("Users").getAttribute("aria-current")).toBe("page");
+        expect(screen.getByText("Utilisateurs").getAttribute("aria-current")).toBe("page");
     });
 
     it("shows nothing outside the project pages", () => {

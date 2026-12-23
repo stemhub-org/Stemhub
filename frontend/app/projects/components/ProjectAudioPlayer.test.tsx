@@ -16,16 +16,15 @@ describe("ProjectAudioPlayer", () => {
         }));
     });
 
-    it("explains there is no preview and keeps Play disabled", () => {
+    it("explains there is no audio yet, with nothing to press", () => {
         const fetchMock = vi.fn();
         vi.stubGlobal("fetch", fetchMock);
 
-        render(<ProjectAudioPlayer projectId="p1" hasPreview={false} />, { wrapper: Wrapper });
+        render(<ProjectAudioPlayer projectId="p1" projectName="Night Drive" hasPreview={false} />, { wrapper: Wrapper });
 
-        expect(screen.getByText("No preview yet")).toBeTruthy();
-        expect(screen.getByText("Upload a mixdown to hear it here.")).toBeTruthy();
-        expect((screen.getByRole("button", { name: "Play" }) as HTMLButtonElement).disabled).toBe(true);
-        expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+        expect(screen.getByText("Pas encore d’audio")).toBeTruthy();
+        expect(screen.getByText("Personne n’a encore ajouté d’export de ce morceau.")).toBeTruthy();
+        expect(screen.queryByRole("button")).toBeNull();
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -36,7 +35,7 @@ describe("ProjectAudioPlayer", () => {
         const { container } = render(<ProjectAudioPlayer projectId="p1" projectName="Night Drive" hasPreview />, { wrapper: Wrapper });
 
         await waitFor(() =>
-            expect((screen.getByRole("button", { name: "Play" }) as HTMLButtonElement).disabled).toBe(false),
+            expect((screen.getByRole("button", { name: "Lecture" }) as HTMLButtonElement).disabled).toBe(false),
         );
         expect(container.querySelector("audio")?.getAttribute("src")).toBe("blob:preview");
         expect(screen.getByText("Night Drive")).toBeTruthy();
@@ -46,7 +45,7 @@ describe("ProjectAudioPlayer", () => {
     it("plays and pauses with the space bar", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => wav()));
         const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
-        const { container } = render(<ProjectAudioPlayer projectId="p1" hasPreview />, { wrapper: Wrapper });
+        const { container } = render(<ProjectAudioPlayer projectId="p1" projectName="Night Drive" hasPreview />, { wrapper: Wrapper });
         await waitFor(() => expect(container.querySelector("audio")).not.toBeNull());
 
         fireEvent.keyDown(document.body, { key: " " });
@@ -56,13 +55,13 @@ describe("ProjectAudioPlayer", () => {
 
     it("drops the loaded preview when the project loses it", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => wav()));
-        const { container, rerender } = render(<ProjectAudioPlayer projectId="p1" hasPreview />, { wrapper: Wrapper });
+        const { container, rerender } = render(<ProjectAudioPlayer projectId="p1" projectName="Night Drive" hasPreview />, { wrapper: Wrapper });
         await waitFor(() => expect(container.querySelector("audio")).not.toBeNull());
 
-        rerender(<ProjectAudioPlayer projectId="p1" hasPreview={false} />);
+        rerender(<ProjectAudioPlayer projectId="p1" projectName="Night Drive" hasPreview={false} />);
 
         expect(container.querySelector("audio")).toBeNull();
-        expect(screen.getByText("No preview yet")).toBeTruthy();
+        expect(screen.getByText("Pas encore d’audio")).toBeTruthy();
         expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
     });
 });
