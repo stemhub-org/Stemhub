@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
+import { rememberAppSignIn } from "@/lib/appSignIn";
 import { queryKeys } from "@/lib/queries";
 import LoginPage from "./page";
 
@@ -39,6 +40,20 @@ describe("LoginPage", () => {
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
         expect(client.getQueryData(queryKeys.currentUser)).toBeUndefined();
+    });
+
+    it("goes back to the desktop app that sent the user here", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => json({ access_token: "tok", token_type: "bearer" })));
+        rememberAppSignIn("c".repeat(43));
+
+        submitLogin();
+
+        await waitFor(() => expect(push).toHaveBeenCalledWith(`/auth/app?challenge=${"c".repeat(43)}`));
+    });
+
+    it("leads to the page for forgotten passwords", () => {
+        submitLogin();
+        expect(screen.getByRole("link", { name: "Forgot your password?" }).getAttribute("href")).toBe("/forgot-password");
     });
 
     it("keeps the token for this browser session only by default", async () => {

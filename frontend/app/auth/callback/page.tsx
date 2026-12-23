@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BrandFigure } from "@/app/components/BrandMark";
 import { useToast } from "@/components/ToastProvider";
 import { StatusLed } from "@/components/ui/StatusLed";
+import { homeAfterSignIn } from "@/lib/appSignIn";
 import { saveAccessToken } from "@/lib/authToken";
 
 function SigningIn() {
@@ -36,7 +37,7 @@ function AuthCallbackContent() {
         if (searchParams.get("account_restored") === "1") {
             toast.success("Welcome back! Your account deletion has been cancelled.");
         }
-        router.push("/dashboard");
+        router.push(homeAfterSignIn());
     }, [router, searchParams, toast]);
 
     return <SigningIn />;

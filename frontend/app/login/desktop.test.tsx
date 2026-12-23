@@ -23,16 +23,9 @@ function renderPage(page: ReactNode) {
 }
 
 describe("sign-in pages in the desktop app", () => {
-    it.each([
-        ["login", <LoginPage key="login" />],
-        ["sign-up", <RegisterPage key="register" />],
-    ])("%s offers email only: Google sign-in needs the browser", (_name, page) => {
-        renderPage(page);
-
-        expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
-        expect(screen.queryByRole("link", { name: /Google/ })).toBeNull();
-        expect(screen.queryByText("or")).toBeNull();
-        expect(screen.getByLabelText("Email")).toBeTruthy();
+    it("welcomes to the app", () => {
+        renderPage(<LoginPage />);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome to the StemHub app");
     });
 
     // auto-save sends nothing once the session has ended

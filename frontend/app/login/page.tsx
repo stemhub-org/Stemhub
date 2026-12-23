@@ -14,8 +14,13 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { homeAfterSignIn } from "@/lib/appSignIn";
 import { IS_DESKTOP } from "@/lib/platform";
 import { saveAccessToken } from "@/lib/authToken";
+
+const WELCOME = IS_DESKTOP
+    ? { title: "Welcome", highlight: "to the StemHub app", lead: "Sign in to your account. From then on, every FL Studio save is kept on StemHub." }
+    : { title: "Welcome", highlight: "back", lead: "Your versions are where you left them. Pick up the session." };
 
 export default function LoginPage() {
     const router = useRouter();
@@ -43,7 +48,7 @@ export default function LoginPage() {
             if (data?.account_restored) toast.success("Welcome back! Your account deletion has been cancelled.");
             // Start the new session without data cached for a previous user.
             queryClient.clear();
-            router.push("/dashboard");
+            router.push(homeAfterSignIn());
         } catch (err) {
             setError(errorMessage(err, "Wrong email or password."));
             setPending(false);
@@ -51,19 +56,15 @@ export default function LoginPage() {
     };
 
     return (
-        <AuthShell title="Welcome" highlight="back" lead="Your versions are where you left them. Pick up the session.">
+        <AuthShell {...WELCOME}>
             <div className="flex flex-col gap-6">
-                {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
-                {!IS_DESKTOP && (
-                    <>
-                        <GoogleSignIn label="Continue with Google" />
-                        <div className="flex items-center gap-3" aria-hidden="true">
-                            <span className="h-px flex-1 bg-line" />
-                            <span className="caps-label text-foreground-muted">or</span>
-                            <span className="h-px flex-1 bg-line" />
-                        </div>
-                    </>
-                )}
+                {/* the desktop app has its own: it signs in through the browser */}
+                <GoogleSignIn label="Continue with Google" />
+                <div className="flex items-center gap-3" aria-hidden="true">
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="caps-label text-foreground-muted">or</span>
+                    <span className="h-px flex-1 bg-line" />
+                </div>
 
                 <form onSubmit={onSubmit} className="flex flex-col gap-5">
                     <Field label="Email" htmlFor="login-email">
@@ -93,10 +94,9 @@ export default function LoginPage() {
                             checked={rememberMe}
                             onChange={(event) => setRememberMe(event.target.checked)}
                         />
-                        {/* the backend will wire password reset; the link is ready for it */}
-                        <a href="#" className="text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline">
+                        <Link href="/forgot-password" className="text-sm text-foreground-muted underline-offset-4 hover:text-foreground hover:underline">
                             Forgot your password?
-                        </a>
+                        </Link>
                     </div>
                     <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
                         Log in
