@@ -8,7 +8,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes"
 const scriptProps = typeof window === "undefined" ? undefined : ({ type: "application/json" } as const)
 
 // sign-in pages have one look: a dark studio panel beside a form on Paper, whatever theme the user picked
-const LIGHT_ONLY = ["/login", "/register", "/auth/callback"]
+const LIGHT_ONLY = ["/login", "/register", "/forgot-password", "/reset-password", "/auth/callback", "/auth/app"]
 
 export function ThemeProvider({
     children,

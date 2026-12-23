@@ -4,7 +4,8 @@
   the generator of the committed JSON Schema;
 - ``references``: the second validation pass, on how objects refer to one another;
 - ``validation``: both passes behind ``validate_json`` / ``validate_document``;
-- ``units``: FL Studio raw values <-> model units, exactly invertible.
+- ``cache``: the model of each stored project file, read once by its DAW's reader
+  (stemhub.daws); ``backfill`` fills it for older versions.
 
 Regenerate the JSON Schema with ``python -m stemhub.project_model schema``.
 """

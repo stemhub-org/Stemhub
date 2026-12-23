@@ -9,17 +9,17 @@ from fastapi.testclient import TestClient
 
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
-from stemhub.fl_mixer import (
-    FlEffectSlot,
-    FlMixer,
-    FlMixerInsert,
-    MixerReadError,
+from stemhub.mixer_diff import (
+    EffectSlot,
+    Mixer,
+    MixerInsert,
 )
 from stemhub.models import Blob, User, Version
 from stemhub import mixer_compare as mixer_compare_module
 from stemhub.routers import versions as versions_router_module
 from stemhub.routers.versions import router as versions_router
-from stemhub.storage import get_storage_service
+from stemhub.mixer_compare import _mixer_read_error_detail
+from stemhub.storage import StorageError, get_storage_service
 
 
 class DummyAsyncSession:
@@ -44,7 +44,12 @@ class BlobLookupSession:
     def __init__(self, blob: Blob | None) -> None:
         self.blob = blob
 
+    async def commit(self):
+        pass
+
     async def execute(self, statement):
+        if "FROM project_model" in str(statement):
+            return _BlobLookupResult(None)  # Never read before.
         assert "FROM blob" in str(statement), f"Unexpected DB query in compare test: {statement}"
         return _BlobLookupResult(self.blob)
 
@@ -108,7 +113,7 @@ def _create_test_client(
 ):
     """Build a TestClient with fake branch/version lookups and (optionally) a
     faked mixer loader. ``load_mixer_side_effect`` receives the Version
-    being loaded and returns an FlMixer (or raises)."""
+    being loaded and returns an Mixer (or raises)."""
     app = FastAPI()
     app.include_router(versions_router)
     session = session if session is not None else DummyAsyncSession()
@@ -160,16 +165,16 @@ def test_compare_versions_returns_mixer_diff(monkeypatch) -> None:
     target_version = _build_version(branch_id=branch_id)
 
     mixers = {
-        base_version.id: FlMixer(
+        base_version.id: Mixer(
             inserts=(
-                FlMixerInsert(
+                MixerInsert(
                     index=5,
                     name="Drums",
                     enabled=True,
                     volume=12800,
                     pan=0,
                     slots=(
-                        FlEffectSlot(
+                        EffectSlot(
                             index=2,
                             name="Balance",
                             internal_name="Fruity Balance",
@@ -181,16 +186,16 @@ def test_compare_versions_returns_mixer_diff(monkeypatch) -> None:
                 ),
             )
         ),
-        target_version.id: FlMixer(
+        target_version.id: Mixer(
             inserts=(
-                FlMixerInsert(
+                MixerInsert(
                     index=5,
                     name="Drums",
                     enabled=True,
                     volume=14120,
                     pan=0,
                     slots=(
-                        FlEffectSlot(
+                        EffectSlot(
                             index=2,
                             name="Soft Clipper",
                             internal_name="Fruity Soft Clipper",
@@ -237,9 +242,9 @@ def test_compare_versions_returns_empty_diff_when_mixers_match(monkeypatch) -> N
     current_user = _build_user()
     base_version = _build_version(branch_id=branch_id)
     target_version = _build_version(branch_id=branch_id)
-    mixer = FlMixer(
+    mixer = Mixer(
         inserts=(
-            FlMixerInsert(
+            MixerInsert(
                 index=0,
                 name="Master",
                 enabled=True,
@@ -314,7 +319,7 @@ def test_compare_versions_rejects_non_fl_studio_versions(monkeypatch) -> None:
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Only FL Studio versions can be compared"
+    assert response.json()["detail"] == "Only FL Studio projects can be compared"
 
 
 def test_compare_versions_returns_parser_errors_as_validation_failures(monkeypatch) -> None:
@@ -451,11 +456,11 @@ def test_compare_versions_surfaces_mixer_read_errors(monkeypatch) -> None:
     target_version = _build_version(branch_id=branch_id)
     stored = Blob(project_id=uuid.uuid4(), sha256="a" * 64, size_bytes=1024, storage_uri="projects/x/blobs/aa/a")
 
-    def raise_read_error(*, storage_uri, storage):
-        del storage_uri, storage
-        raise MixerReadError("This version has no project file to read.")
+    async def raise_read_error(**kwargs):
+        from stemhub.daws.fl_studio.reader import ProjectReadError
+        raise ProjectReadError("This version has no project file to read.")
 
-    monkeypatch.setattr(mixer_compare_module, "load_fl_mixer", raise_read_error)
+    monkeypatch.setattr(mixer_compare_module, "model_for_version", raise_read_error)
     client = _create_test_client(
         monkeypatch=monkeypatch,
         current_user=current_user,
@@ -479,11 +484,10 @@ def test_compare_versions_wraps_unexpected_read_failures_without_internal_terms(
     target_version = _build_version(branch_id=branch_id)
     stored = Blob(project_id=uuid.uuid4(), sha256="a" * 64, size_bytes=1024, storage_uri="projects/x/blobs/aa/a")
 
-    def raise_unexpected(*, storage_uri, storage):
-        del storage_uri, storage
+    async def raise_unexpected(**kwargs):
         raise ValueError("bad header")
 
-    monkeypatch.setattr(mixer_compare_module, "load_fl_mixer", raise_unexpected)
+    monkeypatch.setattr(mixer_compare_module, "model_for_version", raise_unexpected)
     client = _create_test_client(
         monkeypatch=monkeypatch,
         current_user=current_user,
@@ -497,7 +501,7 @@ def test_compare_versions_wraps_unexpected_read_failures_without_internal_terms(
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Failed to read the FL Studio project file: bad header"
+    assert response.json()["detail"] == "The project file of this version could not be read. Retry shortly."
 
 
 def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and_v2_manifests(monkeypatch) -> None:
@@ -515,7 +519,7 @@ def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and
         project_file_path="Song.flp",
         manifest_version=2,
     )
-    mixer = FlMixer(inserts=())
+    mixer = Mixer(inserts=())
 
     client = _create_test_client(
         monkeypatch=monkeypatch,
@@ -531,3 +535,8 @@ def test_compare_versions_detects_fl_studio_from_the_project_file_path_of_v1_and
 
     assert response.status_code == 200
     assert response.json()["changes"] == []
+
+
+def test_a_storage_failure_does_not_reveal_the_provider() -> None:
+    detail = _mixer_read_error_detail(StorageError("gcs: 403 https://storage.example/private-bucket"))
+    assert detail == "The project file of this version can't be read from storage right now."

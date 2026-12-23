@@ -1,4 +1,4 @@
-"""The raw FLP tokenizer and writer (stemhub.project_model.flp_events).
+"""The raw FLP tokenizer and writer (stemhub.daws.fl_studio.flp_events).
 
 A no-op rebuild gives back the same bytes, and anything that isn't a
 well-formed FLP raises FlpFormatError, never another exception. Scrubbing is
@@ -48,7 +48,7 @@ from flp_helpers import (
     utf16_text,
     var_event,
 )
-from stemhub.project_model.flp_events import (
+from stemhub.daws.fl_studio.flp_events import (
     Event,
     FlpFile,
     FlpFormatError,

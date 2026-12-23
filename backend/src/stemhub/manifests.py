@@ -1,4 +1,4 @@
-"""The single reader of stored version manifests, v1 and v2.
+"""The single reader of stored version manifests, v1 to v3.
 
 This is the only module that knows how each manifest version lists its files
 (see docs/content-addressed-storage.md):
@@ -6,8 +6,10 @@ This is the only module that knows how each manifest version lists its files
 - v1 (legacy, still stored): assets under ``tracks``, each file's path under
   ``filename``, plus a ``name`` per asset.
 - v2: assets under ``assets``, paths under ``path``; names derive from paths.
+- v3: like v2, with any number of project files under ``project_files``;
+  ``main_path`` names the one the DAW opens, or their folder.
 
-Stored ``manifest_json`` rows are never rewritten, so both versions stay
+Stored ``manifest_json`` rows are never rewritten, so every version stays
 readable. The reader is defensive: a malformed entry is skipped and logged
 instead of failing the request. Blob ref counts are bumped on version create
 and dropped on version delete through ``blob_shas``, so both sides always see
@@ -25,6 +27,7 @@ logger = logging.getLogger(__name__)
 _LAYOUTS: dict[int, tuple[str, str]] = {
     1: ("tracks", "filename"),  # legacy v1
     2: ("assets", "path"),
+    3: ("assets", "path"),
 }
 # Manifests written before manifest_version existed are v1.
 _DEFAULT_MANIFEST_VERSION = 1
@@ -37,7 +40,7 @@ class FileRef:
     ``path`` and ``size_bytes`` are None when the stored entry lacks a usable
     value; ``sha256`` is always set, so ref counting never misses a file.
     ``index`` is an asset's position in the stored asset list, counting the
-    malformed entries that were skipped; it is None for the project file.
+    malformed entries that were skipped; it is None for the project file of v1 and v2.
     """
 
     sha256: str
@@ -48,39 +51,54 @@ class FileRef:
 
 
 def blob_refs(manifest_json: Any) -> tuple[FileRef | None, tuple[FileRef, ...]]:
-    """Return ``(project_file, assets)`` listed by a stored manifest of any supported version."""
+    """Return ``(project_file, assets)`` listed by a stored manifest of any supported version.
+
+    ``project_file`` is the file the DAW opens: None when that is a folder."""
+    project_files, assets = _read_files(manifest_json)
+    if not project_files:
+        return None, assets
+    if manifest_json.get("manifest_version") != 3:
+        return project_files[0], assets
+    main_path = manifest_json.get("main_path")
+    return next((file for file in project_files if file.path == main_path), None), assets
+
+
+def blob_shas(manifest_json: Any) -> set[str]:
+    """Every distinct SHA-256 a manifest references (a hash listed twice counts once)."""
+    project_files, assets = _read_files(manifest_json)
+    return {file.sha256 for file in (*project_files, *assets)}
+
+
+def _read_files(manifest_json: Any) -> tuple[tuple[FileRef, ...], tuple[FileRef, ...]]:
+    """Every project file, then every asset."""
     if not isinstance(manifest_json, dict):
-        return None, ()
+        return (), ()
 
     manifest_version = manifest_json.get("manifest_version", _DEFAULT_MANIFEST_VERSION)
     layout = _LAYOUTS.get(manifest_version) if isinstance(manifest_version, int) else None
     if layout is None:
         logger.warning("Ignoring manifest with unsupported manifest_version %r", manifest_version)
-        return None, ()
+        return (), ()
 
     assets_key, path_key = layout
-    project_file = _read_file_ref(manifest_json.get("project_file"), path_key=path_key, label="project file")
+    if manifest_version == 3:
+        project_files = _read_list(manifest_json, "project_files", path_key=path_key, label="project file")
+    else:
+        only = _read_file_ref(manifest_json.get("project_file"), path_key=path_key, label="project file")
+        project_files = (only,) if only is not None else ()
+    return project_files, _read_list(manifest_json, assets_key, path_key=path_key, label="asset")
 
-    entries = manifest_json.get(assets_key) or []
+
+def _read_list(manifest_json: dict, key: str, *, path_key: str, label: str) -> tuple[FileRef, ...]:
+    entries = manifest_json.get(key) or []
     if not isinstance(entries, list):
-        logger.warning("Ignoring manifest %r: expected a list", assets_key)
-        entries = []
-
-    assets = tuple(
+        logger.warning("Ignoring manifest %r: expected a list", key)
+        return ()
+    return tuple(
         replace(ref, index=index)
         for index, entry in enumerate(entries)
-        if (ref := _read_file_ref(entry, path_key=path_key, label=f"asset {index}")) is not None
+        if (ref := _read_file_ref(entry, path_key=path_key, label=f"{label} {index}")) is not None
     )
-    return project_file, assets
-
-
-def blob_shas(manifest_json: Any) -> set[str]:
-    """Every distinct SHA-256 a manifest references (a hash listed twice counts once)."""
-    project_file, assets = blob_refs(manifest_json)
-    shas = {asset.sha256 for asset in assets}
-    if project_file is not None:
-        shas.add(project_file.sha256)
-    return shas
 
 
 def _read_file_ref(entry: Any, *, path_key: str, label: str) -> FileRef | None:

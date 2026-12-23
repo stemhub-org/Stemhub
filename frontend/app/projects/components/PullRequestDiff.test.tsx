@@ -21,7 +21,7 @@ function diff(overrides: Record<string, unknown> = {}) {
 
 const volume = {
     type: "insert_volume_changed", insert_index: 1, insert_name: "Kick", slot_index: null,
-    before: 100, after: 120, message: 'Insert 1 "Kick" volume changed: 100 -> 120',
+    before: 1, after: 1.2, message: 'Insert 1 "Kick" volume changed: 100% -> 120%',
 };
 const plugin = {
     type: "slot_added", insert_index: 1, insert_name: "Kick", slot_index: 1,
@@ -43,13 +43,13 @@ describe("PullRequestDiff", () => {
         expect(screen.getByText('Insert 1 "Kick"')).toBeTruthy();
 
         const volumeRow = screen.getByRole("row", { name: /Volume/ });
-        expect(within(volumeRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["100", "120"]);
+        expect(within(volumeRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["100%", "120%"]);
         const slotRow = screen.getByRole("row", { name: /Effect slot 2 · Added/ });
         expect(within(slotRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["—", "Fruity Reeverb 2"]);
     });
 
     it("shows a project-level change as a sentence", async () => {
-        const message = "The FL Studio project file changed, but its mixer could not be read, so no mixer diff is available.";
+        const message = "The project file changed, but its mixer could not be read, so no mixer diff is available.";
         renderDiff(
             diff({
                 summary: { total_changes: 1, inserts_changed: 0, slots_changed: 0, parameter_changes: 0 },

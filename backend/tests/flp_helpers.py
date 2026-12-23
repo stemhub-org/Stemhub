@@ -14,7 +14,7 @@ from typing import Optional
 
 import pytest
 
-from stemhub.project_model.flp_events import FlpFile
+from stemhub.daws.fl_studio.flp_events import FlpFile
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "parser_corpus" / "assets" / "fl_studio"
 REFERENCE = FIXTURES_DIR / "FL 20.8.4.flp"

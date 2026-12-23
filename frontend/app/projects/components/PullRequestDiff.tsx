@@ -68,8 +68,8 @@ function ChangesTable({ changes, targetName, sourceName }: { changes: MixerDiffC
                                 <th scope="row" className="px-5 py-2 pl-9 font-normal text-foreground-muted">
                                     {changeLabel(change)}
                                 </th>
-                                <td className="px-5 py-2 text-foreground-muted tabular-nums">{formatChangeValue(change.before)}</td>
-                                <td className="px-5 py-2 font-bold tabular-nums">{formatChangeValue(change.after)}</td>
+                                <td className="px-5 py-2 text-foreground-muted tabular-nums">{formatChangeValue(change.before, change.type)}</td>
+                                <td className="px-5 py-2 font-bold tabular-nums">{formatChangeValue(change.after, change.type)}</td>
                             </tr>
                         ))}
                     </tbody>

@@ -85,9 +85,30 @@ async def erase_account(db: AsyncSession, storage: StorageService, user: User) -
     """Delete the account and everything it owns, files first. If a file
     cannot be deleted, nothing else is and the account is retried at the
     next run, so no file of it is ever left behind untracked."""
-    project_ids = (await db.execute(select(Project.id).where(Project.owner_id == user.id))).scalars().all()
+    # Everything is locked before the files go, in the order the requests lock
+    # it, so that no save, accepted proposal or copy to another store
+    # (storage/migrate.py) is halfway through.
+    project_ids = (
+        (await db.execute(select(Project.id).where(Project.owner_id == user.id).order_by(Project.id).with_for_update()))
+        .scalars()
+        .all()
+    )
+    if project_ids:
+        for model in (PullRequest, Branch):
+            await db.execute(
+                select(model.id).where(model.project_id.in_(project_ids)).order_by(model.id).with_for_update()
+            )
     storage_uris = (
-        (await db.execute(select(Blob.storage_uri).where(Blob.project_id.in_(project_ids)))).scalars().all()
+        (
+            await db.execute(
+                select(Blob.storage_uri)
+                .where(Blob.project_id.in_(project_ids))
+                .order_by(Blob.project_id, Blob.sha256)
+                .with_for_update()
+            )
+        )
+        .scalars()
+        .all()
         if project_ids
         else []
     )

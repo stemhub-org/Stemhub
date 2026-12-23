@@ -23,9 +23,19 @@ export function changeLabel(change: MixerDiffChange): string {
     return change.slot_index === null ? label : `Effect slot ${change.slot_index + 1} · ${label}`;
 }
 
+/** 0.859375 → "85.94%". */
+const percent = (value: number) => `${Number((value * 100).toFixed(2))}%`;
+
+/** A level, worded like the backend's own messages: pan goes from -1 (left) to 1 (right), the others from 0. */
+function formatLevel(value: number, changeType: string): string {
+    if (changeType !== "insert_pan_changed") return percent(value);
+    return value === 0 ? "center" : `${percent(Math.abs(value))} ${value < 0 ? "left" : "right"}`;
+}
+
 /** One side of a change (its `before` or `after`), as text. */
-export function formatChangeValue(value: unknown): string {
+export function formatChangeValue(value: unknown, changeType: string): string {
     if (value === null || value === undefined) return "—";
+    if (typeof value === "number") return formatLevel(value, changeType);
     if (typeof value === "boolean") return value ? "On" : "Off";
     if (typeof value === "object") {
         // An added or removed insert or effect is sent whole: show its name.
