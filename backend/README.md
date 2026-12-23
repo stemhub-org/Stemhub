@@ -10,6 +10,16 @@ This backend depends on `PyFLP_v2` through a Git submodule, so StemHub does not 
 
 > **Note:** The backend no longer creates database tables automatically on startup. You must ensure all Alembic migrations are applied before starting the server. `bootstrap-backend.sh` handles this for local development.
 
+## Emails
+
+The password reset emails go through an SMTP server, which every email provider
+has: set `SMTP_HOST`, `SMTP_PORT` (587 by default), `SMTP_USERNAME`,
+`SMTP_PASSWORD` and `EMAIL_FROM` (`StemHub <no-reply@stemhub.fr>`). The sending
+domain needs the SPF and DKIM records the provider gives. Without these
+settings, asking for a new password answers 503. The links lead to
+`FRONTEND_URL`. The connection is always encrypted, except to a test server on
+your own computer (such as Mailpit) with `ENVIRONMENT=local`.
+
 ## Storage configuration
 
 Uploaded files (the content-addressed blobs of each version's project file and

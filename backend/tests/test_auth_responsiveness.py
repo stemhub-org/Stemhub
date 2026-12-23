@@ -39,7 +39,7 @@ def test_health_request_can_run_during_password_verification(monkeypatch, no_log
     async def start_session(*args, **kwargs):
         return "test-session"
 
-    monkeypatch.setattr(auth, "_start_session", start_session)
+    monkeypatch.setattr(auth, "start_session", start_session)
     app = FastAPI()
     app.include_router(auth.router)
     app.dependency_overrides[get_db] = db

@@ -143,6 +143,10 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | `/auth/swagger-login` | `POST` | OAuth2 password form, for the `/docs` "Authorize" button. |
 | `/auth/login/google` | `GET` | Start the Google OAuth2 flow. |
 | `/auth/callback/google` | `GET` | Google OAuth2 callback. |
+| `/auth/app/code` | `POST` | A two-minute code to sign in the desktop app that made `challenge`, as the signed-in user. |
+| `/auth/app/token` | `POST` | The desktop app exchanges that code, with its secret `verifier`, for a 30-day token. |
+| `/auth/password/forgot` | `POST` | Email a link to choose a new password. The answer never says whether the email has an account. |
+| `/auth/password/reset` | `POST` | Change the password with the link's token (once, within 30 minutes) and sign out everywhere. |
 | `/auth/logout` | `POST` | Clear the cookie. |
 | `/auth/me` | `GET` | The signed-in user's profile. |
 | `/auth/me` | `PUT` | Update the profile (username, bio, avatar, …). |

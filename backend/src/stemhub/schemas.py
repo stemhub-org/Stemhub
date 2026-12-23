@@ -532,6 +532,34 @@ class LoginRequest(BaseModel):
     # 30-day session and cookie instead of one day and a browser-session cookie.
     remember_me: bool = False
 
+class AppCodeRequest(BaseModel):
+    # The base64url SHA-256 of the secret the app keeps (app_sign_in.py).
+    challenge: str = Field(pattern=r"\A[A-Za-z0-9_-]{43}\z")
+
+
+class AppCodeResponse(BaseModel):
+    code: str
+
+
+class AppTokenRequest(BaseModel):
+    code: str = Field(max_length=2048)
+    verifier: str = Field(min_length=43, max_length=128)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: NormalizedEmail
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(max_length=2048)
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _validate_new_password(cls, value: str) -> str:
+        return validate_new_password(value)
+
+
 class AccountDeletionRequest(BaseModel):
     # Typed by the user, as on GitHub, so an account is never deleted by a
     # stray click.

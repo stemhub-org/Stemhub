@@ -7,7 +7,9 @@ import os
 import logging
 from contextlib import asynccontextmanager
 from .app_version import MinimumAppVersionMiddleware, minimum_app_version
+from .app_sign_in import router as app_sign_in_router
 from .auth import router as auth_router
+from .password_reset import router as password_reset_router
 from .routers.activity import router as activity_router
 from .routers.admin import router as admin_router
 from .routers.beta import router as beta_router
@@ -86,6 +88,8 @@ app.add_middleware(
 app.add_middleware(RequestIdMiddleware)
 
 app.include_router(auth_router)
+app.include_router(app_sign_in_router)
+app.include_router(password_reset_router)
 app.include_router(projects_router)
 app.include_router(branches_router)
 app.include_router(versions_router)
