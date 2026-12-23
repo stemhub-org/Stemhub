@@ -98,7 +98,7 @@ describe("ProjectPage", () => {
         renderPage();
 
         expect(await screen.findByRole("heading", { name: "Activity" })).toBeTruthy();
-        expect(await screen.findByText("Branch main was created")).toBeTruthy();
+        expect(await screen.findByText("Variation Original Mix was created")).toBeTruthy();
     });
 
     describe("tabs", () => {

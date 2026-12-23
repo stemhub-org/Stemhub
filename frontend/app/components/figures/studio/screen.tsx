@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BRANCHES, CHANNELS, PROJECT, STEPS, branchVersions, changeCount, label, messageOf, type BranchName, type Studio } from "./model";
+import { BRANCHES, CHANNELS, PROJECT, STEPS, branchLabel, branchVersions, changeCount, label, messageOf, type BranchName, type Studio } from "./model";
 import { SCREEN_H, SCREEN_W } from "./view";
 
 // The monitor's picture, in flat screen units (u right, v down). The DAW on the left, the
@@ -196,17 +196,17 @@ export function Screen({ studio, playing, handlers, playhead, column, progress }
       </text>
 
       <text className="st-t st-dim" x={PLUGIN.u + 3} y={PLUGIN.v + 20} fontSize={2.8}>
-        Branche
+        Variante
       </text>
       {BRANCHES.map((name, index) => {
-        const u = PLUGIN.u + 3 + (index ? 26 : 0);
-        const w = index ? 52 : 23;
+        const u = PLUGIN.u + 3 + (index ? 33 : 0);
+        const w = index ? 52 : 30;
         const on = studio.branch === name;
         return (
-          <Hit key={name} onPress={() => handlers.branch(name)} label={`Passer sur la branche ${name}`} disabled={busy}>
+          <Hit key={name} onPress={() => handlers.branch(name)} label={`Passer sur la variante ${branchLabel(name)}`} disabled={busy}>
             <rect className={on ? "st-chip st-chip-on" : "st-chip"} x={u} y={PLUGIN.v + 22} width={w} height={6.6} rx={3.3} />
             <text className={on ? "st-t st-ink" : "st-t"} x={u + w / 2} y={PLUGIN.v + 26.4} fontSize={3.1} textAnchor="middle">
-              {name}
+              {branchLabel(name)}
             </text>
           </Hit>
         );
@@ -230,7 +230,7 @@ export function Screen({ studio, playing, handlers, playhead, column, progress }
       </text>
 
       <text className="st-t st-dim" x={PLUGIN.u + 3} y={HISTORY_V0 - 3} fontSize={2.8}>
-        Historique · {studio.branch}
+        Historique · {branchLabel(studio.branch)}
       </text>
       {history.map((version, index) => {
         const v = HISTORY_V0 + index * HISTORY_ROW;
@@ -253,10 +253,10 @@ export function Screen({ studio, playing, handlers, playhead, column, progress }
         );
       })}
 
-      <Hit onPress={handlers.restore} label={selected ? `Restaurer ${label(selected)}` : "Restaurer cette version"} disabled={busy || !selected}>
+      <Hit onPress={handlers.restore} label={selected ? `Rouvrir ${label(selected)}` : "Rouvrir cette version"} disabled={busy || !selected}>
         <rect className={studio.activity.kind === "restoring" ? "st-restore st-restore-busy" : "st-restore"} x={PLUGIN.u + 3} y={PLUGIN.v + PLUGIN.h - 12.4} width={PLUGIN.w - 6} height={8.4} rx={1} />
         <text className="st-t st-bold" x={PLUGIN.u + PLUGIN.w / 2} y={PLUGIN.v + PLUGIN.h - 7.1} fontSize={3.3} textAnchor="middle">
-          {studio.activity.kind === "restoring" ? "Restauration…" : `Restaurer ${selected ? label(selected) : "cette version"}`}
+          {studio.activity.kind === "restoring" ? "Ouverture…" : `Rouvrir ${selected ? label(selected) : "cette version"}`}
         </text>
       </Hit>
     </g>

@@ -80,4 +80,4 @@ It is built on `useSyncExternalStore`, so it doesn't need a `setState` inside a 
 
 ## Design Principles
 
-The interface deliberately adopts patterns familiar to developers (a Git repository's branches, commits and pull requests) while replacing code-specific terminology and visuals with music production equivalents: project, version, save, restore (see the glossary in [SPECIFICATION.md §19](./SPECIFICATION.md#19--glossary)). The goal is to make the learning curve minimal for producers who already collaborate via Discord or WeTransfer, without requiring any knowledge of Git.
+The interface deliberately adopts patterns familiar to developers (a Git repository's branches, commits and pull requests) while replacing code-specific terminology and visuals with music production equivalents: project, version, variation, Original Mix, proposal, save, reopen (see the glossary in [SPECIFICATION.md §19](./SPECIFICATION.md#19--glossary)). The goal is to make the learning curve minimal for producers who already collaborate via Discord or WeTransfer, without requiring any knowledge of Git.

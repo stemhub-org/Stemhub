@@ -29,6 +29,7 @@ import { useToast } from "@/components/ToastProvider";
 import { rememberProject } from "@/lib/recentProjects";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingSteps } from "@/components/ui/LoadingSteps";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean, loadError: string | null): string {
     if (!hasVersion) return "No versions yet";
@@ -83,7 +84,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             if (branchId === summaryQuery.data?.branchId) setRequestedBranchId(null);
             await refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Couldn't delete the branch"));
+            toast.error(errorMessage(err, "Couldn't delete the variation"));
         }
     };
 
@@ -96,7 +97,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             setRequestedBranchId(createdBranch.id);
             void refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Couldn't create the branch"));
+            toast.error(errorMessage(err, "Couldn't create the variation"));
             throw err;
         }
     };
@@ -122,7 +123,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     const { summary, branchId: selectedBranchId } = summaryQuery.data;
     const isRefreshing = summaryQuery.isFetching;
     const currentUserId = currentUser?.id ?? null;
-    const selectedBranchName = summary.branches.find((branch) => branch.id === selectedBranchId)?.name || "main";
+    const selectedBranchName = branchDisplayName(summary.branches.find((branch) => branch.id === selectedBranchId)?.name || MAIN_BRANCH);
     const latestVersion = summary.recent_versions?.[0];
     const hasVersion = Boolean(summary.latest_version_id);
     // While the summary refreshes (e.g. after a branch switch) the latest version

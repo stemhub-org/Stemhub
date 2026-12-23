@@ -8,10 +8,12 @@ import { StatusLed, type LedStatus } from "@/components/ui/StatusLed";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { ActivityBranch } from "@/types/activity";
 import type { PullRequest, PullRequestStatus } from "@/types/pullRequest";
+import { branchDisplayName } from "@/lib/branchName";
 
-/** A branch name, marked when the branch has since been deleted. */
+/** A branch's on-screen name, marked when the branch has since been deleted. */
 export function branchLabel(branch: ActivityBranch): string {
-    return branch.is_deleted ? `${branch.name} (deleted)` : branch.name;
+    const name = branchDisplayName(branch.name);
+    return branch.is_deleted ? `${name} (deleted)` : name;
 }
 
 // a pull request is called a "proposal" on screen

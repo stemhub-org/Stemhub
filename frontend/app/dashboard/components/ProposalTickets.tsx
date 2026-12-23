@@ -9,6 +9,7 @@ import { usePullRequestDiff, useProjectsPullRequests } from "@/lib/queries";
 import { formatTimeAgo } from "@/lib/time";
 import type { Project } from "@/types/project";
 import type { PullRequest } from "@/types/pullRequest";
+import { branchDisplayName } from "@/lib/branchName";
 
 const SHOWN = 4;
 
@@ -61,8 +62,9 @@ function Ticket({ proposal, projectName }: { proposal: PullRequest; projectName:
                 <span className="shrink-0">{formatTimeAgo(proposal.created_at)}</span>
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-                <p className="truncate text-xl font-extrabold" title={`${proposal.source_branch.name} → ${proposal.target_branch.name}`}>
-                    {proposal.source_branch.name} <span className="text-foreground-muted">→</span> {proposal.target_branch.name}
+                <p className="truncate text-xl font-extrabold" title={`${branchDisplayName(proposal.source_branch.name)} → ${branchDisplayName(proposal.target_branch.name)}`}>
+                    {branchDisplayName(proposal.source_branch.name)} <span className="text-foreground-muted">→</span>{" "}
+                    {branchDisplayName(proposal.target_branch.name)}
                 </p>
                 <p className="flex min-w-0 items-center gap-2 text-sm text-foreground-muted">
                     <Avatar alt={author} name={author} className="size-6 shrink-0" />

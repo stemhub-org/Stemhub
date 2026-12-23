@@ -24,7 +24,7 @@ interface ProjectFileListProps {
 }
 
 function emptyMessage(hasVersion: boolean, isLoading?: boolean, loadError?: string | null): string {
-    if (!hasVersion) return "No versions on this branch yet. Save the first one from the plugin in FL Studio.";
+    if (!hasVersion) return "No versions on this variation yet. Save the first one from the plugin in FL Studio.";
     if (isLoading) return "Loading audio & MIDI files…";
     if (loadError) return "Couldn't load the file list for this version.";
     return "No audio & MIDI files in this version.";

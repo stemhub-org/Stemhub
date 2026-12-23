@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { DirectionLink } from "@/components/ui/DirectionLink";
 import type { VersionWithAuthor } from "@/types/project";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
+import { branchDisplayName } from "@/lib/branchName";
 
 interface RecentVersionsProps {
     versions: VersionWithAuthor[];
@@ -46,7 +47,7 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                                     </div>
                                     <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-foreground-muted">
                                         <span>{authorName}</span>
-                                        <span>· {version.branch_name}</span>
+                                        <span>· {branchDisplayName(version.branch_name)}</span>
                                         <time dateTime={version.created_at} title={formatDateTime(version.created_at)}>
                                             · {formatTimeAgo(version.created_at)}
                                         </time>
