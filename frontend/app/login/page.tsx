@@ -24,7 +24,8 @@ export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
+    // the app saves versions by itself, which stops when the session ends
+    const [rememberMe, setRememberMe] = useState(IS_DESKTOP);
     const [error, setError] = useState("");
     const [pending, setPending] = useState(false);
 

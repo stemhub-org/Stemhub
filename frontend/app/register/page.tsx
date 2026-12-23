@@ -80,10 +80,10 @@ export default function RegisterPage() {
         try {
             const data = await apiFetch<{ access_token?: string }>("/auth/login", {
                 method: "POST",
-                body: JSON.stringify({ email, password, remember_me: false }),
+                body: JSON.stringify({ email, password, remember_me: IS_DESKTOP }),
                 redirectOnUnauthorized: false,
             });
-            if (data?.access_token) saveAccessToken(data.access_token, { remember: false });
+            if (data?.access_token) saveAccessToken(data.access_token, { remember: IS_DESKTOP });
             queryClient.clear();
             toast.success("Welcome to StemHub. Your studio is ready.");
             router.push("/dashboard");
