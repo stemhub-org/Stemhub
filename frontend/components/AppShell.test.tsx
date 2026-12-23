@@ -25,14 +25,14 @@ describe("AppShell", () => {
         renderShell();
 
         const current = screen.getAllByRole("link", { current: "page" });
-        expect(current.every((link) => link.textContent === "Projects")).toBe(true);
+        expect(current.every((link) => link.textContent === "Projets")).toBe(true);
     });
 
     it("opens the finder with / and with Ctrl+K, but not while typing", () => {
         renderShell();
 
         fireEvent.keyDown(window, { key: "/" });
-        expect(screen.getByRole("dialog", { name: "Find a project or a page" })).toBeTruthy();
+        expect(screen.getByRole("dialog", { name: "Trouver un projet ou une page" })).toBeTruthy();
 
         fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
         expect(screen.queryByRole("dialog")).toBeNull();

@@ -44,7 +44,7 @@ export function ProfileTab({ user }: { user: UserProfile }) {
         event.target.value = "";
         if (!file) return;
         if (file.size > MAX_PICTURE_BYTES) {
-            toast.error("This picture is over 2 MB. Pick a smaller one.");
+            toast.error("Cette photo dépasse 2\u00a0Mo. Choisis-en une plus légère.");
             return;
         }
         const reader = new FileReader();
@@ -75,20 +75,20 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                 genres: form.genres,
             },
             {
-                onSuccess: () => toast.success("Changes saved."),
-                onError: (error) => toast.error(errorMessage(error, "Couldn't save your profile.")),
+                onSuccess: () => toast.success("Modifications enregistrées."),
+                onError: (error) => toast.error(errorMessage(error, "Impossible d’enregistrer ton profil.")),
             },
         );
     };
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col">
-            <section className="artist-strip" aria-label="Picture">
+            <section className="artist-strip" aria-label="Photo">
                 <div className="artist-info">
                     <Avatar src={form.avatar_url || null} alt={form.username} name={form.username} className="size-20 shrink-0 object-cover" />
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate">{form.username || user.username}</h2>
-                        <p>JPG, PNG or WebP · Max 2 MB</p>
+                        <p>JPG, PNG ou WebP · 2&nbsp;Mo max.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={onPicture} className="hidden" />
@@ -99,7 +99,7 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                             size="sm"
                             onClick={() => fileInputRef.current?.click()}
                         >
-                            {form.avatar_url ? "Change picture" : "Add a picture"}
+                            {form.avatar_url ? "Changer la photo" : "Ajouter une photo"}
                         </Button>
                         {form.avatar_url && (
                             <Button
@@ -108,15 +108,15 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                                 size="sm"
                                 onClick={() => setForm((current) => ({ ...current, avatar_url: "" }))}
                             >
-                                Remove
+                                Retirer
                             </Button>
                         )}
                     </div>
                 </div>
             </section>
 
-            <Block title="About you" aside="What other producers see on your profile.">
-                <Field label="Username" htmlFor="settings-username">
+            <Block title="À propos de toi" aside="Ce que les autres producteurs voient sur ton profil.">
+                <Field label="Nom d’utilisateur" htmlFor="settings-username">
                     <Input
                         id="settings-username"
                         required
@@ -130,12 +130,12 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                         rows={3}
                         value={form.bio}
                         onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
-                        placeholder="What you make, what you're after, who you'd like to work with."
+                        placeholder="Ce que tu fais, ce que tu cherches, avec qui tu aimerais bosser."
                     />
                 </Field>
                 <div className="grid gap-5 md:grid-cols-2">
                     <div className="relative">
-                        <Field label="Location" htmlFor="settings-location">
+                        <Field label="Lieu" htmlFor="settings-location">
                             <Input
                                 id="settings-location"
                                 autoComplete="off"
@@ -146,7 +146,7 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                         </Field>
                         {places.length > 0 && (
                             <ul
-                                aria-label="Places"
+                                aria-label="Lieux"
                                 className="absolute inset-x-0 top-full z-30 mt-1 border-[1.5px] border-foreground bg-background"
                             >
                                 {places.map((place) => (
@@ -166,28 +166,28 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                             </ul>
                         )}
                     </div>
-                    <Field label="Website" htmlFor="settings-website">
+                    <Field label="Site web" htmlFor="settings-website">
                         <Input
                             id="settings-website"
                             type="url"
                             value={form.website}
                             onChange={(event) => setForm((current) => ({ ...current, website: event.target.value }))}
-                            placeholder="https://yourwebsite.com"
+                            placeholder="https://tonsite.fr"
                         />
                     </Field>
                 </div>
             </Block>
 
-            <Block title="Production styles" aside="The kind of music you make, so producers with the same taste find you.">
+            <Block title="Styles de production" aside="Le genre de musique que tu fais, pour que les producteurs aux mêmes goûts te trouvent.">
                 <div className="flex flex-wrap items-center gap-2">
-                    {form.genres.length === 0 && <p className="text-sm text-foreground-muted">No style picked yet.</p>}
+                    {form.genres.length === 0 && <p className="text-sm text-foreground-muted">Aucun style choisi.</p>}
                     {form.genres.map((genre) => (
-                        <span key={genre} className="flex h-8 items-center border border-line px-3 caps-label">
+                        <span key={genre} className="flex h-8 items-center rounded-full border border-line px-3 caps-label first-letter:uppercase">
                             {genreLabel(genre)}
                         </span>
                     ))}
                     <Button type="button" variant="ghost" size="sm" onClick={() => setPicking(true)}>
-                        {form.genres.length ? "Change styles" : "Pick styles"}
+                        {form.genres.length ? "Changer les styles" : "Choisir tes styles"}
                     </Button>
                 </div>
                 <StylesPicker
@@ -209,11 +209,11 @@ export function ProfileTab({ user }: { user: UserProfile }) {
                             setPlaces([]);
                         }}
                     >
-                        Discard
+                        Annuler
                     </Button>
                 )}
                 <Button type="submit" loading={updateProfile.isPending}>
-                    Save changes
+                    Enregistrer
                 </Button>
             </div>
         </form>

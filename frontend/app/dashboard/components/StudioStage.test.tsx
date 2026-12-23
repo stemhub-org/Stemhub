@@ -20,8 +20,8 @@ describe("Studio preview", () => {
     it("keeps creation available without inventing a track", () => {
         const create = vi.fn();
         render(<StudioStage onCreate={create}>{null}</StudioStage>);
-        expect(screen.queryByRole("button", { name: /Play/ })).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "New project" }));
+        expect(screen.queryByRole("button", { name: /Écouter/ })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Nouveau projet" }));
         expect(create).toHaveBeenCalledOnce();
     });
 
@@ -38,11 +38,11 @@ describe("Studio preview", () => {
             </StudioStage>,
         );
         expect(fetchMock).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole("button", { name: "Play Session" }));
+        fireEvent.click(screen.getByRole("button", { name: "Écouter Session" }));
         await waitFor(() => expect(container.querySelector("audio")?.getAttribute("src")).toBe("blob:take"));
         expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/studio-1\/preview$/), expect.anything());
         fireEvent.playing(container.querySelector("audio")!);
-        expect(screen.getByRole("button", { name: "Pause Session" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Mettre en pause Session" })).toBeTruthy();
         unmount();
         expect(pause).toHaveBeenCalled();
         expect(revoke).toHaveBeenCalledWith("blob:take");
@@ -58,7 +58,7 @@ describe("Studio preview", () => {
                 {null}
             </StudioStage>,
         );
-        const play = screen.getByRole("button", { name: "Play Session" });
+        const play = screen.getByRole("button", { name: "Écouter Session" });
         fireEvent.click(play);
         expect(await screen.findByRole("alert")).toBeTruthy();
         expect(play.hasAttribute("disabled")).toBe(false);

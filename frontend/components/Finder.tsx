@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { ClipsIcon, FadersIcon, PadsIcon, ProfileIcon, SignalIcon } from "@/components/StudioIcons";
 import { ProjectPrint } from "@/components/ProjectPrint";
+import { categoryLabel } from "@/lib/categories";
 import { useProjects } from "@/lib/queries";
 import { recentProjectIds } from "@/lib/recentProjects";
 import { cn } from "@/lib/utils";
 
 const pages = [
-    { name: "Overview", href: "/dashboard", icon: PadsIcon },
-    { name: "Projects", href: "/dashboard/projects", icon: ClipsIcon },
-    { name: "Explore", href: "/dashboard/explore", icon: SignalIcon },
-    { name: "Profile", href: "/dashboard/profile", icon: ProfileIcon },
-    { name: "Settings", href: "/dashboard/settings", icon: FadersIcon },
+    { name: "Accueil", href: "/dashboard", icon: PadsIcon },
+    { name: "Projets", href: "/dashboard/projects", icon: ClipsIcon },
+    { name: "Explorer", href: "/dashboard/explore", icon: SignalIcon },
+    { name: "Profil", href: "/dashboard/profile", icon: ProfileIcon },
+    { name: "Réglages", href: "/dashboard/settings", icon: FadersIcon },
 ];
 
 const RECENT_PROJECTS = 6;
@@ -62,7 +63,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                 key: `project-${project.id}`,
                 href: `/projects?id=${project.id}`,
                 label: project.name,
-                meta: project.category || "Project",
+                meta: categoryLabel(project.category),
                 kind: "project" as const,
                 projectId: project.id,
             }));
@@ -109,7 +110,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Find a project or a page"
+                aria-label="Trouver un projet ou une page"
                 onMouseDown={(event) => event.stopPropagation()}
                 className="flex max-h-[70vh] w-full max-w-xl flex-col border-[1.5px] border-foreground bg-background text-foreground shadow-[5px_5px_0_var(--panel-shadow)]"
             >
@@ -121,8 +122,8 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                         aria-expanded="true"
                         aria-controls={listId}
                         aria-activedescendant={results.length ? optionId(current) : undefined}
-                        aria-label="Find a project or a page"
-                        placeholder="Find a project or a page"
+                        aria-label="Trouver un projet ou une page"
+                        placeholder="Trouver un projet ou une page"
                         value={query}
                         onChange={(event) => {
                             setQuery(event.target.value);
@@ -131,10 +132,10 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                         onKeyDown={onKeyDown}
                         className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-foreground-muted focus:outline-none"
                     />
-                    <kbd className="border border-line px-1.5 font-sans text-xs text-foreground-muted">Esc</kbd>
+                    <kbd className="border border-line px-1.5 font-sans text-xs text-foreground-muted">Échap</kbd>
                 </div>
 
-                <ul id={listId} role="listbox" aria-label="Results" className="overflow-y-auto py-2">
+                <ul id={listId} role="listbox" aria-label="Résultats" className="overflow-y-auto py-2">
                     {results.map((result, index) => {
                         const selected = index === current;
                         const firstOfKind = index === 0 || results[index - 1].kind !== result.kind;
@@ -142,7 +143,7 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                             <li key={result.key} role="presentation">
                                 {firstOfKind && (
                                     <p className="px-4 pb-1.5 pt-3 caps-label text-foreground-muted">
-                                        {result.kind === "project" ? (needle ? "Projects" : "Recent projects") : "Pages"}
+                                        {result.kind === "project" ? (needle ? "Projets" : "Projets récents") : "Pages"}
                                     </p>
                                 )}
                                 <div
@@ -156,7 +157,6 @@ function FinderDialog({ onClose }: { onClose: () => void }) {
                                     <ResultIcon result={result} />
                                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{result.label}</span>
                                     <span className="shrink-0 caps-label text-foreground-muted">{result.meta}</span>
-                                    {selected && <span aria-hidden="true" className="size-2 shrink-0 lime-marker" />}
                                 </div>
                             </li>
                         );
@@ -189,10 +189,10 @@ type FinderStatusProps = { loading: boolean; failed: boolean; empty: boolean; qu
 
 function FinderStatus({ loading, failed, empty, query, noProjects }: FinderStatusProps) {
     let message: string | null = null;
-    if (empty && query) message = `Nothing matches “${query}”.`;
-    else if (loading) message = "Loading your projects…";
-    else if (failed) message = "Couldn't load your projects. Pages still work.";
-    else if (noProjects) message = "No projects yet. Save in FL Studio and it shows up here.";
+    if (empty && query) message = `Aucun résultat pour «\u00a0${query}\u00a0».`;
+    else if (loading) message = "Chargement de tes projets…";
+    else if (failed) message = "Impossible de charger tes projets. Les pages restent accessibles.";
+    else if (noProjects) message = "Pas encore de projet. Enregistre dans FL Studio et il apparaît ici.";
     if (!message) return null;
     return (
         <p role="status" className="border-t border-line px-4 py-3 text-sm text-foreground-muted">

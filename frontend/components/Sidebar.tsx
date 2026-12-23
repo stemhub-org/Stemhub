@@ -12,21 +12,21 @@ import { useLogout } from "@/lib/useLogout";
 import { cn } from "@/lib/utils";
 
 export const navigation = [
-    { name: "Overview", href: "/dashboard", icon: LayoutGrid },
-    { name: "Projects", href: "/dashboard/projects", icon: FolderClosed },
-    { name: "Explore", href: "/dashboard/explore", icon: Compass },
-    { name: "Profile", href: "/dashboard/profile", icon: UserRound },
-    { name: "Settings", href: "/dashboard/settings", icon: Settings2 },
+    { name: "Accueil", href: "/dashboard", icon: LayoutGrid },
+    { name: "Projets", href: "/dashboard/projects", icon: FolderClosed },
+    { name: "Explorer", href: "/dashboard/explore", icon: Compass },
+    { name: "Profil", href: "/dashboard/profile", icon: UserRound },
+    { name: "Réglages", href: "/dashboard/settings", icon: Settings2 },
 ];
 
 export const adminNavigation = [
-    { name: "Platform", href: "/admin", icon: PadsIcon },
-    { name: "Users", href: "/admin/users", icon: PeopleIcon },
+    { name: "Plateforme", href: "/admin", icon: PadsIcon },
+    { name: "Utilisateurs", href: "/admin/users", icon: PeopleIcon },
 ];
 
 const rowClasses =
     "flex h-11 items-center gap-3 px-3 text-nav font-bold uppercase text-foreground-muted transition-colors duration-150 hover:bg-background-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
-// Back to app and Log out lead out of the page: their text lights up Lime at night, like the arrow links
+// Retour à l’app and Se déconnecter lead out of the page: their text lights up Lime at night, like the arrow links
 const exitClasses = `${rowClasses} dark:hover:text-accent`;
 
 export function isActive(href: string, pathname: string): boolean {
@@ -51,14 +51,14 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
     return (
         <div className="studio-side flex h-full w-60 flex-col bg-background">
             <div className="flex h-16 shrink-0 items-center px-5">
-                <Link href="/dashboard" aria-label="StemHub home" onClick={onNavigate} className="flex items-center gap-2.5 text-foreground">
+                <Link href="/dashboard" aria-label="StemHub, accueil" onClick={onNavigate} className="flex items-center gap-2.5 text-foreground">
                     <BrandFigure className="h-6 w-auto" />
                     <Wordmark className="text-[15px] max-sm:text-[12px]" />
                 </Link>
             </div>
 
-            <nav aria-label={inAdmin ? "Admin" : "Main"} className="flex-1 overflow-y-auto px-3 py-4">
-                {!inAdmin && <p className="side-label">Workspace</p>}
+            <nav aria-label={inAdmin ? "Admin" : "Principale"} className="flex-1 overflow-y-auto px-3 py-4">
+                {!inAdmin && <p className="side-label">Espace de travail</p>}
                 {inAdmin && <p className="px-3 pb-3 caps-label text-foreground-muted">Admin</p>}
                 <ul className="flex flex-col gap-0.5">
                     {items.map((item) => {
@@ -90,7 +90,6 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                                         <Icon size={17} strokeWidth={1.7} />
                                     </span>
                                     <span className="flex-1">{item.name}</span>
-                                    {active && <span aria-hidden="true" className="size-2 lime-marker" />}
                                 </Link>
                             </li>
                         );
@@ -101,11 +100,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
             <div className="flex flex-col gap-2 p-3">
                 {inAdmin ? (
-                    <Link href="/dashboard" onClick={onNavigate} aria-label="Back to app" title="Back to app" className={exitClasses}>
+                    <Link href="/dashboard" onClick={onNavigate} aria-label="Retour à l’app" title="Retour à l’app" className={exitClasses}>
                         <span className="flex size-7 shrink-0 items-center justify-center">
                             <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                         </span>
-                        Back to app
+                        Retour à l’app
                     </Link>
                 ) : (
                     <>
@@ -120,11 +119,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                         <SidebarStorage />
                     </>
                 )}
-                <button type="button" aria-label="Log out" title="Log out" onClick={handleLogout} className={exitClasses}>
+                <button type="button" aria-label="Se déconnecter" title="Se déconnecter" onClick={handleLogout} className={exitClasses}>
                     <span className="flex size-7 shrink-0 items-center justify-center text-foreground dark:text-primary">
                         <ExitIcon />
                     </span>
-                    Log out
+                    Se déconnecter
                 </button>
             </div>
         </div>
@@ -137,9 +136,9 @@ function SidebarStorage() {
 
     return (
         <div className="flex flex-col gap-1.5 border border-line p-4">
-            <p className="caps-label text-foreground-muted">Storage</p>
-            <p className="text-sm font-semibold text-foreground">Free during the beta</p>
-            {usage && <p className="text-xs text-foreground-muted tabular-nums">{formatBytes(usage.total_bytes)} used</p>}
+            <p className="caps-label text-foreground-muted">Stockage</p>
+            <p className="text-sm font-semibold text-foreground">Gratuit pendant la bêta</p>
+            {usage && <p className="text-xs text-foreground-muted tabular-nums">{formatBytes(usage.total_bytes)} utilisés</p>}
         </div>
     );
 }
@@ -149,7 +148,7 @@ function Shortcuts({ onNavigate }: SidebarProps) {
     if (!Array.isArray(data) || !data.length) return null;
     return (
         <div className="shortcuts">
-            <p className="side-label">Quick access</p>
+            <p className="side-label">Accès rapide</p>
             {[...data]
                 .sort((a, b) => b.created_at.localeCompare(a.created_at))
                 .slice(0, 4)

@@ -16,10 +16,10 @@ export function ThemeSwitch() {
             type="button"
             className="theme-icon"
             role="switch"
-            aria-label="Dark mode"
+            aria-label="Mode sombre"
             aria-checked={dark}
             disabled={!ready}
-            title={"Switch to " + next + " mode"}
+            title={dark ? "Passer en mode clair" : "Passer en mode sombre"}
             onClick={() => setTheme(next)}
         >
             <Icon key={next} size={18} strokeWidth={1.65} aria-hidden="true" />

@@ -15,10 +15,10 @@ import { IntegrationsTab, NotificationsTab, StorageTab } from "./components/Info
 import { ProfileTab } from "./components/ProfileTab";
 
 const TABS = [
-    { id: "profile", label: "Profile", icon: UserRound },
-    { id: "account", label: "Account", icon: ShieldCheck },
-    { id: "integrations", label: "Integrations", icon: Blocks },
-    { id: "storage", label: "Storage", icon: HardDrive },
+    { id: "profile", label: "Profil", icon: UserRound },
+    { id: "account", label: "Compte", icon: ShieldCheck },
+    { id: "integrations", label: "Intégrations", icon: Blocks },
+    { id: "storage", label: "Stockage", icon: HardDrive },
     { id: "notifications", label: "Notifications", icon: Bell },
 ] as const;
 
@@ -44,21 +44,21 @@ function Settings() {
     const user = ready ? data : undefined;
 
     if (ready && error) {
-        return <ErrorState error={error} title="Couldn't load your settings" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
+        return <ErrorState error={error} title="Impossible de charger tes réglages" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
     }
 
     return (
         <div className="mx-auto flex max-w-5xl flex-col gap-8">
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <SectionHeading lead="Studio" accent="settings" />
+                <SectionHeading lead="Tes" accent="réglages" />
                 <Link href="/dashboard/profile" className="profile-jump">
-                    View profile <ArrowUpRight size={15} />
+                    Voir le profil <ArrowUpRight size={15} />
                 </Link>
             </header>
 
             <div className="grid items-start gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 {/* the section is kept in the URL, so a link can open it and a reload stays on it */}
-                <nav aria-label="Settings" className="preference-rail">
+                <nav aria-label="Réglages" className="settings-nav preference-rail">
                     {TABS.map(({ id, label, icon: Icon }) => (
                         <button
                             key={id}

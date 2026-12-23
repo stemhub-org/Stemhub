@@ -27,9 +27,9 @@ describe("TopNav", () => {
         render(<TopNav />, { wrapper: Wrapper });
 
         expect(await screen.findByText("jb")).toBeTruthy();
-        expect(screen.queryByText("Producer")).toBeNull();
+        expect(screen.queryByText("Producteur")).toBeNull();
         // No plans exist: the header says beta, not an invented plan.
-        expect(screen.getByText("Beta")).toBeTruthy();
+        expect(screen.getByText("Bêta")).toBeTruthy();
         expect(screen.queryByText("Free Plan")).toBeNull();
 
         // What the profile page does after a successful save.
@@ -50,7 +50,7 @@ describe("TopNav brand", () => {
             ),
         });
 
-        const home = screen.getByRole("link", { name: "StemHub home" });
+        const home = screen.getByRole("link", { name: "StemHub, accueil" });
         expect(home.getAttribute("href")).toBe("/dashboard");
         expect(home.querySelector("svg")).not.toBeNull();
     });

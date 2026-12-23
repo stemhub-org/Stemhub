@@ -37,9 +37,9 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     const url = new URL(NOMINATIM_SEARCH_URL);
     url.searchParams.set("format", "json");
     url.searchParams.set("addressdetails", "1");
-    // cities, towns and villages only, never a district or a street, and names in English like the app
+    // cities, towns and villages only, never a district or a street, and names in French like the app
     url.searchParams.set("featureType", "city");
-    url.searchParams.set("accept-language", "en");
+    url.searchParams.set("accept-language", "fr");
     url.searchParams.set("limit", String(MAX_RESULTS));
     url.searchParams.set("q", trimmed);
 

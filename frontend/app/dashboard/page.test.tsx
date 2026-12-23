@@ -56,7 +56,7 @@ describe("DashboardPage", () => {
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("Database unavailable");
 
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
         expect(await screen.findByText("Night Drive")).toBeTruthy();
     });
@@ -82,9 +82,9 @@ describe("DashboardPage", () => {
 
         const figures = await screen.findAllByRole("definition");
         expect(figures.map((figure) => figure.textContent)).toEqual(
-            expect.arrayContaining(["2", "1 public · 1 private", "1"])
+            expect.arrayContaining(["2", "1 public · 1 privé", "1"])
         );
-        expect(screen.getByText("Shared")).toBeTruthy();
+        expect(screen.getByText("Partagé")).toBeTruthy();
     });
 
     it("tells a new producer how projects get here", async () => {
@@ -97,8 +97,8 @@ describe("DashboardPage", () => {
 
         renderPage();
 
-        expect(await screen.findByText("No projects yet.")).toBeTruthy();
-        expect(screen.getByText(/Save in FL Studio/)).toBeTruthy();
+        expect(await screen.findByText("Pas encore de projet.")).toBeTruthy();
+        expect(screen.getByText(/Enregistre dans FL Studio, ou/)).toBeTruthy();
     });
 
     it("offers to continue the project you opened last", async () => {
@@ -116,7 +116,7 @@ describe("DashboardPage", () => {
 
         renderPage();
 
-        const panel = await screen.findByRole("group", { name: "Continue where you left off" });
+        const panel = await screen.findByRole("group", { name: "Reprendre là où tu t’es arrêté" });
         expect(panel.querySelector("a")?.getAttribute("href")).toBe("/projects?id=p1");
         localStorage.clear();
     });

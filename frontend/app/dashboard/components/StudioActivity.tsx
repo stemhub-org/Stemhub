@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { weeklyTotals } from "@/lib/activity";
+import { plural } from "@/lib/format";
 import { useProjectsActivity } from "@/lib/queries";
 import type { Project } from "@/types/project";
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { month: "short", day: "numeric", timeZone: "UTC" });
 
 const WEEKS = 26;
 // one request per project, so only the most recent ones
@@ -17,7 +18,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
     const loading = queries.some((query) => query.isPending);
     const series = queries.flatMap((query) => (query.data?.daily_activity ? [query.data.daily_activity] : []));
     const [weekly, setWeekly] = useState(false);
-    const period = weekly ? "26 weeks" : "7 days";
+    const period = weekly ? "26 semaines" : "7 jours";
     const days = Array.from({ length: 7 }, (_, i) => series.reduce((sum, s) => sum + (s.at(i - 7)?.count ?? 0), 0));
     const counts = weekly ? weeklyTotals(series, WEEKS) : days;
     const peak = Math.max(1, ...counts);
@@ -30,7 +31,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
     const points = counts.map((count, i) => {
         const offset = (counts.length - i - 1) * (weekly ? 7 : 1);
         const label = !Number.isFinite(end)
-            ? (weekly ? "Week " : "Day ") + (i + 1)
+            ? (weekly ? "Semaine " : "Jour ") + (i + 1)
             : weekly
               ? dateAt(offset + 6) + " – " + dateAt(offset)
               : dateAt(offset);
@@ -38,39 +39,39 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
             row.slice(-(offset + (weekly ? 7 : 1)), offset ? -offset : undefined).some((day) => day.count > 0),
         ).length;
         const detail =
-            count + (count === 1 ? " version" : " versions") + (projects ? " · " + projects + (projects === 1 ? " project" : " projects") : "");
+            plural(count, "version") + (projects ? " · " + plural(projects, "projet") : "");
         return { label, detail, count };
     });
     const selected = active === null ? undefined : points[active];
 
-    let summary = `${total} ${total === 1 ? "version" : "versions"} in ${period}`;
-    if (loading) summary = "Loading your activity…";
-    else if (queries.some((query) => query.isError)) summary = "Activity data is incomplete.";
-    else if (total === 0) summary = "No versions saved in this period.";
+    let summary = `${plural(total, "version")} en ${period}`;
+    if (loading) summary = "Chargement de ton activité…";
+    else if (queries.some((query) => query.isError)) summary = "Les données d’activité sont incomplètes.";
+    else if (total === 0) summary = "Aucune version enregistrée sur cette période.";
 
     return (
         <section aria-labelledby="studio-activity" className="flex flex-col gap-4 border border-line p-5">
             <div className="flex items-center justify-between gap-2">
                 <h2 id="studio-activity" className="caps-label text-foreground-muted">
-                    Studio activity
+                    Activité du studio
                 </h2>
                 <select
-                    aria-label="Activity period"
+                    aria-label="Période"
                     className="p-1 text-xs text-foreground-muted"
                     value={period}
                     onChange={(e) => {
                         setActive(null);
-                        setWeekly(e.target.value === "26 weeks");
+                        setWeekly(e.target.value === "26 semaines");
                     }}
                 >
-                    <option>7 days</option>
-                    <option>26 weeks</option>
+                    <option>7 jours</option>
+                    <option>26 semaines</option>
                 </select>
             </div>
             <div
                 className="week-chart"
                 role="group"
-                aria-label={total + " versions saved over " + period}
+                aria-label={plural(total, "version enregistrée", "versions enregistrées") + " en " + period}
                 onPointerLeave={(e) => {
                     if (e.pointerType === "mouse") setActive(null);
                 }}
@@ -102,7 +103,7 @@ export function StudioActivity({ projects }: { projects: Project[] }) {
             ) : (
                 <p className="text-sm text-foreground-muted">{summary}</p>
             )}
-            {projects.length > MAX_PROJECTS && <p className="text-xs text-foreground-muted">From your {MAX_PROJECTS} most recent projects.</p>}
+            {projects.length > MAX_PROJECTS && <p className="text-xs text-foreground-muted">Sur tes {MAX_PROJECTS} projets les plus récents.</p>}
         </section>
     );
 }

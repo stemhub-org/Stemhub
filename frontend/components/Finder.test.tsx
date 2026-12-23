@@ -40,7 +40,7 @@ describe("Finder", () => {
         const options = screen.getAllByRole("option").map((option) => option.textContent);
         expect(options[0]).toContain("Night Bus");
         expect(options[1]).toContain("Old Sketch");
-        expect(options[2]).toContain("Overview");
+        expect(options[2]).toContain("Accueil");
     });
 
     it("puts the projects you opened last before the newest ones", () => {
@@ -62,7 +62,7 @@ describe("Finder", () => {
 
         fireEvent.change(input, { target: { value: "zzz" } });
         expect(screen.queryAllByRole("option")).toHaveLength(0);
-        expect(screen.getByRole("status").textContent).toContain("Nothing matches");
+        expect(screen.getByRole("status").textContent).toContain("Aucun résultat");
     });
 
     it("opens the highlighted result with the keyboard", () => {
@@ -95,6 +95,6 @@ describe("Finder", () => {
     it("tells a new user how projects get here", () => {
         renderFinder([]);
 
-        expect(screen.getByRole("status").textContent).toContain("Save in FL Studio");
+        expect(screen.getByRole("status").textContent).toContain("Enregistre dans FL Studio");
     });
 });

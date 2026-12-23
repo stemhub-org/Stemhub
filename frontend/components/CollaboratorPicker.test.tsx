@@ -10,19 +10,19 @@ function Picker({ start = [] }: { start?: CollaboratorInvite[] }) {
 }
 
 const typeName = (name: string) =>
-    fireEvent.change(screen.getByPlaceholderText("Their StemHub username"), { target: { value: name } });
+    fireEvent.change(screen.getByPlaceholderText("Son nom d’utilisateur StemHub"), { target: { value: name } });
 
 describe("CollaboratorPicker", () => {
     it("adds a producer with Enter, as a Viewer by default, then removes them", () => {
         render(<Picker />);
 
         typeName("  mika.wav ");
-        fireEvent.keyDown(screen.getByPlaceholderText("Their StemHub username"), { key: "Enter" });
+        fireEvent.keyDown(screen.getByPlaceholderText("Son nom d’utilisateur StemHub"), { key: "Enter" });
 
         const row = screen.getByRole("listitem");
         expect(within(row).getByText("mika.wav")).toBeTruthy();
-        expect(within(row).getByText("Viewer")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Remove mika.wav" }));
+        expect(within(row).getByText("Lecture")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Retirer mika.wav" }));
         expect(screen.queryByText("mika.wav")).toBeNull();
     });
 
@@ -30,12 +30,12 @@ describe("CollaboratorPicker", () => {
         render(<Picker start={[{ username: "mika.wav", role: "Editor" }]} />);
 
         typeName("Dryssko");
-        fireEvent.click(screen.getByRole("button", { name: "Add" }));
-        expect(screen.getByRole("alert").textContent).toBe("That's you: you own the project.");
+        fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+        expect(screen.getByRole("alert").textContent).toBe("C’est toi\u00a0: le projet est déjà à toi.");
 
         typeName("MIKA.wav");
-        fireEvent.click(screen.getByRole("button", { name: "Add" }));
-        expect(screen.getByRole("alert").textContent).toBe("MIKA.wav is already on the list.");
+        fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+        expect(screen.getByRole("alert").textContent).toBe("MIKA.wav est déjà dans la liste.");
         expect(screen.getAllByRole("listitem")).toHaveLength(1);
     });
 });

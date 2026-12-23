@@ -12,7 +12,7 @@ import "./showcase/landing.css";
 
 const title = "StemHub — Gestion de versions pour producteurs";
 const description =
-    "Enregistre chaque version de tes projets FL Studio, teste tes idées sur des branches et collabore sans jamais écraser l’original.";
+    "Enregistre chaque version de tes projets FL Studio, teste tes idées sur des variantes et collabore sans jamais écraser le mix original.";
 
 export const metadata: Metadata = {
     title,
@@ -33,7 +33,7 @@ const questions = [
     ],
     [
         "Comment tester une idée sans toucher au mix original ?",
-        "Crée une branche depuis la version de ton choix. Tu peux y travailler séparément, puis proposer tes changements pour la version principale.",
+        "Crée une variante depuis la version de ton choix. Tu peux y travailler séparément, puis proposer tes changements pour le mix original.",
     ],
     [
         "Qui peut accéder à mes projets ?",

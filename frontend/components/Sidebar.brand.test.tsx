@@ -14,7 +14,7 @@ describe("Sidebar brand", () => {
             ),
         });
 
-        const home = screen.getByRole("link", { name: "StemHub home" });
+        const home = screen.getByRole("link", { name: "StemHub, accueil" });
         expect(home.getAttribute("href")).toBe("/dashboard");
         expect(home.querySelector("svg")).not.toBeNull();
         expect(home.textContent).toContain("StemHub");

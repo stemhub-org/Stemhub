@@ -11,15 +11,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { errorMessage } from "@/lib/api";
+import { PROJECT_CATEGORIES } from "@/lib/categories";
+import { plural } from "@/lib/format";
 import { inviteCollaborator, useCreateProject, useCurrentUser, type CollaboratorInvite } from "@/lib/queries";
 
-export const PROJECT_CATEGORIES = ["General", "Electronic", "Hip-Hop", "Pop", "Rock", "Jazz", "Classical", "Other"].map((name) => ({
-    value: name,
-    label: name,
-}));
-
 export const PROJECT_VISIBILITY = [
-    { value: "private", label: "Private" },
+    { value: "private", label: "Privé" },
     { value: "public", label: "Public" },
 ] as const;
 
@@ -68,11 +65,11 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
         // the project exists now, so a refused name doesn't stop it: it's told, and can be invited again later
         const results = await Promise.allSettled(invites.map((invite) => inviteCollaborator(created.id, invite)));
         const invited = results.filter((result) => result.status === "fulfilled").length;
-        toast.success(invited ? `${created.name} is ready. ${invited} ${invited === 1 ? "producer" : "producers"} invited.` : `${created.name} is ready.`);
+        toast.success(`${created.name} est prêt.${invited ? ` ${plural(invited, "personne invitée", "personnes invitées")}.` : ""}`);
         results.forEach((result, index) => {
             if (result.status === "rejected") {
-                const reason = errorMessage(result.reason, "they couldn't be added");
-                toast.error(`Couldn't invite ${invites[index].username}: ${reason}. Invite them again from the project settings.`);
+                const reason = errorMessage(result.reason, "ajout impossible");
+                toast.error(`Impossible d’inviter ${invites[index].username}\u00a0: ${reason}. Réessaie depuis les réglages du projet.`);
             }
         });
         onClose();
@@ -83,11 +80,11 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
         <Dialog
             open
             onClose={onClose}
-            title="New project"
+            title="Nouveau projet"
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>
-                        Cancel
+                        Annuler
                     </Button>
                     <Button
                         type="submit"
@@ -96,15 +93,15 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
                         loading={sending}
                         disabled={!name.trim()}
                     >
-                        Create project
+                        Créer le projet
                     </Button>
                 </>
             }
         >
             <form id="new-project" onSubmit={onSubmit} className="flex flex-col gap-5">
                 <label className="flex flex-col gap-2">
-                    <span className="caps-label text-foreground-muted">Project name *</span>
-                    <Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Night drive" />
+                    <span className="caps-label text-foreground-muted">Nom du projet *</span>
+                    <Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Virée de nuit" />
                 </label>
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Description</span>
@@ -112,20 +109,20 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
                         rows={3}
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
-                        placeholder="What is it about? BPM, mood, what to fix next…"
+                        placeholder="De quoi s’agit-il ? BPM, ambiance, ce qu’il reste à corriger…"
                     />
                 </label>
-                <ChoiceChips legend="Category" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
+                <ChoiceChips legend="Catégorie" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
                 <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-                    <ChoiceChips legend="Visibility" variant="joined" options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
+                    <ChoiceChips legend="Visibilité" variant="joined" options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
                     <p className="pb-2 text-sm text-foreground-muted">
-                        {visibility === "public" ? "Anyone can find it in Explore." : "Only you and your collaborators."}
+                        {visibility === "public" ? "Tout le monde peut le trouver dans Explorer." : "Seulement toi et tes collaborateurs."}
                     </p>
                 </div>
                 <CollaboratorPicker invites={invites} onChange={setInvites} ownUsername={user?.username} />
                 {createProject.isError && (
                     <p role="alert" className="text-sm text-signal-text">
-                        {errorMessage(createProject.error, "Couldn't create the project")}
+                        {errorMessage(createProject.error, "Impossible de créer le projet")}
                     </p>
                 )}
             </form>

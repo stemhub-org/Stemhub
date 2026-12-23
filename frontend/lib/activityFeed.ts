@@ -1,8 +1,8 @@
 "use client";
 
-import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import type { ActivityFeedPage, ActivityItem, ActivityType } from "@/types/activity";
-import { ApiError, apiFetch } from "./api";
+import { apiFetch } from "./api";
 import { queryKeys } from "./queries";
 
 export const ACTIVITY_PAGE_SIZE = 20;
@@ -25,17 +25,6 @@ export function fetchProjectActivityPage(
     if (cursor) params.set("cursor", cursor);
     for (const type of types ?? []) params.append("types", type);
     return apiFetch<ActivityFeedPage>(`/projects/${projectId}/activity?${params}`);
-}
-
-/** A project's activity feed, one page at a time (`fetchNextPage` loads older items). */
-export function useProjectActivityFeed(projectId: string, types: readonly ActivityType[] | null) {
-    return useInfiniteQuery<ActivityFeedPage, ApiError>({
-        queryKey: queryKeys.projectActivityFeed(projectId, types),
-        queryFn: ({ pageParam }) =>
-            fetchProjectActivityPage(projectId, { cursor: pageParam as string | null, types }),
-        initialPageParam: null,
-        getNextPageParam: (lastPage) => lastPage.next_cursor,
-    });
 }
 
 /** A project's activity since `since`, newest first, read page by page (five at most). */

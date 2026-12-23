@@ -1,11 +1,12 @@
 import { getAccessToken } from "@/lib/authToken";
+import { serverMessage } from "@/lib/serverMessages";
 
 export const API_URL =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const SESSION_EXPIRED_MESSAGE = "Your session has expired. Log in again.";
-const NETWORK_ERROR_MESSAGE = "Can't reach the StemHub server. Check your connection and try again.";
-const FALLBACK_ERROR_MESSAGE = "Something went wrong. Try again.";
+const SESSION_EXPIRED_MESSAGE = "Ta session a expiré. Reconnecte-toi.";
+const NETWORK_ERROR_MESSAGE = "Impossible de joindre StemHub. Vérifie ta connexion et réessaie.";
+const FALLBACK_ERROR_MESSAGE = "Un problème est survenu. Réessaie.";
 
 /**
  * Error thrown for every failed API call. `status` is the HTTP status, or 0
@@ -104,7 +105,7 @@ export async function apiFetchResponse(path: string, init: ApiRequestInit = {}):
     }
     throw new ApiError(
         res.status,
-        detail ?? `API request failed: ${res.statusText || res.status}`,
+        detail ? detail.split("; ").map(serverMessage).join("; ") : FALLBACK_ERROR_MESSAGE,
         detail,
     );
 }

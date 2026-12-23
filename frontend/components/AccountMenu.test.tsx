@@ -64,7 +64,7 @@ describe("AccountMenu", () => {
 
         renderMenu(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 
-        expect(await screen.findByText("1.5 GB used")).toBeTruthy();
+        expect(await screen.findByText("1,5 Go used")).toBeTruthy();
         expect(screen.getByText("Free during the beta")).toBeTruthy();
         expect(screen.queryByText(/Pro Plan/)).toBeNull();
     });
@@ -86,6 +86,6 @@ describe("AccountMenu", () => {
 
     it("keeps the theme switch", () => {
         renderMenu(signedIn(false));
-        expect(screen.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
+        expect(screen.getByRole("switch", { name: "Mode sombre" })).toBeTruthy();
     });
 });

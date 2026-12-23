@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityItem } from "@/types/activity";
-import { ACTIVITY_FILTERS, describeActivity, groupActivityByDay } from "./activityText";
+import { describeActivity, groupActivityByDay } from "./activityText";
 
 const main = { id: "b-main", name: "main", is_deleted: false };
 const feat = { id: "b-feat", name: "feature-fast-tempo", is_deleted: false };
@@ -30,7 +30,7 @@ describe("describeActivity", () => {
         );
 
         expect(text).toEqual({
-            title: "jb saved a version on Original Mix",
+            title: "jb saved a version on Mix original",
             detail: "Faster hi-hats",
             meta: "FL Studio · beat.flp",
         });
@@ -38,7 +38,7 @@ describe("describeActivity", () => {
 
     it("says someone when the author isn't recorded", () => {
         expect(describeActivity(activity({ branch: main, version: { id: "v1", message: null, source_daw: null, source_project_filename: null } }))).toEqual({
-            title: "Someone saved a version on Original Mix",
+            title: "Someone saved a version on Mix original",
             detail: null,
             meta: null,
         });
@@ -68,7 +68,7 @@ describe("describeActivity", () => {
         expect(describeActivity(activity({ type: "pull_request_opened", actor: jb, pull_request: pullRequest }))).toEqual({
             title: "jb proposed a variation",
             detail: "Faster tempo",
-            meta: "feature-fast-tempo → Original Mix",
+            meta: "feature-fast-tempo → Mix original",
         });
         expect(describeActivity(activity({ type: "pull_request_merged", actor: jb, pull_request: pullRequest })).title).toBe("jb accepted a proposal");
         expect(describeActivity(activity({ type: "pull_request_closed", actor: jb, pull_request: pullRequest })).title).toBe("jb declined a proposal");
@@ -90,25 +90,8 @@ describe("groupActivityByDay", () => {
         expect(groups.map((group) => group.label)).toEqual([
             "Today",
             "Yesterday",
-            new Date("2026-11-02T12:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
+            new Date("2026-11-02T12:00:00").toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }),
         ]);
         expect(groups.map((group) => group.items.map((item) => item.id))).toEqual([["a"], ["b"], ["c", "d"]]);
-    });
-});
-
-describe("ACTIVITY_FILTERS", () => {
-    it("covers every activity type exactly once besides All", () => {
-        const types = ACTIVITY_FILTERS.flatMap((filter) => filter.types ?? []);
-        expect(new Set(types).size).toBe(types.length);
-        expect(types.sort()).toEqual([
-            "branch_created",
-            "branch_deleted",
-            "pull_request_closed",
-            "pull_request_merged",
-            "pull_request_opened",
-            "version_deleted",
-            "version_saved",
-        ]);
-        expect(ACTIVITY_FILTERS[0]).toEqual({ id: "all", label: "All", types: null });
     });
 });

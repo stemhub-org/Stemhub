@@ -25,7 +25,7 @@ describe("Sidebar logout", () => {
         client.setQueryData(queryKeys.currentUser, { id: "u1", username: "jb" });
 
         renderSidebar(client);
-        fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+        fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/auth/logout`, expect.objectContaining({ method: "POST" }));
@@ -38,7 +38,7 @@ describe("Sidebar logout", () => {
         localStorage.setItem("access_token", "tok");
 
         renderSidebar(new QueryClient());
-        fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+        fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(localStorage.getItem("access_token")).toBeNull();
@@ -56,8 +56,8 @@ describe("Sidebar storage", () => {
 
         renderSidebar(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 
-        expect(await screen.findByText("1.5 GB used")).toBeTruthy();
-        expect(screen.getByText("Free during the beta")).toBeTruthy();
+        expect(await screen.findByText(/^1,5\sGo utilisés$/)).toBeTruthy();
+        expect(screen.getByText("Gratuit pendant la bêta")).toBeTruthy();
         expect(screen.queryByText(/Pro Plan/)).toBeNull();
         expect(screen.queryByText(/100GB/)).toBeNull();
         expect(screen.queryByRole("button", { name: "Upgrade Storage" })).toBeNull();

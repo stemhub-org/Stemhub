@@ -64,3 +64,13 @@ export interface AccountDeletion {
     erased_at: string;
 }
 
+/** What anyone signed in sees of a producer (GET /users/{username}). */
+export interface PublicProfile {
+    id: string;
+    username: string;
+    avatar_url: string | null;
+    follower_count: number;
+    public_project_count: number;
+    /** Whether the signed-in user follows them. */
+    is_following: boolean;
+}

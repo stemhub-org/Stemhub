@@ -13,8 +13,8 @@ const versions = [
 const chapters = [
     {
         icon: GitBranch,
-        title: "Branches",
-        description: "Teste un nouveau refrain dans une branche séparée. Tu peux retrouver ta prise originale à tout moment.",
+        title: "Variantes",
+        description: "Teste un nouveau refrain dans une variante séparée. Tu peux retrouver ton mix original à tout moment.",
     },
     {
         icon: SlidersHorizontal,
@@ -80,7 +80,7 @@ export default function Hero() {
                         <br />
                         au dernier mix.
                     </h1>
-                    <p>StemHub garde chaque version de tes projets FL Studio. Compare, restaure et crée à plusieurs.</p>
+                    <p>StemHub garde chaque version de tes projets FL Studio. Compare, rouvre et crée à plusieurs.</p>
                     <Link href="/beta" className="join">
                         Rejoindre la bêta <ArrowUpRight size={18} />
                     </Link>

@@ -82,9 +82,9 @@ describe("SettingsPage", () => {
         expect((await screen.findByRole("alert")).textContent).toContain("Database unavailable");
         expect(push).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
-        expect(((await screen.findByLabelText("Username")) as HTMLInputElement).value).toBe("jb");
+        expect(((await screen.findByLabelText("Nom d’utilisateur")) as HTMLInputElement).value).toBe("jb");
     });
 
     it("fills the profile form with the signed-in user", async () => {
@@ -92,9 +92,9 @@ describe("SettingsPage", () => {
 
         renderPage();
 
-        expect(((await screen.findByLabelText("Username")) as HTMLInputElement).value).toBe("jb");
-        expect((screen.getByLabelText("Location") as HTMLInputElement).value).toBe("Paris, France");
-        expect((screen.getByLabelText("Website") as HTMLInputElement).value).toBe("https://jb.example");
+        expect(((await screen.findByLabelText("Nom d’utilisateur")) as HTMLInputElement).value).toBe("jb");
+        expect((screen.getByLabelText("Lieu") as HTMLInputElement).value).toBe("Paris, France");
+        expect((screen.getByLabelText("Site web") as HTMLInputElement).value).toBe("https://jb.example");
         expect((screen.getByLabelText("Bio") as HTMLTextAreaElement).value).toBe("Beats at night");
     });
 
@@ -102,28 +102,28 @@ describe("SettingsPage", () => {
         vi.stubGlobal("fetch", vi.fn(async () => json(user)));
 
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
 
-        expect(((await screen.findByLabelText("Email address")) as HTMLInputElement).value).toBe("jb@stemhub.fr");
-        expect(screen.getByLabelText("Current Password")).toBeTruthy();
-        expect(screen.getByLabelText("New Password")).toBeTruthy();
-        expect(screen.getByLabelText("Confirm New Password")).toBeTruthy();
+        expect(((await screen.findByLabelText("Adresse email")) as HTMLInputElement).value).toBe("jb@stemhub.fr");
+        expect(screen.getByLabelText("Mot de passe actuel")).toBeTruthy();
+        expect(screen.getByLabelText("Nouveau mot de passe")).toBeTruthy();
+        expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toBeTruthy();
     });
 
     it("can show the current password, and the new one with its confirmation", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => json(user)));
 
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
         const type = (label: string) => screen.getByLabelText(label).getAttribute("type");
-        await screen.findByLabelText("Current Password");
-        const [showCurrent, showNew] = screen.getAllByRole("button", { name: "Show password" });
+        await screen.findByLabelText("Mot de passe actuel");
+        const [showCurrent, showNew] = screen.getAllByRole("button", { name: "Afficher le mot de passe" });
 
         fireEvent.click(showCurrent);
-        expect([type("Current Password"), type("New Password"), type("Confirm New Password")]).toEqual(["text", "password", "password"]);
+        expect([type("Mot de passe actuel"), type("Nouveau mot de passe"), type("Confirmer le nouveau mot de passe")]).toEqual(["text", "password", "password"]);
 
         fireEvent.click(showNew);
-        expect([type("New Password"), type("Confirm New Password")]).toEqual(["text", "text"]);
+        expect([type("Nouveau mot de passe"), type("Confirmer le nouveau mot de passe")]).toEqual(["text", "text"]);
     });
 });
 
@@ -136,9 +136,9 @@ describe("SettingsPage profile tab", () => {
         const { client } = renderPage();
 
         fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "New bio" } });
-        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+        fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
-        expect(await screen.findByText("Changes saved.")).toBeTruthy();
+        expect(await screen.findByText("Modifications enregistrées.")).toBeTruthy();
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body))).toEqual({
             username: "jb",
@@ -157,9 +157,9 @@ describe("SettingsPage profile tab", () => {
         renderPage();
 
         fireEvent.change(await screen.findByLabelText("Bio"), { target: { value: "" } });
-        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+        fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
-        await screen.findByText("Changes saved.");
+        await screen.findByText("Modifications enregistrées.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).bio).toBe("");
     });
@@ -174,10 +174,10 @@ describe("SettingsPage profile tab", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderPage();
 
-        fireEvent.change(await screen.findByLabelText("Location"), { target: { value: "Lyon" } });
-        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+        fireEvent.change(await screen.findByLabelText("Lieu"), { target: { value: "Lyon" } });
+        fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
-        await screen.findByText("Changes saved.");
+        await screen.findByText("Modifications enregistrées.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).location).toBe("Lyon, France");
     });
@@ -189,13 +189,13 @@ describe("SettingsPage profile tab", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderPage();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Pick styles" }));
-        fireEvent.change(screen.getByPlaceholderText("Find a style"), { target: { value: "deep" } });
+        fireEvent.click(await screen.findByRole("button", { name: "Choisir tes styles" }));
+        fireEvent.change(screen.getByPlaceholderText("Trouver un style"), { target: { value: "deep" } });
         fireEvent.click(screen.getByRole("button", { name: "deep house" }));
-        fireEvent.click(screen.getByRole("button", { name: "Done · 1 picked" }));
-        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+        fireEvent.click(screen.getByRole("button", { name: /^Terminé · 1/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
-        await screen.findByText("Changes saved.");
+        await screen.findByText("Modifications enregistrées.");
         const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(JSON.parse(String(init?.body)).genres).toEqual(["deep-house"]);
     });
@@ -211,10 +211,10 @@ describe("SettingsPage profile tab", () => {
         );
         renderPage();
 
-        fireEvent.change(await screen.findByLabelText("Location"), { target: { value: "Pari" } });
+        fireEvent.change(await screen.findByLabelText("Lieu"), { target: { value: "Pari" } });
         fireEvent.click(await screen.findByRole("button", { name: "Paris, France" }, { timeout: 2000 }));
 
-        expect((screen.getByLabelText("Location") as HTMLInputElement).value).toBe("Paris, France");
+        expect((screen.getByLabelText("Lieu") as HTMLInputElement).value).toBe("Paris, France");
     });
 
     it("shows the backend's message when the save fails", async () => {
@@ -226,16 +226,16 @@ describe("SettingsPage profile tab", () => {
         );
         renderPage();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Enregistrer" }));
 
-        expect(await screen.findByText("Username already taken")).toBeTruthy();
+        expect(await screen.findByText("Ce nom d’utilisateur est déjà pris.")).toBeTruthy();
     });
 });
 
 describe("SettingsPage account tab", () => {
     async function openAccountTab() {
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
     }
 
     it("changes the email and confirms it", async () => {
@@ -245,10 +245,10 @@ describe("SettingsPage account tab", () => {
         vi.stubGlobal("fetch", fetchMock);
         await openAccountTab();
 
-        fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "new@stemhub.fr" } });
-        fireEvent.click(screen.getByRole("button", { name: "Change email" }));
+        fireEvent.change(await screen.findByLabelText("Adresse email"), { target: { value: "new@stemhub.fr" } });
+        fireEvent.click(screen.getByRole("button", { name: "Changer d’email" }));
 
-        expect(await screen.findByText("Email updated.")).toBeTruthy();
+        expect(await screen.findByText("Email modifié.")).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledWith(
             expect.stringMatching(/\/auth\/me\/email$/),
             expect.objectContaining({ method: "PUT", body: JSON.stringify({ new_email: "new@stemhub.fr" }) }),
@@ -264,28 +264,28 @@ describe("SettingsPage account tab", () => {
         );
         await openAccountTab();
 
-        fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "taken@stemhub.fr" } });
-        fireEvent.click(screen.getByRole("button", { name: "Change email" }));
+        fireEvent.change(await screen.findByLabelText("Adresse email"), { target: { value: "taken@stemhub.fr" } });
+        fireEvent.click(screen.getByRole("button", { name: "Changer d’email" }));
 
         expect(await screen.findByText("Email already in use")).toBeTruthy();
     });
 
     function fillPasswords(current: string, next: string, confirm: string) {
-        fireEvent.change(screen.getByLabelText("Current Password"), { target: { value: current } });
-        fireEvent.change(screen.getByLabelText("New Password"), { target: { value: next } });
-        fireEvent.change(screen.getByLabelText("Confirm New Password"), { target: { value: confirm } });
-        fireEvent.click(screen.getByRole("button", { name: "Change password" }));
+        fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: current } });
+        fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: next } });
+        fireEvent.change(screen.getByLabelText("Confirmer le nouveau mot de passe"), { target: { value: confirm } });
+        fireEvent.click(screen.getByRole("button", { name: "Changer le mot de passe" }));
     }
 
     it("refuses mismatched new passwords without calling the API", async () => {
         const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => json(user));
         vi.stubGlobal("fetch", fetchMock);
         await openAccountTab();
-        await screen.findByLabelText("Current Password");
+        await screen.findByLabelText("Mot de passe actuel");
 
         fillPasswords("old-secret", "new-secret", "typo-secret");
 
-        expect((await screen.findByRole("alert")).textContent).toBe("The new passwords do not match.");
+        expect((await screen.findByRole("alert")).textContent).toBe("Les deux nouveaux mots de passe sont différents.");
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/auth/me/password"))).toBe(false);
     });
 
@@ -295,12 +295,12 @@ describe("SettingsPage account tab", () => {
         );
         vi.stubGlobal("fetch", fetchMock);
         await openAccountTab();
-        await screen.findByLabelText("Current Password");
+        await screen.findByLabelText("Mot de passe actuel");
 
         fillPasswords("old-secret", "new-secret", "new-secret");
 
-        expect((await screen.findByRole("status")).textContent).toBe("Password updated.");
-        expect((screen.getByLabelText("Current Password") as HTMLInputElement).value).toBe("");
+        expect((await screen.findByRole("status")).textContent).toBe("Mot de passe modifié.");
+        expect((screen.getByLabelText("Mot de passe actuel") as HTMLInputElement).value).toBe("");
         expect(fetchMock).toHaveBeenCalledWith(
             expect.stringMatching(/\/auth\/me\/password$/),
             expect.objectContaining({
@@ -318,7 +318,7 @@ describe("SettingsPage account tab", () => {
             ),
         );
         await openAccountTab();
-        await screen.findByLabelText("Current Password");
+        await screen.findByLabelText("Mot de passe actuel");
 
         fillPasswords("wrong", "new-secret", "new-secret");
 
@@ -331,11 +331,11 @@ describe("SettingsPage account deletion", () => {
 
     async function openDeletion() {
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
-        fireEvent.click(await screen.findByRole("button", { name: "Delete my account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Supprimer mon compte" }));
     }
 
-    const confirmButton = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Delete my account" }) as HTMLButtonElement;
+    const confirmButton = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Supprimer mon compte" }) as HTMLButtonElement;
 
     it("only deletes once the username is typed, then signs out with the date", async () => {
         const fetchMock = vi.fn(async (url: string) => {
@@ -348,12 +348,12 @@ describe("SettingsPage account deletion", () => {
 
         const deleteButton = confirmButton();
         expect(deleteButton.disabled).toBe(true);
-        fireEvent.change(screen.getByLabelText(/Type your username/), { target: { value: user.username } });
-        fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Password"), { target: { value: "secret123" } });
+        fireEvent.change(screen.getByLabelText(/Écris ton nom d’utilisateur/), { target: { value: user.username } });
+        fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Mot de passe"), { target: { value: "secret123" } });
         expect(deleteButton.disabled).toBe(false);
         fireEvent.click(deleteButton);
 
-        expect(await screen.findByText("Your account will be deleted on December 15, 2026. Log in before then to cancel.")).toBeTruthy();
+        expect(await screen.findByText("Ton compte sera supprimé le 15 décembre 2026. Reconnecte-toi avant pour annuler.")).toBeTruthy();
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(fetchMock).toHaveBeenCalledWith(
             expect.stringContaining("/auth/me/delete"),
@@ -370,10 +370,10 @@ describe("SettingsPage account deletion", () => {
         ));
         await openDeletion();
 
-        fireEvent.change(screen.getByLabelText(/Type your username/), { target: { value: user.username } });
+        fireEvent.change(screen.getByLabelText(/Écris ton nom d’utilisateur/), { target: { value: user.username } });
         fireEvent.click(confirmButton());
 
-        expect((await screen.findByRole("alert")).textContent).toBe("Incorrect password");
+        expect((await screen.findByRole("alert")).textContent).toBe("Mot de passe incorrect.");
         expect(push).not.toHaveBeenCalled();
     });
 
@@ -381,10 +381,10 @@ describe("SettingsPage account deletion", () => {
         vi.stubGlobal("fetch", vi.fn(async () => json(user)));
         await openDeletion();
 
-        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
 
         expect(screen.queryByRole("dialog")).toBeNull();
-        expect(screen.getByRole("button", { name: "Delete my account" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Supprimer mon compte" })).toBeTruthy();
     });
 });
 
@@ -404,9 +404,9 @@ describe("SettingsPage data export", () => {
         );
         vi.stubGlobal("fetch", fetchMock);
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
 
-        fireEvent.click(await screen.findByRole("button", { name: "Download my data" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Télécharger mes données" }));
 
         await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
         const [blob, filename] = saveBlob.mock.calls[0];
@@ -421,11 +421,11 @@ describe("SettingsPage data export", () => {
                 : json(user),
         ));
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Compte" }));
 
-        fireEvent.click(await screen.findByRole("button", { name: "Download my data" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Télécharger mes données" }));
 
-        expect(await screen.findByText("Too many data exports. Try again in 40 minutes.")).toBeTruthy();
+        expect(await screen.findByText(/Réessaie dans 40\smin/)).toBeTruthy();
         expect(saveBlob).not.toHaveBeenCalled();
     });
 });
@@ -439,26 +439,26 @@ describe("SettingsPage placeholders", () => {
     }
 
     it("shows Google as linked when the backend says so", async () => {
-        await openTab("Integrations", { ...user, linked_providers: ["google"] });
+        await openTab("Intégrations", { ...user, linked_providers: ["google"] });
 
-        expect(await screen.findByText("Linked")).toBeTruthy();
-        expect(screen.queryByText("Not linked")).toBeNull();
+        expect(await screen.findByText("Lié")).toBeTruthy();
+        expect(screen.queryByText("Non lié")).toBeNull();
         expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
     });
 
     it("shows Google as not linked otherwise", async () => {
         // An older backend omits linked_providers: treated as not linked.
-        await openTab("Integrations");
+        await openTab("Intégrations");
 
-        expect(await screen.findByText("Not linked")).toBeTruthy();
+        expect(await screen.findByText("Non lié")).toBeTruthy();
         expect(screen.queryByText("Connected")).toBeNull();
     });
 
     it("announces the plugin instead of inventing an install", async () => {
-        await openTab("Integrations");
+        await openTab("Intégrations");
 
-        expect(await screen.findByText("Coming soon")).toBeTruthy();
-        for (const fake of [/v1\.2\.4/, /^Active$/, /Not installed/]) {
+        expect(await screen.findByText("Bientôt")).toBeTruthy();
+        for (const fake of [/v1\.2\.4/, /^Actifs$/, /Not installed/]) {
             expect(screen.queryByText(fake)).toBeNull();
         }
         expect(screen.queryByRole("button", { name: "Configure" })).toBeNull();
@@ -468,9 +468,9 @@ describe("SettingsPage placeholders", () => {
     it("says storage is free during the beta, with no plan or price", async () => {
         stubRoutes({ "/auth/me/storage": { total_bytes: 0, projects: [] } });
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Storage" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Stockage" }));
 
-        expect(await screen.findByText(/Storage is free while StemHub is in beta/)).toBeTruthy();
+        expect(await screen.findByText(/Le stockage est gratuit pendant la bêta/)).toBeTruthy();
         for (const fake of [/\$9\.99/, /PRO PLAN/, /100 GB/, /billing date/]) {
             expect(screen.queryByText(fake)).toBeNull();
         }
@@ -481,7 +481,7 @@ describe("SettingsPage placeholders", () => {
     it("marks notifications as coming soon and saves nothing", async () => {
         await openTab("Notifications");
 
-        expect(await screen.findByText("Coming soon")).toBeTruthy();
+        expect(await screen.findByText("Bientôt")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Save Preferences" })).toBeNull();
         expect(screen.queryByText("New Pull Requests")).toBeNull();
     });
@@ -505,7 +505,7 @@ function stubRoutes(routes: Record<string, unknown>) {
 describe("SettingsPage storage", () => {
     async function openStorage() {
         renderPage();
-        fireEvent.click(await screen.findByRole("button", { name: "Storage" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Stockage" }));
     }
 
     it("lists the space each project takes, and the total", async () => {
@@ -520,21 +520,21 @@ describe("SettingsPage storage", () => {
         });
         await openStorage();
 
-        expect(await screen.findByText("2.5 GB")).toBeTruthy();
+        expect(await screen.findByText(/^2,5\sGo$/)).toBeTruthy();
         expect(screen.getByText("Night Drive")).toBeTruthy();
-        expect(screen.getByText("2.0 GB")).toBeTruthy();
-        expect(screen.getByText("212 files")).toBeTruthy();
+        expect(screen.getByText(/^2\sGo$/)).toBeTruthy();
+        expect(screen.getByText("212 fichiers")).toBeTruthy();
         expect(screen.getByText("Lo-fi sketches")).toBeTruthy();
-        expect(screen.getByText("512.0 MB")).toBeTruthy();
-        expect(screen.getByText("1 file")).toBeTruthy();
-        expect(screen.getByText(/Storage is free while StemHub is in beta/)).toBeTruthy();
+        expect(screen.getByText(/^512\sMo$/)).toBeTruthy();
+        expect(screen.getByText("1 fichier")).toBeTruthy();
+        expect(screen.getByText(/Le stockage est gratuit pendant la bêta/)).toBeTruthy();
     });
 
     it("says so when the user has no project", async () => {
         stubRoutes({ "/auth/me/storage": { total_bytes: 0, projects: [] } });
         await openStorage();
 
-        expect(await screen.findByText("No project yet.")).toBeTruthy();
+        expect(await screen.findByText("Pas encore de projet.")).toBeTruthy();
     });
 
     it("shows the error with a retry", async () => {
@@ -542,6 +542,6 @@ describe("SettingsPage storage", () => {
         await openStorage();
 
         expect((await screen.findByRole("alert")).textContent).toContain("Database unavailable");
-        expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
     });
 });

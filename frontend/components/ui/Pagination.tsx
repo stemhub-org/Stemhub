@@ -25,14 +25,14 @@ export function Pagination({ page, hasNext, pageCount, onChange, className }: Pa
                 disabled={page === 0}
                 onClick={() => onChange(page - 1)}
             >
-                Previous
+                Précédent
             </Button>
             <p aria-current="page" className="caps-label tabular-nums text-foreground-muted">
                 Page {page + 1}
                 {pageCount !== undefined && ` / ${pageCount}`}
             </p>
             <Button variant="ghost" size="sm" disabled={!hasNext} onClick={() => onChange(page + 1)}>
-                Next
+                Suivant
                 <ArrowRight size={14} aria-hidden="true" />
             </Button>
         </nav>

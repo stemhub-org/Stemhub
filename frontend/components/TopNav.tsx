@@ -18,7 +18,7 @@ function StudioLinks() {
 
     return (
         <LayoutGroup>
-            <nav className="studio-links" aria-label="Workspace">
+            <nav className="studio-links" aria-label="Espace de travail">
                 {(admin ? adminNavigation : navigation).map(({ name, href }) => {
                     const active = isActive(href, pathname);
                     return (
@@ -28,7 +28,7 @@ function StudioLinks() {
                         </Link>
                     );
                 })}
-                {admin && <Link href="/dashboard">Back to app</Link>}
+                {admin && <Link href="/dashboard">Retour à l’app</Link>}
             </nav>
         </LayoutGroup>
     );
@@ -36,12 +36,12 @@ function StudioLinks() {
 type TopNavProps = { onOpenMenu?: () => void; onOpenFinder?: () => void };
 export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
     const { data: user } = useCurrentUser();
-    const username = user?.username || "Producer";
+    const username = user?.username || "Producteur";
     return (
         <>
             <header className="mast">
                 <div className="mast-inner">
-                    <Link href="/dashboard" aria-label="StemHub home" className="mast-logo">
+                    <Link href="/dashboard" aria-label="StemHub, accueil" className="mast-logo">
                         <BrandFigure className="h-6 w-auto" />
                         <Wordmark className="text-[15px] max-sm:text-[12px]" />
                     </Link>
@@ -49,8 +49,8 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
                     <div className="mast-actions">
                         <button
                             type="button"
-                            aria-label="Find a project or a page"
-                            title="Find a project or a page (Ctrl + K)"
+                            aria-label="Trouver un projet ou une page"
+                            title="Trouver un projet ou une page (Ctrl + K)"
                             className="finder-key"
                             onClick={onOpenFinder}
                         >
@@ -58,10 +58,10 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
                             <kbd>/</kbd>
                         </button>
                         <ThemeSwitch />
-                        <Link href="/dashboard/profile" aria-label="Open profile" title={username}>
+                        <Link href="/dashboard/profile" aria-label="Ouvrir ton profil" title={username} className="profile-key">
                             <span className="sr-only">
                                 <span>{username}</span>
-                                <span>{process.env.NEXT_PUBLIC_LOCAL_STUDIO ? "Local demo" : "Beta"}</span>
+                                <span>{process.env.NEXT_PUBLIC_LOCAL_STUDIO ? "Démo locale" : "Bêta"}</span>
                             </span>
                             {user ? (
                                 <Avatar src={user.avatar_url} name={username} alt={username} className="size-9 object-cover" />
@@ -73,7 +73,7 @@ export default function TopNav({ onOpenMenu, onOpenFinder }: TopNavProps) {
                             type="button"
                             onClick={onOpenMenu}
                             aria-haspopup="dialog"
-                            aria-label="Open menu"
+                            aria-label="Ouvrir le menu"
                             className="account-key"
                         >
                             <Menu size={19} className="lg:hidden" />

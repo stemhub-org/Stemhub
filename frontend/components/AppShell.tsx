@@ -8,6 +8,7 @@ import "./studio.css";
 import "./stage.css";
 import "./motion.css";
 import "./preferences.css";
+import "./project.css";
 import { MotionConfig } from "framer-motion";
 import { Finder } from "@/components/Finder";
 import Sidebar from "@/components/Sidebar";
@@ -54,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         if (e.target === e.currentTarget) drawer.current?.close();
                     }}
                 >
-                    <button className="close-drawer" aria-label="Close menu" onClick={() => drawer.current?.close()}>
+                    <button className="close-drawer" aria-label="Fermer le menu" onClick={() => drawer.current?.close()}>
                         <X size={17} />
                     </button>
                     <Sidebar onNavigate={() => drawer.current?.close()} />

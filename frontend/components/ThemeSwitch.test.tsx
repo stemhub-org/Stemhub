@@ -12,7 +12,7 @@ describe("ThemeSwitch", () => {
     ])("reflects %s and switches to %s", (from, to) => {
         theme.resolvedTheme = from;
         render(<ThemeSwitch />);
-        const control = screen.getByRole("switch", { name: "Dark mode" });
+        const control = screen.getByRole("switch", { name: "Mode sombre" });
         expect(control.getAttribute("aria-checked")).toBe(String(from === "dark"));
         fireEvent.click(control);
         expect(theme.setTheme).toHaveBeenCalledWith(to);

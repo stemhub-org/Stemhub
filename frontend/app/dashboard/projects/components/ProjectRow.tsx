@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { StepGrid } from "@/components/ui/StepGrid";
 import { toLevels } from "@/lib/activity";
-import { formatTimeAgo } from "@/lib/time";
+import { categoryLabel } from "@/lib/categories";
+import { plural } from "@/lib/format";
+import { formatDate } from "@/lib/time";
 import type { Project } from "@/types/project";
 
 export const METER_DAYS = 16;
@@ -31,23 +33,23 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
                     <span className="truncate text-lg font-bold transition-colors duration-150 dark:group-hover:text-accent">
                         {project.name}
                     </span>
-                    <Badge tone={project.is_public ? "inverse" : "neutral"}>{project.is_public ? "Public" : "Private"}</Badge>
-                    {shared && <Badge tone="inverse">Shared</Badge>}
+                    <Badge tone={project.is_public ? "inverse" : "neutral"}>{project.is_public ? "Public" : "Privé"}</Badge>
+                    {shared && <Badge tone="inverse">Partagé</Badge>}
                 </div>
                 {project.description && <p className="mt-1 truncate text-foreground-muted">{project.description}</p>}
                 <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-foreground-muted tabular-nums">
-                    <span>Created {formatTimeAgo(project.created_at)}</span>
-                    {versions !== undefined && <span>{versions === 1 ? "1 version" : `${versions} versions`}</span>}
-                    {project.category && <span>{project.category}</span>}
+                    <span>Créé le {formatDate(project.created_at)}</span>
+                    {versions !== undefined && <span>{plural(versions, "version")}</span>}
+                    <span>{categoryLabel(project.category)}</span>
                 </p>
             </div>
-            <div className="hidden w-36 shrink-0 flex-col gap-1.5 md:flex">
+            <div className="hidden w-44 shrink-0 flex-col gap-1.5 md:flex">
                 <StepGrid
                     shape="bar"
                     steps={recentSaves ? toLevels(recentSaves) : new Array<number>(METER_DAYS).fill(0)}
-                    label={`${saves} versions saved in the last ${METER_DAYS} days`}
+                    label={`${plural(saves, "sauvegarde")} en ${METER_DAYS} jours`}
                 />
-                <span className="caps-label text-foreground-muted">{recentSaves ? `${saves} ${saves === 1 ? "version" : "versions"} · ${METER_DAYS} days` : " "}</span>
+                <span className="caps-label text-foreground-muted">{recentSaves ? `${plural(saves, "sauvegarde")} · ${METER_DAYS} jours` : " "}</span>
             </div>
         </Link>
     );

@@ -7,12 +7,11 @@ import type {
     Collaborator,
     Project,
     ProjectSummaryResponse,
-    TopContributorsResponse,
     VersionDiffHistoryEntry,
 } from "@/types/project";
 import type { Challenge, CommunityEvent, CreatorSort, ExploreFeedItem, ExploreProject, PlatformUpdate, Producer } from "@/types/explore";
 import type { AcceptPullRequest, NewPullRequest, PullRequest, PullRequestMixerDiff } from "@/types/pullRequest";
-import type { StorageUsage, UserProfile } from "@/types/user";
+import type { PublicProfile, StorageUsage, UserProfile } from "@/types/user";
 import { ApiError, apiFetch } from "./api";
 
 /** Cache keys, shared so mutations can invalidate them (e.g. after a profile update). */
@@ -25,12 +24,8 @@ export const queryKeys = {
     projectSummary: (projectId: string, branchId: string | null) =>
         ["projects", projectId, "summary", branchId] as const,
     projectActivity: (projectId: string) => ["projects", projectId, "activity"] as const,
-    /** The activity feed, per filter (`null` = every type). */
-    projectActivityFeed: (projectId: string, types: readonly string[] | null) =>
-        ["projects", projectId, "activity-feed", types ?? "all"] as const,
     /** Everything since a date (ISO), for the Overview. */
     projectActivitySince: (projectId: string, since: string) => ["projects", projectId, "activity-since", since] as const,
-    topContributors: (projectId: string) => ["projects", projectId, "top-contributors"] as const,
     versionAssets: (versionId: string) => ["versions", versionId, "assets"] as const,
     branchDiffHistory: (branchId: string) => ["branches", branchId, "diff-history"] as const,
     pullRequests: (projectId: string) => ["projects", projectId, "pull-requests"] as const,
@@ -39,6 +34,8 @@ export const queryKeys = {
     pullRequestDiff: (pullRequestId: string) => ["pull-requests", pullRequestId, "diff"] as const,
     collaborators: (projectId: string) => ["projects", projectId, "collaborators"] as const,
     explore: (part: string) => ["explore", part] as const,
+    producer: (username: string) => ["producers", username] as const,
+    producerProjects: (username: string) => ["producers", username, "projects"] as const,
 };
 
 export function useCurrentUser() {
@@ -171,13 +168,6 @@ export function useProjectsActivity(projectIds: string[]) {
     });
 }
 
-export function useTopContributors(projectId: string) {
-    return useQuery<TopContributorsResponse, ApiError>({
-        queryKey: queryKeys.topContributors(projectId),
-        queryFn: () => apiFetch<TopContributorsResponse>(`/projects/${projectId}/stats/top-contributors`),
-    });
-}
-
 export function useVersionAssets(versionId: string | null) {
     return useQuery<AssetSummary[], ApiError>({
         queryKey: queryKeys.versionAssets(versionId ?? ""),
@@ -244,9 +234,9 @@ export function useCollaborators(projectId: string) {
 export type CollaboratorRole = "Viewer" | "Editor" | "Admin";
 
 export const COLLABORATOR_ROLES = [
-    { value: "Viewer", label: "Viewer", hint: "Listens and downloads" },
-    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes variations" },
-    { value: "Admin", label: "Admin", hint: "Also accepts proposals into the Original Mix" },
+    { value: "Viewer", label: "Lecture", hint: "Écoute et télécharge" },
+    { value: "Editor", label: "Édition", hint: "Enregistre aussi des versions et propose des variantes" },
+    { value: "Admin", label: "Admin", hint: "Accepte aussi les propositions dans le mix original" },
 ] as const;
 
 export interface CollaboratorInvite {
@@ -376,5 +366,32 @@ export function useCommunityEvents() {
     return useQuery<CommunityEvent[], ApiError>({
         queryKey: queryKeys.explore("events"),
         queryFn: () => apiFetch("/community/events"),
+    });
+}
+
+// ── Other producers ──
+
+export function useProducer(username: string) {
+    return useQuery<PublicProfile, ApiError>({
+        queryKey: queryKeys.producer(username),
+        queryFn: () => apiFetch<PublicProfile>(`/users/${encodeURIComponent(username)}`),
+    });
+}
+
+/** A producer's public projects, newest first. */
+export function useProducerProjects(username: string) {
+    return useQuery<ExploreProject[], ApiError>({
+        queryKey: queryKeys.producerProjects(username),
+        queryFn: () => apiFetch<ExploreProject[]>(`/users/${encodeURIComponent(username)}/projects`),
+    });
+}
+
+/** Follows the producer (true) or stops following them (false). */
+export function useSetFollow(username: string) {
+    const queryClient = useQueryClient();
+    return useMutation<void, ApiError, boolean>({
+        mutationFn: (follow) =>
+            apiFetch<void>(`/users/${encodeURIComponent(username)}/follow`, { method: follow ? "PUT" : "DELETE" }),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.producer(username) }),
     });
 }

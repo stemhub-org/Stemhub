@@ -14,15 +14,15 @@ vi.mock("@/lib/queries", () => ({
 
 it("shows activity for empty and active days and resets when changing period", () => {
     render(<StudioActivity projects={[]} />);
-    fireEvent.pointerEnter(screen.getByRole("button", { name: "Dec 17, 0 versions" }));
-    expect(screen.getByRole("tooltip").textContent).toContain("0 versions");
-    fireEvent.focus(screen.getByRole("button", { name: "Dec 18, 2 versions · 1 project" }));
-    expect(screen.getByRole("tooltip").textContent).toContain("2 versions · 1 project");
-    fireEvent.change(screen.getByLabelText("Activity period"), { target: { value: "26 weeks" } });
+    fireEvent.pointerEnter(screen.getByRole("button", { name: /^17 déc\.?, 0 version$/ }));
+    expect(screen.getByRole("tooltip").textContent).toContain("0 version");
+    fireEvent.focus(screen.getByRole("button", { name: /^18 déc\.?, 2 versions · 1 projet$/ }));
+    expect(screen.getByRole("tooltip").textContent).toContain("2 versions · 1 projet");
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "26 semaines" } });
     expect(screen.queryByRole("tooltip")).toBeNull();
-    const last = screen.getByRole("button", { name: "Dec 13 – Dec 19, 4 versions · 2 projects" });
+    const last = screen.getByRole("button", { name: /^13 déc\.? – 19 déc\.?, 4 versions · 2 projets$/ });
     fireEvent.click(last);
-    expect(screen.getByRole("tooltip").textContent).toContain("4 versions · 2 projects");
+    expect(screen.getByRole("tooltip").textContent).toContain("4 versions · 2 projets");
     fireEvent.keyDown(last, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
 });

@@ -21,9 +21,9 @@ describe("Sidebar admin", () => {
         pathname.current = "/admin/users";
         renderSidebar(true);
 
-        expect(screen.getByRole("link", { name: "Users" }).getAttribute("aria-current")).toBe("page");
-        expect(screen.getByRole("link", { name: "Back to app" }).getAttribute("href")).toBe("/dashboard");
-        expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
+        expect(screen.getByRole("link", { name: "Utilisateurs" }).getAttribute("aria-current")).toBe("page");
+        expect(screen.getByRole("link", { name: "Retour à l’app" }).getAttribute("href")).toBe("/dashboard");
+        expect(screen.queryByRole("link", { name: "projets" })).toBeNull();
     });
 
     it("links to the admin pages from the app for admins only", () => {

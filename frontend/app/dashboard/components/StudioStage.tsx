@@ -61,7 +61,7 @@ function Deck({ preview, onCreate, children }: Props) {
         style?.setProperty("--yaw", x * 16 + "deg");
         style?.setProperty("--pitch", y * -14 + "deg");
     }
-    const label = (playing ? "Pause " : "Play ") + (preview?.name ?? "");
+    const label = (playing ? "Mettre en pause " : "Écouter ") + (preview?.name ?? "");
     return (
         <header
             ref={stage}
@@ -80,12 +80,12 @@ function Deck({ preview, onCreate, children }: Props) {
             </div>
             <div className="stage-copy">
                 <h1>
-                    Your <em>studio.</em>
+                    Ton <em>travail.</em>
                 </h1>
                 {children}
                 <div className="transport">
                     <Button icon={<Plus size={17} />} onClick={onCreate}>
-                        New project
+                        Nouveau projet
                     </Button>
                     {preview && (
                         <button aria-label={label} className="listen" disabled={loading} onClick={toggle}>
@@ -104,13 +104,13 @@ function Deck({ preview, onCreate, children }: Props) {
                     <div className="stage-seek">
                         <time>{clockLabel(time)}</time>
                         <input
-                            aria-label="Preview position"
+                            aria-label="Position de lecture"
                             type="range"
                             min={0}
                             max={duration}
                             step={0.05}
                             value={time}
-                            aria-valuetext={clockLabel(time) + " of " + clockLabel(duration)}
+                            aria-valuetext={clockLabel(time) + " sur " + clockLabel(duration)}
                             onChange={(e) => {
                                 const seconds = e.target.valueAsNumber;
                                 if (player.current) player.current.currentTime = seconds;
@@ -120,7 +120,7 @@ function Deck({ preview, onCreate, children }: Props) {
                         <time>{clockLabel(duration)}</time>
                     </div>
                 )}
-                {state === "error" && <p role="alert">Couldn’t play the preview. Try again.</p>}
+                {state === "error" && <p role="alert">Lecture impossible. Réessaie.</p>}
             </div>
             <div className="platter">
                 {preview ? (
@@ -128,7 +128,7 @@ function Deck({ preview, onCreate, children }: Props) {
                         type="button"
                         tabIndex={-1}
                         title={label}
-                        aria-label={label + " preview"}
+                        aria-label={label + ", pochette"}
                         disabled={loading}
                         onClick={toggle}
                     >

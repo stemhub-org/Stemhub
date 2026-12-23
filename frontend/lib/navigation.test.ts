@@ -11,9 +11,9 @@ describe("navigation", () => {
     it("counts a project page as Projects and only the exact Overview as Overview", () => {
         expect(isActive("/dashboard/projects", "/projects/history")).toBe(true);
         expect(isActive("/dashboard", "/dashboard/settings")).toBe(false);
-        expect(currentPageName("/projects/pull-requests")).toBe("Projects");
-        expect(currentPageName("/dashboard/profile")).toBe("Profile");
-        expect(currentPageName("/admin/users")).toBe("Users");
+        expect(currentPageName("/projects/pull-requests")).toBe("Projets");
+        expect(currentPageName("/dashboard/profile")).toBe("Profil");
+        expect(currentPageName("/admin/users")).toBe("Utilisateurs");
     });
 
     it("opens the pages with the keys 1 to 4, never while typing", () => {

@@ -8,6 +8,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { DirectionLink } from "@/components/ui/DirectionLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
+import { categoryLabel } from "@/lib/categories";
 import { genreLabel } from "@/lib/genres";
 import { useCurrentUser, useProjects } from "@/lib/queries";
 import { ActivityMeter } from "./components/ActivityMeter";
@@ -24,7 +25,7 @@ export default function ProfilePage() {
     const { data: projects = [] } = useProjects();
 
     if (error) {
-        return <ErrorState error={error} title="Couldn't load your profile" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
+        return <ErrorState error={error} title="Impossible de charger ton profil" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
     }
     if (!user) {
         // the same frame as the header below, so nothing jumps when it fills in
@@ -45,7 +46,7 @@ export default function ProfilePage() {
     const owned = projects.filter((project) => project.owner_id === user.id);
     const shared = projects.filter((project) => project.owner_id !== user.id);
     const recent = [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, RECENT);
-    const joined = new Date(user.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const joined = new Date(user.created_at).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
     const website = user.website ? (user.website.startsWith("http") ? user.website : `https://${user.website}`) : null;
 
     return (
@@ -76,11 +77,11 @@ export default function ProfilePage() {
                                 {user.website?.replace(/^https?:\/\//, "")}
                             </a>
                         )}
-                        <span>Joined {joined}</span>
+                        <span>Membre depuis {joined}</span>
                     </p>
                 </div>
                 <Link href={EDIT_PROFILE} className={buttonClasses("secondary")}>
-                    Edit profile
+                    Modifier le profil
                 </Link>
             </header>
 
@@ -88,12 +89,12 @@ export default function ProfilePage() {
                 <section aria-labelledby="recent-projects" className="flex min-w-0 flex-col gap-4">
                     <div className="flex items-baseline justify-between gap-4">
                         <h2 id="recent-projects" className="font-display text-2xl font-extrabold lining-nums uppercase">
-                            Recent projects
+                            Projets récents
                         </h2>
-                        <DirectionLink href="/dashboard/projects">All projects</DirectionLink>
+                        <DirectionLink href="/dashboard/projects">Tous les projets</DirectionLink>
                     </div>
                     {recent.length === 0 ? (
-                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save a version from the plugin and they show up here.</p>
+                        <p className="border border-line p-8 text-foreground-muted">Pas encore de projet. Enregistre une version depuis le plugin et ton projet apparaît ici.</p>
                     ) : (
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (
@@ -106,10 +107,10 @@ export default function ProfilePage() {
                                         <ProjectPrint id={project.id} className="profile-print" />
                                         <div className="flex items-center justify-between gap-3">
                                             <Badge tone={project.is_public ? "inverse" : "neutral"}>
-                                                {project.is_public ? "Public" : "Private"}
+                                                {project.is_public ? "Public" : "Privé"}
                                             </Badge>
                                             {project.category && (
-                                                <span className="truncate text-sm text-foreground-muted">{project.category}</span>
+                                                <span className="truncate text-sm text-foreground-muted">{categoryLabel(project.category)}</span>
                                             )}
                                         </div>
                                         <p title={project.name} className="truncate text-lg font-bold dark:group-hover:text-accent">
@@ -130,29 +131,29 @@ export default function ProfilePage() {
                         variant="display"
                         minCellWidth="8rem"
                         stats={[
-                            { label: "Projects", value: owned.length },
-                            { label: "Shared with you", value: shared.length },
+                            { label: "Projets", value: owned.length },
+                            { label: "Collaborations", value: shared.length },
                         ]}
                     />
                     <section aria-labelledby="production-styles" className="flex flex-col gap-4 border border-line p-5 lg:p-7">
                         <div className="flex items-baseline justify-between gap-4">
                             <h2 id="production-styles" className="caps-label text-foreground-muted">
-                                Production styles
+                                Styles de production
                             </h2>
                             <Link href={EDIT_PROFILE} className={linkClasses}>
-                                Edit
+                                Modifier
                             </Link>
                         </div>
                         {user.genres && user.genres.length > 0 ? (
                             <ul className="flex flex-wrap gap-2">
                                 {user.genres.map((genre) => (
-                                    <li key={genre} className="flex h-8 items-center border border-line px-3 caps-label">
+                                    <li key={genre} className="flex h-8 items-center rounded-full border border-line px-3 caps-label first-letter:uppercase">
                                         {genreLabel(genre)}
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-sm text-foreground-muted">No style picked yet.</p>
+                            <p className="text-sm text-foreground-muted">Aucun style choisi.</p>
                         )}
                     </section>
                 </aside>

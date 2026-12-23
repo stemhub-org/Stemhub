@@ -6,6 +6,9 @@ import { ArrowRight, ArrowUpRight, GitBranch, Globe2, LockKeyhole, History } fro
 import { useCurrentUser, useProjects } from "@/lib/queries";
 import { apiFetch } from "@/lib/api";
 import { recentProjectIds } from "@/lib/recentProjects";
+import { branchDisplayName } from "@/lib/branchName";
+import { categoryLabel } from "@/lib/categories";
+import { plural } from "@/lib/format";
 import { formatTimeAgo } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
 import { ProjectPrint } from "@/components/ProjectPrint";
@@ -36,46 +39,46 @@ export default function DashboardPage() {
     });
     const owned = projects.filter((p) => p.owner_id === user?.id);
     const visible = owned.filter((p) => p.is_public).length;
-    if (error) return <ErrorState title="Couldn't load your dashboard" error={error} onRetry={() => refetch()} />;
+    if (error) return <ErrorState title="Impossible de charger ton accueil" error={error} onRetry={() => refetch()} />;
     return (
         <div className="mx-auto max-w-7xl desk">
             <StudioStage preview={recent.find((_, i) => summaries[i]?.data?.has_preview)} onCreate={() => setCreating(true)}>
                 {data && user && (
                     <dl>
                         <dt className="sr-only">
-                            <span>{user.username}</span> projects
+                            Projets de <span>{user.username}</span>
                         </dt>
                         <dd>{owned.length}</dd>
-                        <dt className="sr-only">Visibility</dt>
+                        <dt className="sr-only">Visibilité</dt>
                         <dd className="breakdown">
-                            {visible} public · {owned.length - visible} private
+                            {plural(visible, "public")} · {plural(owned.length - visible, "privé")}
                         </dd>
-                        <dt>Shared with you</dt>
+                        <dt>Partagés avec toi</dt>
                         <dd>{projects.length - owned.length}</dd>
                     </dl>
                 )}
             </StudioStage>
             {!data ? (
-                <div className="h-96 bg-foreground/[0.04]" aria-label="Loading" />
+                <div className="h-96 bg-foreground/[0.04]" aria-label="Chargement" />
             ) : !data.length ? (
                 <div className="blank">
-                    <h2>No projects yet.</h2>
-                    <p>Save in FL Studio or create your first project here.</p>
+                    <h2>Pas encore de projet.</h2>
+                    <p>Enregistre dans FL Studio, ou crée ton premier projet ici.</p>
                     <PluginCard />
                 </div>
             ) : (
                 <>
                     <section>
                         <div className="section-title">
-                            <h2>{ids.includes(recent[0]?.id) ? "Continue working" : "Recent projects"}</h2>
+                            <h2>{ids.includes(recent[0]?.id) ? "Reprendre" : "Projets récents"}</h2>
                             <Link href="/dashboard/projects">
-                                View all <ArrowRight size={15} />
+                                Tout voir <ArrowRight size={15} />
                             </Link>
                         </div>
                         <div
                             className="sleeves"
                             role="group"
-                            aria-label={ids.includes(recent[0]?.id) ? "Continue where you left off" : "Recent projects"}
+                            aria-label={ids.includes(recent[0]?.id) ? "Reprendre là où tu t’es arrêté" : "Projets récents"}
                         >
                             {recent.map((p) => (
                                 <Link key={p.id} href={"/projects?id=" + p.id}>
@@ -98,10 +101,10 @@ export default function DashboardPage() {
                                     </div>
                                     <strong>{p.name}</strong>
                                     <small>
-                                        {p.is_public ? <Globe2 aria-label="Public" size={13} /> : <LockKeyhole aria-label="Private" size={13} />}
-                                        {p.category}
-                                        {p.category && " · "}
-                                        <span>{p.owner_id === user?.id ? "Owned" : "Shared"}</span>
+                                        {p.is_public ? <Globe2 aria-label="Public" size={13} /> : <LockKeyhole aria-label="Privé" size={13} />}
+                                        {categoryLabel(p.category)}
+                                        {" · "}
+                                        <span>{p.owner_id === user?.id ? "À toi" : "Partagé"}</span>
                                     </small>
                                 </Link>
                             ))}
@@ -138,21 +141,21 @@ function Latest({
     return (
         <section className="latest">
             <div className="section-title">
-                <h2>Latest versions</h2>
+                <h2>Dernières versions</h2>
                 <History aria-hidden="true" size={17} />
             </div>
             {summaries.some((q) => q.isError) && (
                 <p role="status">
-                    Some versions couldn’t load.{" "}
-                    <button onClick={() => summaries.filter((q) => q.isError).forEach((q) => void q.refetch())}>Retry</button>
+                    Certaines versions n’ont pas pu charger.{" "}
+                    <button onClick={() => summaries.filter((q) => q.isError).forEach((q) => void q.refetch())}>Réessayer</button>
                 </p>
             )}
-            {!rows.length && <p>{summaries.some((q) => q.isPending) ? "Loading versions…" : "No versions to show."}</p>}
+            {!rows.length && <p>{summaries.some((q) => q.isPending) ? "Chargement des versions…" : "Pas encore de version."}</p>}
             {rows.map(({ v, p, branch }) => (
                 <Link key={v.id} href={"/projects/history?id=" + p.id + (branch ? "&branch_id=" + branch.id : "") + "&version_id=" + v.id}>
                     <ProjectPrint id={p.id} />
                     <span className="min-w-0 flex-1">
-                        <strong>{v.message || "Untitled version"}</strong>
+                        <strong>{v.message || "Sans message"}</strong>
                         <small>
                             {p.name}
                             {v.author && " · " + v.author.username}
@@ -160,7 +163,7 @@ function Latest({
                     </span>
                     <span className="branch">
                         <GitBranch size={13} />
-                        {v.branch_name}
+                        {branchDisplayName(v.branch_name)}
                     </span>
                     <time dateTime={v.created_at}>{formatTimeAgo(v.created_at)}</time>
                 </Link>

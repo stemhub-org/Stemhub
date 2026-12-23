@@ -1,3 +1,4 @@
+import { plural } from "@/lib/format";
 import { weeklyTotals } from "@/lib/activity";
 import { useProjectsActivity } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -24,10 +25,10 @@ export function ActivityMeter({ projects }: { projects: Project[] }) {
             role="img"
             aria-label={
                 loading
-                    ? "Loading activity"
+                    ? "Chargement de l’activité"
                     : total > 0
-                      ? `${total} ${total === 1 ? "version" : "versions"} saved in the last ${METER_WEEKS} weeks`
-                      : "No version saved yet"
+                      ? `${plural(total, "version enregistrée", "versions enregistrées")} en ${METER_WEEKS} semaines`
+                      : "Pas encore de version"
             }
             className="flex h-8 w-3/4 items-end gap-1"
         >

@@ -35,7 +35,8 @@ export interface MixerDiffSummary {
 // `insert_index` uses FL Studio's mixer numbering (Master = 0) and is null for
 // project-level changes such as `project_file_changed`. Known `type` values
 // include `project_file_changed`, `insert_*` and `slot_*` changes (for example
-// `slot_dry_wet_changed`); the UI renders `message` and never branches on it.
+// `slot_dry_wet_changed`). `before` and `after` are the values FL Studio saves,
+// not percentages: lib/mixerDiff.ts puts them in words.
 export interface MixerDiffChange {
     type: string;
     insert_index: number | null;
@@ -130,14 +131,3 @@ export interface ActivityStatsResponse {
     total_contributors: number;
 }
 
-// ── Top contributors ──
-export interface ContributorStats {
-    user_id: string;
-    username: string;
-    initials: string;
-    versions: number;
-}
-
-export interface TopContributorsResponse {
-    contributors: ContributorStats[];
-}
