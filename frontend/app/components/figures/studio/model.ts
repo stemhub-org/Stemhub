@@ -1,11 +1,15 @@
 // The StemHub plugin's state in a tiny DAW session, as a pure reducer: a step pattern being
 // edited, two branches with their saved versions, and what the plugin panel shows.
-// Wording follows the plugin itself (plugin/stemhub/Source/src/ui), in French for the landing page.
+// Wording follows the glossary's on-screen words (docs/SPECIFICATION.md §19), in French for the landing page:
+// a branch is a « variante », main is the « Mix original », restoring a version is « rouvrir ».
 
 export const CHANNELS = ["Kick", "Snare", "Hats", "Bass", "Lead", "Pad"] as const;
 export const STEPS = 16;
 export const BRANCHES = ["main", "late-night-idea"] as const;
 export type BranchName = (typeof BRANCHES)[number];
+
+/** What each branch is called on screen. */
+export const branchLabel = (branch: BranchName) => (branch === "main" ? "Mix original" : branch);
 export type Pattern = boolean[][];
 
 export interface Version {
@@ -147,7 +151,7 @@ export function reduce(studio: Studio, action: Action): Studio {
     case "branch": {
       if (busy(studio) || action.branch === studio.branch) return studio;
       const head = headOf(studio, action.branch);
-      return { ...studio, branch: action.branch, pattern: clone(head.pattern), base: head.id, selected: head.id, file: FILE, status: `Sur ${action.branch}.` };
+      return { ...studio, branch: action.branch, pattern: clone(head.pattern), base: head.id, selected: head.id, file: FILE, status: `Sur ${branchLabel(action.branch)}.` };
     }
     case "select": {
       if (busy(studio)) return studio;
@@ -159,7 +163,7 @@ export function reduce(studio: Studio, action: Action): Studio {
     case "restore": {
       const version = versionById(studio, studio.selected);
       if (busy(studio) || !version) return studio;
-      return { ...studio, activity: { kind: "restoring", startedAt: action.at }, status: "Restauration…" };
+      return { ...studio, activity: { kind: "restoring", startedAt: action.at }, status: "Ouverture…" };
     }
     case "restored": {
       const version = versionById(studio, studio.selected);
@@ -181,8 +185,8 @@ export function reduce(studio: Studio, action: Action): Studio {
 export function readoutOf(studio: Studio) {
   const version = versionById(studio, studio.selected);
   const count = changeCount(studio);
-  const where = `${studio.branch} · ${version ? `${label(version)} «\u00a0${version.message}\u00a0»` : "aucune version"}`;
-  if (studio.activity.kind === "saving") return `${studio.branch} · sauvegarde…`;
-  if (studio.activity.kind === "restoring") return `${studio.branch} · restauration ${version ? `de ${label(version)}` : ""}`;
-  return count ? `${studio.branch} · ${unsaved(count)}` : where;
+  const where = `${branchLabel(studio.branch)} · ${version ? `${label(version)} «\u00a0${version.message}\u00a0»` : "aucune version"}`;
+  if (studio.activity.kind === "saving") return `${branchLabel(studio.branch)} · sauvegarde…`;
+  if (studio.activity.kind === "restoring") return `${branchLabel(studio.branch)} · ouverture ${version ? `de ${label(version)}` : ""}`;
+  return count ? `${branchLabel(studio.branch)} · ${unsaved(count)}` : where;
 }

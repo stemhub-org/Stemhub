@@ -6,9 +6,11 @@ import Link from "next/link";
 import { RotateCw } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { StatusLed } from "@/components/ui/StatusLed";
+import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Branch, VersionDiffHistoryEntry } from "@/types/project";
 import { projectTabHref } from "../../components/ProjectTabs";
+import { branchDisplayName } from "@/lib/branchName";
 import { layoutArrangement, type Zoom } from "../arrangement";
 
 export interface HistoryVersion {
@@ -40,7 +42,7 @@ export function changeCountOf(entry: VersionDiffHistoryEntry): number | null {
 
 const clipLabelOf = ({ entry, label }: HistoryVersion, branchName: string) => {
     const changes = changeCountOf(entry);
-    const saved = new Date(entry.version.created_at).toLocaleString();
+    const saved = formatDateTime(entry.version.created_at);
     const what = changes === null ? "" : `, ${changes} mixer ${changes === 1 ? "change" : "changes"}`;
     return `${label} on ${branchName}, saved ${saved}${what}`;
 };
@@ -108,7 +110,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                 style={{ width: `calc(var(--lane-head) + ${layout.width}px)` }}
             >
                 <p id="arrangement-keys" className="sr-only">
-                    Arrow keys move between versions: left and right on a branch, up and down between branches.
+                    Arrow keys move between versions: left and right on a variation, up and down between variations.
                 </p>
 
                 <div aria-hidden="true" className="flex h-9 border-b border-line">
@@ -144,8 +146,8 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                     return (
                         <div key={lane.branch.id} className="flex h-20 border-b border-line last:border-b-0">
                             <div className="sticky left-0 z-10 flex w-(--lane-head) shrink-0 flex-col justify-center gap-1.5 border-r border-line bg-background px-4">
-                                <span title={lane.branch.name} className="truncate text-sm font-extrabold uppercase">
-                                    {lane.branch.name}
+                                <span title={branchDisplayName(lane.branch.name)} className="truncate text-sm font-extrabold uppercase">
+                                    {branchDisplayName(lane.branch.name)}
                                 </span>
                                 <LaneStatus lane={lane} active={holdsSelection} />
                                 {lane.hasOpenPullRequest && (
@@ -209,7 +211,7 @@ export function ArrangementView({ projectId, lanes, zoom, selectedId, onSelect }
                                             data-version={id}
                                             tabIndex={id === tabStop ? 0 : -1}
                                             aria-pressed={selected}
-                                            aria-label={clipLabelOf(version, lane.branch.name)}
+                                            aria-label={clipLabelOf(version, branchDisplayName(lane.branch.name))}
                                             title={entry.version.message || undefined}
                                             onClick={() => onSelect(id)}
                                             onKeyDown={(event) => moveSelection(event, laneIndex, versionIndex)}
@@ -244,7 +246,7 @@ function LaneStatus({ lane, active }: { lane: HistoryLane; active: boolean }) {
                 <button
                     type="button"
                     onClick={lane.onRetry}
-                    aria-label={`Load ${lane.branch.name} again`}
+                    aria-label={`Load ${branchDisplayName(lane.branch.name)} again`}
                     className="grid size-6 shrink-0 place-items-center text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
                 >
                     <RotateCw size={12} aria-hidden="true" />

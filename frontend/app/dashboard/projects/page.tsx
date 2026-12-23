@@ -5,11 +5,11 @@ import { Selection } from "@/components/StudioMotion";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useState } from "react";
 import { Plus, Search, LayoutGrid, List } from "lucide-react";
+import NewProjectModal from "@/components/NewProjectModal";
 import { Button } from "@/components/ui/Button";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
-import NewProjectModal from "@/components/NewProjectModal";
 import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
 import type { Project } from "@/types/project";
 import { METER_DAYS, ProjectRow } from "./components/ProjectRow";
@@ -28,10 +28,10 @@ export default function DashboardProjectsPage() {
     const projectsQuery = useProjects();
     const reduced = useReducedMotion();
     const [grid, setGrid] = useState(false);
+    const [showNewProject, setShowNewProject] = useState(false);
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<Filter>("all");
     const [sort, setSort] = useState<Sort>("newest");
-    const [showNewProject, setShowNewProject] = useState(false);
 
     const projects = projectsQuery.data ?? [];
     const activity = useProjectsActivity(projects.map((project) => project.id));
@@ -109,7 +109,7 @@ export default function DashboardProjectsPage() {
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <ChoiceChips legend="Show" hideLegend options={filterOptions} value={filter} onChange={setFilter} />
+                    <ChoiceChips legend="Show" hideLegend variant="joined" options={filterOptions} value={filter} onChange={setFilter} />
                     <ChoiceChips legend="Sort by" hideLegend variant="joined" options={SORTS} value={sort} onChange={setSort} />
                 </div>
             </div>
@@ -159,7 +159,6 @@ export default function DashboardProjectsPage() {
                     })}
                 </ul>
             )}
-
             <NewProjectModal open={showNewProject} onClose={() => setShowNewProject(false)} />
         </div>
     );

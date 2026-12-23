@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/api";
 import { useCreatePullRequest } from "@/lib/queries";
 import type { Branch } from "@/types/project";
 import type { PullRequest } from "@/types/pullRequest";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 interface NewPullRequestDialogProps {
     open: boolean;
@@ -28,14 +29,14 @@ export function NewPullRequestDialog({ open, onClose, ...rest }: NewPullRequestD
 }
 
 function NewPullRequestForm({ onClose, projectId, branches, onCreated }: Omit<NewPullRequestDialogProps, "open">) {
-    const defaultTarget = branches.find((branch) => branch.name === "main") ?? branches[0];
+    const defaultTarget = branches.find((branch) => branch.name === MAIN_BRANCH) ?? branches[0];
     const [targetId, setTargetId] = useState(defaultTarget?.id ?? "");
     const [sourceId, setSourceId] = useState(branches.find((branch) => branch.id !== targetId)?.id ?? "");
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const createPullRequest = useCreatePullRequest(projectId);
 
-    const options = branches.map((branch) => ({ value: branch.id, label: branch.name }));
+    const options = branches.map((branch) => ({ value: branch.id, label: branchDisplayName(branch.name) }));
     const enoughBranches = branches.length >= 2;
     const canSubmit = enoughBranches && sourceId !== "" && targetId !== "" && sourceId !== targetId && title.trim() !== "";
 
@@ -57,7 +58,7 @@ function NewPullRequestForm({ onClose, projectId, branches, onCreated }: Omit<Ne
         <Dialog
             open
             onClose={onClose}
-            title="Propose a branch"
+            title="Propose a variation"
             footer={
                 enoughBranches && (
                     <>
@@ -72,23 +73,23 @@ function NewPullRequestForm({ onClose, projectId, branches, onCreated }: Omit<Ne
             }
         >
             {!enoughBranches ? (
-                <p className="text-foreground-muted">You need a second branch first, to try an idea without touching main.</p>
+                <p className="text-foreground-muted">You need a variation first, to try an idea without touching the Original Mix.</p>
             ) : (
                 <form id="new-proposal" onSubmit={onSubmit} className="flex flex-col gap-5">
                     <p className="text-foreground-muted">
-                        Ask for your work to be brought into another branch. Nothing changes until it&apos;s accepted.
+                        Ask for your variation to be brought into the Original Mix or another variation. Nothing changes until it&apos;s accepted.
                     </p>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Select label="From" options={options} value={sourceId} onChange={setSourceId} />
                         <Select label="Into" options={options} value={targetId} onChange={setTargetId} />
                     </div>
-                    {sourceId === targetId && <p className="-mt-2 text-sm text-foreground-muted">Pick two different branches.</p>}
+                    {sourceId === targetId && <p className="-mt-2 text-sm text-foreground-muted">Pick two different variations.</p>}
                     <label className="flex flex-col gap-2">
                         <span className="caps-label text-foreground-muted">Title</span>
                         <Input
                             value={title}
                             maxLength={255}
-                            placeholder="e.g. Louder drop on the chorus"
+                            placeholder="Louder drop on the chorus"
                             onChange={(event) => setTitle(event.target.value)}
                         />
                     </label>

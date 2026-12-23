@@ -12,7 +12,7 @@ export function TopContributors({ contributors }: TopContributorsProps) {
     return (
         <section aria-labelledby="top-contributors" className="border border-line">
             <h2 id="top-contributors" className="border-b border-line px-5 py-4 text-lg font-bold">
-                Top contributors
+                Most active
             </h2>
             {contributors.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-foreground-muted">No contributors yet.</p>

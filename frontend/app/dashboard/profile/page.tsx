@@ -2,10 +2,10 @@
 
 import { ProjectPrint } from "@/components/ProjectPrint";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { genreLabel } from "@/lib/genres";
@@ -26,7 +26,21 @@ export default function ProfilePage() {
     if (error) {
         return <ErrorState error={error} title="Couldn't load your profile" onRetry={() => refetch()} className="mx-auto mt-12 max-w-xl" />;
     }
-    if (!user) return <div aria-hidden="true" className="mx-auto h-64 max-w-7xl bg-foreground/[0.04]" />;
+    if (!user) {
+        // the same frame as the header below, so nothing jumps when it fills in
+        return (
+            <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-12">
+                <div className="flex items-center gap-8 border-b border-line pb-10">
+                    <div className="size-28 shrink-0 bg-foreground/[0.04] sm:size-36" />
+                    <div className="flex flex-col gap-4">
+                        <div className="h-14 w-72 max-w-full bg-foreground/[0.04]" />
+                        <div className="h-4 w-48 bg-foreground/[0.04]" />
+                    </div>
+                </div>
+                <div className="h-64 bg-foreground/[0.04]" />
+            </div>
+        );
+    }
 
     const owned = projects.filter((project) => project.owner_id === user.id);
     const shared = projects.filter((project) => project.owner_id !== user.id);
@@ -76,21 +90,18 @@ export default function ProfilePage() {
                         <h2 id="recent-projects" className="font-display text-2xl font-extrabold lining-nums uppercase">
                             Recent projects
                         </h2>
-                        <Link href="/dashboard/projects" className={linkClasses}>
-                            All projects
-                            <ArrowRight size={12} aria-hidden="true" />
-                        </Link>
+                        <DirectionLink href="/dashboard/projects">All projects</DirectionLink>
                     </div>
                     {recent.length === 0 ? (
-                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save in FL Studio and they show up here.</p>
+                        <p className="border border-line p-8 text-foreground-muted">No projects yet. Save a version from the plugin and they show up here.</p>
                     ) : (
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (
                                 <li key={project.id}>
-                                    {/* framed under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
+                                    {/* corner marks under the pointer, the name turning Lime at night; by day Ink, as Lime vanishes on white */}
                                     <Link
                                         href={`/projects?id=${project.id}`}
-                                        className="group flex h-full flex-col gap-3 border border-line p-5 hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-foreground dark:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]"
+                                        className="group relative flex h-full flex-col gap-3 border border-line p-5 lg:p-7"
                                     >
                                         <ProjectPrint id={project.id} className="profile-print" />
                                         <div className="flex items-center justify-between gap-3">
@@ -120,10 +131,10 @@ export default function ProfilePage() {
                         minCellWidth="8rem"
                         stats={[
                             { label: "Projects", value: owned.length },
-                            { label: "Collaborations", value: shared.length },
+                            { label: "Shared with you", value: shared.length },
                         ]}
                     />
-                    <section aria-labelledby="production-styles" className="flex flex-col gap-4 border border-line p-5">
+                    <section aria-labelledby="production-styles" className="flex flex-col gap-4 border border-line p-5 lg:p-7">
                         <div className="flex items-baseline justify-between gap-4">
                             <h2 id="production-styles" className="caps-label text-foreground-muted">
                                 Production styles

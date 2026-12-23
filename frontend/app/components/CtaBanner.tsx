@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { CONTAINER, WipeLink } from "./landing";
+import { CONTAINER } from "./landing";
 
 export default function CtaBanner() {
   const ref = useRef<HTMLElement>(null);
@@ -23,13 +23,10 @@ export default function CtaBanner() {
           style={reduceMotion ? undefined : { scale }}
           className="font-display origin-bottom-left text-[clamp(2.5rem,8vw,7.25rem)] leading-[0.88] font-extrabold tracking-[-0.04em] uppercase"
         >
-          Lâche le parfait.
+          Libère tes idées.
           <br />
-          Partage le&nbsp;feu.
+          Collabore sans limite.
         </motion.h2>
-        <WipeLink href="/register" variant="ink" size="lg">
-          Pose un stem +
-        </WipeLink>
       </div>
     </motion.section>
   );

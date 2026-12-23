@@ -24,10 +24,11 @@ import {
 } from "@/lib/queries";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
 import type { PullRequest } from "@/types/pullRequest";
-import { ProjectPageHeader } from "../components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/ProjectPageHeader";
 import { ProjectTabs, projectTabHref } from "../components/ProjectTabs";
 import { PullRequestDiff } from "../components/PullRequestDiff";
 import { ProposalStatus, branchLabel } from "../components/PullRequestList";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 function ClosedLine({ pullRequest }: { pullRequest: PullRequest }) {
     if (!pullRequest.closed_at) return null;
@@ -127,16 +128,16 @@ function PullRequestChanges({ projectId, pullRequest }: { projectId: string; pul
         return <PullRequestDiff pullRequestId={pullRequest.id} targetName={targetName} sourceName={branchLabel(pullRequest.source_branch)} />;
     }
     if (pullRequest.status === "CLOSED") {
-        return <p className="border border-line p-5 text-foreground-muted">This proposal was declined: nothing was changed.</p>;
+        return <p className="border border-line p-5 text-foreground-muted lg:p-7">This proposal was declined: nothing was changed.</p>;
     }
     return (
-        <p className="border border-line p-5 text-foreground-muted">
+        <p className="border border-line p-5 text-foreground-muted lg:p-7">
             {`The accepted changes are a version in the history of ${targetName}. `}
             <Link
                 href={`/projects/history?id=${projectId}&branch_id=${pullRequest.target_branch_id}`}
                 className="font-bold text-foreground underline underline-offset-4 hover:no-underline"
             >
-                See the history
+                See history
             </Link>
         </p>
     );
@@ -151,7 +152,7 @@ function PullRequestContent({ projectId, pullRequestId }: { projectId: string; p
     const author = pullRequest.author?.username ?? "Someone";
     return (
         <>
-            <section aria-labelledby="proposal-title" className="flex flex-col gap-5 border border-line p-5 sm:p-6">
+            <section aria-labelledby="proposal-title" className="flex flex-col gap-5 border border-line p-5 sm:p-6 lg:p-8">
                 <ProposalStatus status={pullRequest.status} />
                 <h2 id="proposal-title" className="text-2xl font-extrabold break-words">
                     {pullRequest.title}
@@ -188,18 +189,20 @@ function PullRequestPageContent() {
     const project = summary?.summary.project;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
             {project ? (
                 <ProjectPageHeader
                     projectId={projectId}
                     ownerUsername={project.owner.username}
                     projectName={project.name}
-                    branchName={summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? "main"}
+                    branchName={branchDisplayName(
+                        summary.summary.branches.find((branch) => branch.id === summary.branchId)?.name ?? MAIN_BRANCH,
+                    )}
                     description={project.description || ""}
                     versionCount={activity?.total_versions}
                 />
             ) : (
-                <div aria-hidden="true" className="h-24 w-2/3 bg-foreground/[0.04]" />
+                <ProjectPageHeaderSkeleton />
             )}
             <ProjectTabs projectId={projectId} active="pull-requests" showSettings={currentUser?.id === project?.owner.id} />
             <Link

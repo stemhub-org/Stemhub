@@ -40,7 +40,7 @@ describe("NewPullRequestDialog (propose a branch)", () => {
     it("asks for a second branch when the project has only one", () => {
         renderForm([main]);
 
-        expect(screen.getByText("You need a second branch first, to try an idea without touching main.")).toBeTruthy();
+        expect(screen.getByText("You need a variation first, to try an idea without touching the Original Mix.")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Send proposal" })).toBeNull();
     });
 
@@ -48,10 +48,10 @@ describe("NewPullRequestDialog (propose a branch)", () => {
         renderForm([main, feature]);
         fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Louder drop" } });
 
-        expect(screen.getByRole("combobox", { name: "Into" }).textContent).toContain("main");
+        expect(screen.getByRole("combobox", { name: "Into" }).textContent).toContain("Original Mix");
         expect(submit().disabled).toBe(false);
 
-        pickBranch("From", "main");
+        pickBranch("From", "Original Mix");
         expect(submit().disabled).toBe(true);
     });
 
@@ -64,9 +64,9 @@ describe("NewPullRequestDialog (propose a branch)", () => {
         fireEvent.click(screen.getByRole("combobox", { name: "From" }));
         expect(screen.getByRole("option", { name: "drop-plus-fort" }).getAttribute("aria-selected")).toBe("true");
 
-        pickOption("main");
+        pickOption("Original Mix");
         expect(screen.queryByRole("listbox")).toBeNull();
-        expect(screen.getByRole("combobox", { name: "From" }).textContent).toContain("main");
+        expect(screen.getByRole("combobox", { name: "From" }).textContent).toContain("Original Mix");
     });
 
     it("sends the proposal and hands it back", async () => {

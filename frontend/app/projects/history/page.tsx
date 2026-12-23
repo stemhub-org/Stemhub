@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useBranchesDiffHistory, useCurrentUser, useProjectActivity, usePullRequests, useProjectSummary } from "@/lib/queries";
-import { ProjectPageHeader } from "../components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "../components/ProjectPageHeader";
 import { ProjectTabs } from "../components/ProjectTabs";
 import type { Zoom } from "./arrangement";
 import { ArrangementView, type HistoryLane } from "./components/ArrangementView";
 import { BranchVersions } from "./components/BranchVersions";
 import { VersionDetail } from "./components/VersionDetail";
+import { branchDisplayName, MAIN_BRANCH, variationCountLabel } from "@/lib/branchName";
 
 const ZOOMS = [
     { value: "days", label: "Days" },
@@ -19,9 +20,11 @@ const ZOOMS = [
 
 function PageSkeleton() {
     return (
-        <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
-            <div className="h-24 w-2/3 bg-foreground/[0.04]" />
-            <div className="h-11 border-b border-line" />
+        <div aria-hidden="true" className="mx-auto flex max-w-7xl flex-col gap-12">
+            <div className="flex flex-col gap-8">
+                <ProjectPageHeaderSkeleton />
+                <div className="h-11 border-b border-line" />
+            </div>
             <div className="h-72 bg-foreground/[0.04]" />
         </div>
     );
@@ -61,7 +64,7 @@ function ProjectHistory({
 
     // main on top, then the other branches in the order they were made
     const branches = [...(summaryQuery.data?.summary.branches ?? [])].sort(
-        (a, b) => Number(b.name === "main") - Number(a.name === "main") || a.created_at.localeCompare(b.created_at),
+        (a, b) => Number(b.name === MAIN_BRANCH) - Number(a.name === MAIN_BRANCH) || a.created_at.localeCompare(b.created_at),
     );
     const histories = useBranchesDiffHistory(branches.map((branch) => branch.id));
 
@@ -102,12 +105,12 @@ function ProjectHistory({
     const comparedTo = selected?.lane.versions?.find(({ entry }) => entry.version.id === selected.version.entry.compared_to_version_id);
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
             <ProjectPageHeader
                 projectId={projectId}
                 ownerUsername={project.owner.username}
                 projectName={project.name}
-                branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? "main"}
+                branchName={selected?.lane.branch.name ?? requestedLane?.branch.name ?? MAIN_BRANCH}
                 description={project.description || ""}
                 versionCount={activity?.total_versions}
             />
@@ -117,14 +120,14 @@ function ProjectHistory({
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
                     <p className="text-lg font-bold">No versions yet.</p>
                     <p className="max-w-md text-foreground-muted">
-                        Save from the StemHub plugin in FL Studio: each version shows up here, on its branch.
+                        Save from the StemHub plugin in FL Studio: each version shows up here, on its variation.
                     </p>
                 </section>
             ) : (
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="caps-label text-foreground-muted tabular-nums">
-                            {lanes.length} {lanes.length === 1 ? "branch" : "branches"} · {allVersions.length}{" "}
+                            {variationCountLabel(lanes.map((lane) => lane.branch.name))} · {allVersions.length}{" "}
                             {allVersions.length === 1 ? "version" : "versions"}
                         </p>
                         <ChoiceChips legend="Zoom" hideLegend variant="joined" options={ZOOMS} value={zoom} onChange={setZoom} />
@@ -137,7 +140,7 @@ function ProjectHistory({
                 <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
                     <VersionDetail key={selectedId} version={selected.version} branchName={selected.lane.branch.name} comparedToLabel={comparedTo?.label} />
                     <BranchVersions
-                        branchName={selected.lane.branch.name}
+                        branchName={branchDisplayName(selected.lane.branch.name)}
                         versions={selected.lane.versions ?? []}
                         selectedId={selectedId}
                         onSelect={setChosenId}

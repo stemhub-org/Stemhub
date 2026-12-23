@@ -33,7 +33,7 @@ export default function AdminPlatformPage() {
     }
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12">
             <header className="flex flex-col gap-3">
                 <p className="caps-label text-foreground-muted">Admin · the whole of StemHub</p>
                 <h1 className="font-display text-title font-extrabold lining-nums uppercase">Platform</h1>

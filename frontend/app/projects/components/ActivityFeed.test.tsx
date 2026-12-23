@@ -38,7 +38,7 @@ describe("ActivityFeed", () => {
     it("lists what happened, grouped by day", async () => {
         renderFeed(() => json({ items: [saved("v1", "Faster hi-hats")], next_cursor: null }));
 
-        expect(await screen.findByText("jb saved a version on main")).toBeTruthy();
+        expect(await screen.findByText("jb saved a version on Original Mix")).toBeTruthy();
         expect(screen.getByText("Faster hi-hats")).toBeTruthy();
         expect(screen.getByText("FL Studio · beat.flp")).toBeTruthy();
         expect(screen.getByText("Today")).toBeTruthy();
@@ -63,13 +63,13 @@ describe("ActivityFeed", () => {
         const fetchMock = renderFeed(() => json({ items: [], next_cursor: null }));
         await screen.findByText("Nothing has happened in this project yet.");
 
-        fireEvent.click(screen.getByRole("button", { name: "Branches" }));
+        fireEvent.click(screen.getByRole("button", { name: "Variations" }));
 
         await waitFor(() => {
             const urls = fetchMock.mock.calls.map(([url]) => new URL(url));
             expect(urls.some((url) => url.searchParams.getAll("types").join() === "branch_created,branch_deleted")).toBe(true);
         });
-        expect(screen.getByRole("button", { name: "Branches" }).getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByRole("button", { name: "Variations" }).getAttribute("aria-pressed")).toBe("true");
         expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
     });
 

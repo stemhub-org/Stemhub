@@ -129,6 +129,67 @@
   }
 }
 
+/* keyboard focus as four corner marks closing in, like a selection; the element must be positioned.
+   Ink by day, Lime at night (the accent). Fields keep their own outline: they can't hold a ::before.
+   --focus-inset moves the marks inside when a parent clips its overflow. */
+@utility focus-corners {
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::before {
+    content: "";
+    position: absolute;
+    inset: var(--focus-inset, -5px);
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--accent) 0 0) top left / 8px 1.5px,
+      linear-gradient(var(--accent) 0 0) top left / 1.5px 8px,
+      linear-gradient(var(--accent) 0 0) top right / 8px 1.5px,
+      linear-gradient(var(--accent) 0 0) top right / 1.5px 8px,
+      linear-gradient(var(--accent) 0 0) bottom left / 8px 1.5px,
+      linear-gradient(var(--accent) 0 0) bottom left / 1.5px 8px,
+      linear-gradient(var(--accent) 0 0) bottom right / 8px 1.5px,
+      linear-gradient(var(--accent) 0 0) bottom right / 1.5px 8px;
+    background-repeat: no-repeat;
+    animation: corners-in 0.3s var(--ease-snap);
+  }
+}
+
+@keyframes corners-in {
+  from {
+    inset: calc(var(--focus-inset, -5px) - 6px);
+    opacity: 0;
+  }
+}
+
+/* RollingNumber: the old figure leaves upwards, the new one rises from below */
+@keyframes roll-out {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes roll-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* a loader's playhead: each step lights up as the head passes (see LoadingSteps) */
+@keyframes playhead {
+  0%,
+  6.25% {
+    background-color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-corners:focus-visible::before {
+    animation: none;
+  }
+}
+
 @utility caps-label {
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);

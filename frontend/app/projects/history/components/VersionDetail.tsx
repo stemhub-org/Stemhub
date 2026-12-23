@@ -23,7 +23,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
     const changes = changeCountOf(entry);
 
     return (
-        <section aria-labelledby="version-detail" className="flex min-w-0 flex-col gap-6 border border-line p-5 sm:p-6">
+        <section aria-labelledby="version-detail" className="flex min-w-0 flex-col gap-6 border border-line p-5 sm:p-6 lg:p-8">
             <div className="flex min-w-0 flex-col gap-3">
                 <Badge tone="inverse" className="w-fit">
                     {label} · {branchName}
@@ -48,7 +48,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
                         : `Mixer · ${changes} ${changes === 1 ? "change" : "changes"}${comparedToLabel ? ` since ${comparedToLabel}` : ""}`}
                 </h3>
                 {entry.status === "initial" && (
-                    <p className="text-foreground-muted">First version on this branch, nothing to compare it with yet.</p>
+                    <p className="text-foreground-muted">First version on this variation, nothing to compare it with yet.</p>
                 )}
                 {entry.status === "unsupported" && (
                     <p className="text-foreground-muted">{entry.status_message || "No mixer comparison for this version."}</p>
@@ -76,7 +76,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
             </div>
 
             <p className="border-t border-line pt-4 text-sm text-foreground-muted">
-                {label} is safe on StemHub. To work from it again, restore it from the StemHub plugin in FL Studio.
+                {label} is safe on StemHub. To work from it again, reopen it from the StemHub plugin in FL Studio.
             </p>
         </section>
     );

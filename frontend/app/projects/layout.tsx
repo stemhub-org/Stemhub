@@ -5,7 +5,9 @@ import { TermsGate } from "@/components/TermsGate";
 export default function ProjectsLayout({ children }: { children: ReactNode }) {
     return (
         <TermsGate>
-            <AppShell>{children}</AppShell>
+            <AppShell>
+                <div className="p-6 lg:p-8">{children}</div>
+            </AppShell>
         </TermsGate>
     );
 }

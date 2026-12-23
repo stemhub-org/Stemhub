@@ -29,7 +29,7 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
         toggleActive.mutate(user.id, {
             onSuccess: () => {
                 setDeactivating(null);
-                toast.success(user.is_active ? `${user.username} can no longer sign in.` : `${user.username} can sign in again.`);
+                toast.success(user.is_active ? `${user.username} can no longer log in.` : `${user.username} can log in again.`);
             },
             onError: (error) => toast.error(errorMessage(error, "Couldn't change this account.")),
         });

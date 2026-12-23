@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { initialsOf } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import type { VersionWithAuthor } from "@/types/project";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
+import { branchDisplayName } from "@/lib/branchName";
 
 interface RecentVersionsProps {
     versions: VersionWithAuthor[];
@@ -22,13 +23,7 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                 <h2 id="recent-versions" className="text-lg font-bold">
                     Recent versions
                 </h2>
-                <Link
-                    href={historyHref}
-                    className="flex items-center gap-1.5 caps-label text-foreground-muted transition-colors duration-150 hover:text-foreground dark:hover:text-accent"
-                >
-                    View history
-                    <ArrowRight size={12} aria-hidden="true" />
-                </Link>
+                <DirectionLink href={historyHref}>See history</DirectionLink>
             </div>
             {versions.length === 0 ? (
                 <p className="px-5 py-8 text-sm text-foreground-muted">No versions yet.</p>
@@ -57,7 +52,7 @@ export function RecentVersions({ versions, projectId, branchId }: RecentVersions
                                     </div>
                                     <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-foreground-muted">
                                         <span>{authorName}</span>
-                                        <span>· {version.branch_name}</span>
+                                        <span>· {branchDisplayName(version.branch_name)}</span>
                                         <time dateTime={version.created_at} title={formatDateTime(version.created_at)}>
                                             · {formatTimeAgo(version.created_at)}
                                         </time>

@@ -115,7 +115,7 @@ describe("ProjectSettings", () => {
         fireEvent.click(screen.getByRole("radio", { name: "Public" }));
         fireEvent.click(save);
 
-        expect(await screen.findByText("Project saved.")).toBeTruthy();
+        expect(await screen.findByText("Changes saved.")).toBeTruthy();
         expect(JSON.parse(sent(fetch, "PUT")?.[1].body as string)).toEqual({ name: "Night Bus II", is_public: true });
     });
 

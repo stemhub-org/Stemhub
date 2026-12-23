@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { errorMessage } from "@/lib/api";
 import {
+    COLLABORATOR_ROLES,
     useCollaborators,
     useDeleteProject,
     useInviteCollaborator,
@@ -32,12 +33,6 @@ interface ProjectSettingsProps {
 }
 
 const sinceOf = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-const ROLES = [
-    { value: "Viewer", label: "Viewer", hint: "Listens and downloads" },
-    { value: "Editor", label: "Editor", hint: "Also saves versions and proposes branches" },
-    { value: "Admin", label: "Admin", hint: "Also accepts proposals into main" },
-] as const;
 
 /** The owner's controls: the project's details, who works on it, and deleting it. */
 export function ProjectSettings({ project, currentUserId }: ProjectSettingsProps) {
@@ -86,8 +81,8 @@ function DetailsSection({ project }: { project: ProjectDetail }) {
         event.preventDefault();
         if (!changed || !name.trim()) return;
         updateProject.mutate(changes, {
-            onSuccess: () => toast.success("Project saved."),
-            onError: (error) => toast.error(errorMessage(error, "Couldn't save the project")),
+            onSuccess: () => toast.success("Changes saved."),
+            onError: (error) => toast.error(errorMessage(error, "Couldn't save your changes")),
         });
     };
 
@@ -199,7 +194,7 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
                         placeholder="Their StemHub username"
                     />
                 </label>
-                <Select label="Access" options={ROLES} value={role} onChange={setRole} />
+                <Select label="Access" options={COLLABORATOR_ROLES} value={role} onChange={setRole} />
                 <Button type="submit" icon={<UserPlus size={16} aria-hidden="true" />} loading={invite.isPending} disabled={!username.trim()}>
                     Invite
                 </Button>

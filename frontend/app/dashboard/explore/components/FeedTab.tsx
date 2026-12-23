@@ -24,7 +24,7 @@ export function FeedTab() {
                         <li key={item.id} className="border-b border-line last:border-b-0">
                             <Link
                                 href={`/projects?id=${item.project_id}`}
-                                className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+                                className="group relative flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03]"
                             >
                                 <ProjectPrint id={item.project_id} />
                                 <p className="min-w-0 flex-1 break-words text-sm">
@@ -45,8 +45,8 @@ export function FeedTab() {
             </Panel>
 
             <Panel
-                title="Changelog"
-                aside="What's new on StemHub"
+                title="What's new"
+                aside="Updates from the StemHub team"
                 status={changelog}
                 isEmpty={changelog.data?.length === 0}
                 empty="No update posted yet."

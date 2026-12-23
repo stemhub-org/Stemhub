@@ -37,7 +37,7 @@ describe("ProjectPage", () => {
 
         renderPage();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("No project ID provided");
+        expect((await screen.findByRole("alert")).textContent).toContain("This project link doesn't work");
     });
 
     it("shows why the project failed to load and retries it", async () => {
@@ -98,7 +98,7 @@ describe("ProjectPage", () => {
         renderPage();
 
         expect(await screen.findByRole("heading", { name: "Activity" })).toBeTruthy();
-        expect(await screen.findByText("Branch main was created")).toBeTruthy();
+        expect(await screen.findByText("Variation Original Mix was created")).toBeTruthy();
     });
 
     describe("tabs", () => {

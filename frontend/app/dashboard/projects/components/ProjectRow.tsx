@@ -22,7 +22,7 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
     return (
         <Link
             href={`/projects?id=${project.id}`}
-            className="group flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-background-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+            className="group relative flex items-center gap-6 px-5 py-4 transition-colors duration-150 hover:bg-foreground/[0.03]"
         >
             <ProjectPrint id={project.id} />
             <div className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ export function ProjectRow({ project, shared, recentSaves, versions }: ProjectRo
                     steps={recentSaves ? toLevels(recentSaves) : new Array<number>(METER_DAYS).fill(0)}
                     label={`${saves} versions saved in the last ${METER_DAYS} days`}
                 />
-                <span className="caps-label text-foreground-muted">{recentSaves ? `${saves} saves · ${METER_DAYS} days` : " "}</span>
+                <span className="caps-label text-foreground-muted">{recentSaves ? `${saves} ${saves === 1 ? "version" : "versions"} · ${METER_DAYS} days` : " "}</span>
             </div>
         </Link>
     );

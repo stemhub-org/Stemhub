@@ -70,7 +70,7 @@ describe("ProfilePage", () => {
         expect(await screen.findByText("Night Drive")).toBeTruthy();
         expect(screen.queryByText("Trashed")).toBeNull();
         expect(screen.getByText("Projects").nextElementSibling?.textContent).toBe("1");
-        expect(screen.getByText("Collaborations").nextElementSibling?.textContent).toBe("1");
+        expect(screen.getByText("Shared with you").nextElementSibling?.textContent).toBe("1");
     });
 
     it("shows the error with a retry instead of sending the user to /login", async () => {

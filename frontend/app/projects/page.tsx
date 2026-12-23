@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { AudioUploadButton } from "./components/AudioUploadButton";
-import { ProjectPageHeader } from "./components/ProjectPageHeader";
+import { ProjectPageHeader, ProjectPageHeaderSkeleton } from "./components/ProjectPageHeader";
 import { ProjectTabs, type ProjectTab } from "./components/ProjectTabs";
 import { BranchPicker } from "./components/BranchPicker";
 import { ProjectAudioPlayer } from "./components/ProjectAudioPlayer";
@@ -21,6 +21,8 @@ import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ToastProvider";
 import { rememberProject } from "@/lib/recentProjects";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { LoadingSteps } from "@/components/ui/LoadingSteps";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean, loadError: string | null): string {
     if (!hasVersion) return "No versions yet";
@@ -31,7 +33,7 @@ function formatFileCount(hasVersion: boolean, count: number, isLoading: boolean,
 
 function FullPageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
     return (
-        <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div className="flex min-h-[60vh] items-center justify-center">
             <ErrorState title="Couldn't load this project" error={error} onRetry={onRetry} className="max-w-md" />
         </div>
     );
@@ -45,7 +47,7 @@ function ProjectPageContent() {
     const params = useSearchParams();
     const projectId = params.get("id");
     if (!projectId) {
-        return <FullPageError error={new Error("No project ID provided. Add ?id=<project-uuid> to the URL.")} />;
+        return <FullPageError error={new Error("This project link doesn't work. Go back to your projects.")} />;
     }
     // Keyed so that opening another project starts from a clean state (branch, player).
     return <ProjectOverview key={projectId} projectId={projectId} tab={tabOf(params.get("tab"))} />;
@@ -75,7 +77,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             if (branchId === summaryQuery.data?.branchId) setRequestedBranchId(null);
             await refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Failed to delete branch"));
+            toast.error(errorMessage(err, "Couldn't delete the variation"));
         }
     };
 
@@ -88,17 +90,21 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             setRequestedBranchId(createdBranch.id);
             void refreshProject();
         } catch (err) {
-            toast.error(errorMessage(err, "Failed to create branch"));
+            toast.error(errorMessage(err, "Couldn't create the variation"));
             throw err;
         }
     };
 
     if (summaryQuery.isPending) {
         return (
-            <div aria-busy="true" aria-label="Loading project" className="flex flex-col gap-8 p-6 lg:p-8">
-                <div className="h-24 max-w-xl bg-foreground/[0.04]" />
-                <div className="h-11 bg-foreground/[0.04]" />
-                <div className="h-96 bg-foreground/[0.04]" />
+            <div aria-busy="true" className="mx-auto flex max-w-7xl flex-col gap-12">
+                <div className="flex flex-col gap-8">
+                    <ProjectPageHeaderSkeleton />
+                    <div className="h-11 bg-foreground/[0.04]" />
+                </div>
+                <div className="flex h-96 items-center justify-center bg-foreground/[0.04]">
+                    <LoadingSteps label="Loading project" />
+                </div>
             </div>
         );
     }
@@ -110,7 +116,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     const { summary, branchId: selectedBranchId } = summaryQuery.data;
     const isRefreshing = summaryQuery.isFetching;
     const currentUserId = currentUser?.id ?? null;
-    const selectedBranchName = summary.branches.find((branch) => branch.id === selectedBranchId)?.name || "main";
+    const selectedBranchName = branchDisplayName(summary.branches.find((branch) => branch.id === selectedBranchId)?.name || MAIN_BRANCH);
     const latestVersion = summary.recent_versions?.[0];
     const hasVersion = Boolean(summary.latest_version_id);
     // While the summary refreshes (e.g. after a branch switch) the latest version
@@ -124,7 +130,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
     const activeTab = tab === "settings" && !isOwner ? "project" : tab;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:p-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8">
             <ProjectPageHeader
                 projectId={projectId}
                 ownerUsername={summary.project.owner.username}
@@ -150,8 +156,8 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
             {activeTab === "settings" && currentUserId && <ProjectSettings project={summary.project} currentUserId={currentUserId} />}
 
             {activeTab === "project" && (
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                    <div className="flex min-w-0 flex-col gap-6">
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+                    <div className="flex min-w-0 flex-col gap-8">
                         <div className="flex flex-wrap items-center gap-3">
                             <BranchPicker
                                 branches={summary.branches}
@@ -183,7 +189,7 @@ function ProjectOverview({ projectId, tab }: { projectId: string; tab: ProjectTa
                         <RecentVersions versions={summary.recent_versions} projectId={projectId} branchId={selectedBranchId || undefined} />
                     </div>
 
-                    <aside className="flex min-w-0 flex-col gap-6">
+                    <aside className="flex min-w-0 flex-col gap-8">
                         <ContributionActivity
                             dailyActivity={activity?.daily_activity || []}
                             totalVersions={activity?.total_versions || 0}

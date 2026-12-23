@@ -24,11 +24,12 @@ type ProjectTabsProps = {
     showSettings: boolean;
 };
 
+/** The project's tabs. */
 export function ProjectTabs({ projectId, active, showSettings }: ProjectTabsProps) {
     const tabs: ProjectTab[] = showSettings ? ["project", "history", "pull-requests", "settings"] : ["project", "history", "pull-requests"];
 
     return (
-        <nav aria-label="Project" className="flex overflow-x-auto border-b border-line [scrollbar-width:none]">
+        <nav aria-label="Project" className="relative flex overflow-x-auto border-b border-line [scrollbar-width:none]">
             {tabs.map((tab) => (
                 <Link
                     key={tab}

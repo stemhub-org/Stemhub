@@ -19,6 +19,7 @@ from .routers.projects import router as projects_router
 from .routers.project_models import router as project_models_router
 from .routers.pull_requests import router as pull_requests_router
 from .routers.stats import router as stats_router
+from .routers.users import router as users_router
 from .routers.versions import router as versions_router
 from .auth_purge import purge_auth_records_forever
 from .database import AsyncSessionLocal, engine
@@ -96,6 +97,7 @@ app.include_router(community_router)
 app.include_router(blobs_router)
 app.include_router(pull_requests_router)
 app.include_router(project_models_router)
+app.include_router(users_router)
 
 
 @app.get("/")

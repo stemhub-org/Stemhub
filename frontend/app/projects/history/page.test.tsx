@@ -94,9 +94,9 @@ describe("HistoryPage", () => {
 
         const arrangement = await screen.findByRole("group", { name: "Arrangement" });
         await within(arrangement).findByRole("button", { name: /^V1 on feature/ });
-        const names = within(arrangement).getAllByText(/^(main|feature)$/).map((node) => node.textContent);
-        expect(names).toEqual(["main", "feature"]);
-        expect(within(arrangement).getByRole("button", { name: /^V2 on main/ }).getAttribute("aria-pressed")).toBe("true");
+        const names = within(arrangement).getAllByText(/^(Original Mix|feature)$/).map((node) => node.textContent);
+        expect(names).toEqual(["Original Mix", "feature"]);
+        expect(within(arrangement).getByRole("button", { name: /^V2 on Original Mix/ }).getAttribute("aria-pressed")).toBe("true");
         expect(screen.getByRole("heading", { name: "Louder kick" })).toBeTruthy();
         expect(screen.getByText("Mixer · 2 changes")).toBeTruthy();
     });
@@ -113,12 +113,12 @@ describe("HistoryPage", () => {
     it("moves between versions with the arrow keys", async () => {
         serve();
         renderPage();
-        const newest = await screen.findByRole("button", { name: /^V2 on main/ });
+        const newest = await screen.findByRole("button", { name: /^V2 on Original Mix/ });
 
         fireEvent.keyDown(newest, { key: "ArrowLeft" });
         expect(await screen.findByRole("heading", { name: "First beat" })).toBeTruthy();
 
-        fireEvent.keyDown(screen.getByRole("button", { name: /^V1 on main/ }), { key: "ArrowDown" });
+        fireEvent.keyDown(screen.getByRole("button", { name: /^V1 on Original Mix/ }), { key: "ArrowDown" });
         expect(await screen.findByRole("heading", { name: "Faster tempo" })).toBeTruthy();
     });
 
@@ -147,6 +147,6 @@ describe("HistoryPage", () => {
         await screen.findByRole("heading", { name: "Louder kick" });
         const time = container.querySelector("section time");
         expect(time?.getAttribute("dateTime")).toBe("2026-11-08T10:00:00Z");
-        expect(time?.getAttribute("title")).toBe(new Date("2026-11-08T10:00:00Z").toLocaleString());
+        expect(time?.getAttribute("title")).toMatch(/^Nov 8, 2026 · \d\d:\d\d$/);
     });
 });

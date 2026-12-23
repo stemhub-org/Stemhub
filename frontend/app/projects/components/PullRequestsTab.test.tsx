@@ -46,7 +46,7 @@ describe("PullRequestsTab (proposals on screen)", () => {
     it("shows the proposals waiting for review first, with a count for each status", async () => {
         renderTab("u3", [], [pr("1", "OPEN"), pr("2", "OPEN"), pr("3", "MERGED"), pr("4", "CLOSED")]);
 
-        expect(await screen.findByRole("radio", { name: "Open 2" })).toBeTruthy();
+        expect(await screen.findByRole("radio", { name: "Waiting 2" })).toBeTruthy();
         expect(screen.getByRole("radio", { name: "Accepted 1" })).toBeTruthy();
         expect(screen.getByRole("radio", { name: "Declined 1" })).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(2);
@@ -58,9 +58,9 @@ describe("PullRequestsTab (proposals on screen)", () => {
     it("lets an Editor propose a branch in a dialog", async () => {
         renderTab("u2", [{ project_id: "p1", user_id: "u2", role: "Editor", created_at: "", user: null }]);
 
-        fireEvent.click(await screen.findByRole("button", { name: "Propose a branch" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Propose a variation" }));
 
-        expect(screen.getByRole("dialog", { name: "Propose a branch" })).toBeTruthy();
+        expect(screen.getByRole("dialog", { name: "Propose a variation" })).toBeTruthy();
         expect(screen.getByLabelText("Title")).toBeTruthy();
     });
 
@@ -68,6 +68,6 @@ describe("PullRequestsTab (proposals on screen)", () => {
         renderTab("u3", [{ project_id: "p1", user_id: "u3", role: "Viewer", created_at: "", user: null }]);
 
         expect(await screen.findByText("No proposals yet.")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Propose a branch" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Propose a variation" })).toBeNull();
     });
 });

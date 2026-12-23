@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { clockLabel as formatTime, usePlaybackPaint } from "@/lib/usePlaybackPaint";
+import { usePlaybackPaint } from "@/lib/usePlaybackPaint";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DevicePanel } from "@/components/ui/DevicePanel";
 import { DeviceScreen } from "@/components/ui/DeviceScreen";
-import { apiFetchResponse } from "@/lib/api";
+import { formatPlayTime, usePreview } from "@/lib/usePreview";
 import { cn } from "@/lib/utils";
-import { waveformOf } from "@/lib/waveform";
 import { PreviewDownload } from "./PreviewDownload";
 
 const BARS = 140;
@@ -19,38 +18,6 @@ function isTyping(target: EventTarget | null): boolean {
     // space already means something on these: typing, or pressing the focused control
     const controls = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
     return target.isContentEditable || controls.includes(target.tagName) || target.getAttribute("role") === "slider";
-}
-
-/** Loads a project's preview while mounted, and frees it on unmount. */
-function usePreview(projectId: string | null) {
-    const [failed, setFailed] = useState(false);
-    const [preview, setPreview] = useState<{ url: string | null; peaks: number[] | null }>({ url: null, peaks: null });
-
-    useEffect(() => {
-        if (!projectId) return;
-        let objectUrl: string | null = null;
-        let cancelled = false;
-
-        apiFetchResponse(`/projects/${projectId}/preview`)
-            .then((response) => response.blob())
-            .then(async (blob) => {
-                if (cancelled) return;
-                objectUrl = URL.createObjectURL(blob);
-                setPreview({ url: objectUrl, peaks: null });
-                const peaks = await waveformOf(blob, BARS);
-                if (!cancelled) setPreview({ url: objectUrl, peaks });
-            })
-            .catch(() => {
-                if (!cancelled) setFailed(true);
-            });
-
-        return () => {
-            cancelled = true;
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-        };
-    }, [projectId]);
-
-    return { ...preview, failed };
 }
 
 interface ProjectAudioPlayerProps {
@@ -72,7 +39,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [playError, setPlayError] = useState(false);
-    const { url, peaks, failed } = usePreview(projectId);
+    const { url, peaks, failed } = usePreview(projectId, BARS);
     const ready = projectId !== null && url !== null;
     const seekBar = usePlaybackPaint<HTMLDivElement>(audioRef, isPlaying, ready);
     const [volume, setVolume] = useState(1);
@@ -135,7 +102,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
             )}
             <DeviceScreen
                 status={projectId ? projectName || "Mixdown" : "No preview yet"}
-                meta={projectId ? `${formatTime(currentTime)} / ${formatTime(duration)}` : undefined}
+                meta={projectId ? `${formatPlayTime(currentTime)} / ${formatPlayTime(duration)}` : undefined}
             >
                 {projectId ? (
                     <div
@@ -146,7 +113,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                         aria-valuemin={0}
                         aria-valuemax={Math.round(duration)}
                         aria-valuenow={Math.round(currentTime)}
-                        aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                        aria-valuetext={`${formatPlayTime(currentTime)} of ${formatPlayTime(duration)}`}
                         onKeyDown={onSeekKey}
                         onPointerDown={(e) => {
                             if (ready && e.button === 0) e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -169,7 +136,7 @@ function PreviewPlayer({ projectId, projectName }: { projectId: string | null; p
                     >
                         {ready && hover !== null && (
                             <span className="cue" style={{ left: 100 * hover + "%" }}>
-                                {formatTime(hover * duration)}
+                                {formatPlayTime(hover * duration)}
                             </span>
                         )}
                         {["base", "played"].map((layer) => (

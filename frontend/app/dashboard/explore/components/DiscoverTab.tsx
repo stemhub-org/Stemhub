@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { Corners } from "@/components/ui/Corners";
 import { useExploreProducers, useExploreProjects } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { CreatorSort, Producer } from "@/types/explore";
@@ -39,6 +40,7 @@ export function DiscoverTab() {
                             <li key={project.id} className="border-r border-b border-line bg-background">
                                 <ProjectCard
                                     href={projectsAreExamples ? undefined : `/projects?id=${project.id}`}
+                                    lime={index === 0}
                                     className={cn(
                                         "flex h-full min-h-48 flex-col justify-between gap-6 p-5 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
                                         !projectsAreExamples && "hover:bg-background-secondary",
@@ -120,10 +122,12 @@ export function DiscoverTab() {
 }
 
 /** A link to the project, or a plain block for an example that leads nowhere. */
-function ProjectCard({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
+function ProjectCard({ href, lime = false, className, children }: { href?: string; lime?: boolean; className: string; children: ReactNode }) {
     if (!href) return <div className={className}>{children}</div>;
     return (
-        <Link href={href} className={className}>
+        <Link href={href} className={cn("group relative", className)}>
+            {/* on the Lime card the marks are Ink, so they still show */}
+            <Corners reveal className={lime ? "border-ink" : "border-foreground dark:border-primary"} />
             {children}
         </Link>
     );
