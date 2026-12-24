@@ -21,30 +21,40 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
 
     const onToggleAdmin = (user: AdminUser) =>
         toggleAdmin.mutate(user.id, {
-            onSuccess: () => toast.success(user.is_admin ? `${user.username} is no longer an admin.` : `${user.username} is now an admin.`),
-            onError: (error) => toast.error(errorMessage(error, "Couldn't change this role.")),
+            onSuccess: () => toast.success(user.is_admin ? `${user.username} n’est plus admin.` : `${user.username} est maintenant admin.`),
+            onError: (error) => toast.error(errorMessage(error, "Impossible de changer ce rôle.")),
         });
 
     const onToggleActive = (user: AdminUser) =>
         toggleActive.mutate(user.id, {
             onSuccess: () => {
                 setDeactivating(null);
-                toast.success(user.is_active ? `${user.username} can no longer log in.` : `${user.username} can log in again.`);
+                toast.success(user.is_active ? `${user.username} ne peut plus se connecter.` : `${user.username} peut se reconnecter.`);
             },
-            onError: (error) => toast.error(errorMessage(error, "Couldn't change this account.")),
+            onError: (error) => toast.error(errorMessage(error, "Impossible de modifier ce compte.")),
         });
 
     return (
-        // a phone scrolls the table sideways rather than squeezing the columns
-        <div className="overflow-x-auto border border-line">
+        // Stack account details and actions on narrow screens.
+        <div className="accounts overflow-x-auto border border-line">
             <table className="w-full min-w-[52rem] border-collapse">
                 <thead className="border-b border-line">
                     <tr>
-                        <th scope="col" className={headClasses}>User</th>
-                        <th scope="col" className={headClasses}>Email</th>
-                        <th scope="col" className={`${headClasses} text-right`}>Projects</th>
-                        <th scope="col" className={headClasses}>Status</th>
-                        <th scope="col" className={`${headClasses} text-right`}>Actions</th>
+                        <th scope="col" className={headClasses}>
+                            Utilisateur
+                        </th>
+                        <th scope="col" className={headClasses}>
+                            Email
+                        </th>
+                        <th scope="col" className={`${headClasses} text-right`}>
+                            Projets
+                        </th>
+                        <th scope="col" className={headClasses}>
+                            Statut
+                        </th>
+                        <th scope="col" className={`${headClasses} text-right`}>
+                            Actions
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -54,9 +64,14 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
                             <tr key={user.id} className="border-b border-line last:border-b-0">
                                 <td className="max-w-64 px-4 py-3">
                                     <div className="flex min-w-0 items-center gap-3">
-                                        <Avatar src={user.avatar_url} alt={user.username} name={user.username} className="size-8 shrink-0 object-cover" />
+                                        <Avatar
+                                            src={user.avatar_url}
+                                            alt={user.username}
+                                            name={user.username}
+                                            className="size-8 shrink-0 object-cover"
+                                        />
                                         <span title={user.username} className="truncate font-bold">
-                                            {user.username || <span className="font-normal text-foreground-muted">Unnamed account</span>}
+                                            {user.username || <span className="font-normal text-foreground-muted">Compte sans nom</span>}
                                         </span>
                                         {user.is_admin && <Badge tone="inverse">Admin</Badge>}
                                     </div>
@@ -64,25 +79,28 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
                                 <td className="max-w-64 truncate px-4 py-3 text-sm text-foreground-muted" title={user.email}>
                                     {user.email}
                                 </td>
-                                <td className="px-4 py-3 text-right text-sm tabular-nums">{user.project_count}</td>
+                                <td className="px-4 py-3 text-right text-sm tabular-nums">
+                                    {user.project_count}
+                                    <span className="sm:hidden"> projets</span>
+                                </td>
                                 <td className="px-4 py-3">
-                                    <StatusLed status={user.is_active ? "active" : "failed"} label={user.is_active ? "Active" : "Deactivated"} />
+                                    <StatusLed status={user.is_active ? "active" : "failed"} label={user.is_active ? "Actif" : "Désactivé"} />
                                 </td>
                                 <td className="px-4 py-3">
                                     {isYou ? (
-                                        <p className="text-right caps-label text-foreground-muted">You</p>
+                                        <p className="text-right caps-label text-foreground-muted">Toi</p>
                                     ) : (
                                         <div className="flex justify-end gap-1">
                                             <Button variant="ghost" size="sm" onClick={() => onToggleAdmin(user)}>
-                                                {user.is_admin ? "Remove admin" : "Make admin"}
+                                                {user.is_admin ? "Retirer admin" : "Nommer admin"}
                                             </Button>
                                             {user.is_active ? (
                                                 <Button variant="remove" size="sm" onClick={() => setDeactivating(user)}>
-                                                    Deactivate
+                                                    Désactiver
                                                 </Button>
                                             ) : (
                                                 <Button variant="ghost" size="sm" onClick={() => onToggleActive(user)}>
-                                                    Reactivate
+                                                    Réactiver
                                                 </Button>
                                             )}
                                         </div>
@@ -97,11 +115,11 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
             <Dialog
                 open={deactivating !== null}
                 onClose={() => setDeactivating(null)}
-                title="Deactivate account"
+                title="Désactiver le compte"
                 footer={
                     <>
                         <Button variant="ghost" onClick={() => setDeactivating(null)}>
-                            Cancel
+                            Annuler
                         </Button>
                         <Button
                             variant="danger"
@@ -109,14 +127,14 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
                             loading={toggleActive.isPending}
                             onClick={() => deactivating && onToggleActive(deactivating)}
                         >
-                            Deactivate
+                            Désactiver
                         </Button>
                     </>
                 }
             >
                 <p className="text-sm text-foreground-muted">
-                    <span className="font-bold text-foreground">{deactivating?.username}</span> won&apos;t be able to log in. Their projects stay
-                    as they are, and you can reactivate the account at any time.
+                    <span className="font-bold text-foreground">{deactivating?.username}</span> ne pourra plus se connecter. Ses
+                    projets restent tels quels, et tu peux réactiver le compte à tout moment.
                 </p>
             </Dialog>
         </div>

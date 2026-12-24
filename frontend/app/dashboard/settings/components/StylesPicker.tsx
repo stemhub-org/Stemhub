@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { GENRE_GROUPS, genreLabel } from "@/lib/genres";
+import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface StylesPickerProps {
@@ -31,18 +32,18 @@ export function StylesPicker({ open, selected, onClose, onChange }: StylesPicker
         <Dialog
             open={open}
             onClose={onClose}
-            title="Production styles"
+            title="Styles de production"
             className="max-w-3xl"
-            footer={<Button onClick={onClose}>Done · {selected.length} picked</Button>}
+            footer={<Button onClick={onClose}>Terminé · {plural(selected.length, "style")}</Button>}
         >
             <div className="flex flex-col gap-6">
                 <label className="relative block">
-                    <span className="sr-only">Find a style</span>
+                    <span className="sr-only">Trouver un style</span>
                     <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted" />
-                    <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a style" className="pl-9" />
+                    <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Trouver un style" className="pl-9" />
                 </label>
                 <div className="flex max-h-[50vh] flex-col gap-6 overflow-y-auto pr-1">
-                    {groups.length === 0 && <p className="text-sm text-foreground-muted">No style matches “{search.trim()}”.</p>}
+                    {groups.length === 0 && <p className="text-sm text-foreground-muted">Aucun style ne correspond à «&nbsp;{search.trim()}&nbsp;».</p>}
                     {groups.map((group) => (
                         <fieldset key={group.label} className="flex flex-col gap-3">
                             <legend className="mb-3 caps-label text-foreground-muted">{group.label}</legend>

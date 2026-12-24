@@ -12,7 +12,7 @@ interface BlockProps {
 export function Block({ title, aside, danger = false, children }: BlockProps) {
     const id = useId();
     return (
-        <section aria-labelledby={id} className="flex flex-col gap-5 border-b border-line py-8 first:pt-0 last:border-b-0">
+        <section aria-labelledby={id} data-danger={danger} className="preference-panel">
             <div className="flex flex-col gap-1">
                 <h2 id={id} className={cn("text-lg font-bold", danger && "text-signal-text")}>
                     {title}

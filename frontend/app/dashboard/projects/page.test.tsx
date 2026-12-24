@@ -43,7 +43,7 @@ describe("DashboardProjectsPage", () => {
         renderPage();
         await screen.findByText("Night Drive");
 
-        fireEvent.click(screen.getByRole("radio", { name: "Shared with you 1" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Partagés avec toi 1" }));
 
         expect(names()).toEqual(["Aurora Loop"]);
     });
@@ -52,7 +52,7 @@ describe("DashboardProjectsPage", () => {
         renderPage();
         await screen.findByText("Night Drive");
 
-        fireEvent.click(screen.getByRole("radio", { name: "Name" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Nom" }));
 
         expect(names()).toEqual(["Aurora Loop", "Basement Tapes", "Night Drive"]);
     });
@@ -61,9 +61,9 @@ describe("DashboardProjectsPage", () => {
         renderPage();
         await screen.findByText("Night Drive");
 
-        fireEvent.change(screen.getByPlaceholderText("Find a project"), { target: { value: "zzz" } });
+        fireEvent.change(screen.getByPlaceholderText("Trouver un projet"), { target: { value: "zzz" } });
 
-        expect(screen.getByRole("status").textContent).toContain("Nothing matches “zzz”");
+        expect(screen.getByRole("status").textContent).toContain("Aucun résultat pour «\u00a0zzz\u00a0»");
     });
 
     it("shows nothing fake: no followers, stars or favorite button", async () => {

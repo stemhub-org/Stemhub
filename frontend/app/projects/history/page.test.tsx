@@ -62,7 +62,7 @@ function serve(overrides: Record<string, () => Response> = {}) {
         vi.fn(async (url: string) => {
             const branch = Object.keys(histories).find((id) => url.includes(`/branches/${id}/`));
             if (branch) return overrides[branch]?.() ?? json(histories[branch]);
-            if (url.includes("pull-requests")) return json([]);
+            if (url.includes("pull-requests") || url.includes("collaborators")) return json([]);
             return json(summary);
         }),
     );
@@ -93,12 +93,12 @@ describe("HistoryPage", () => {
         renderPage();
 
         const arrangement = await screen.findByRole("group", { name: "Arrangement" });
-        await within(arrangement).findByRole("button", { name: /^V1 on feature/ });
-        const names = within(arrangement).getAllByText(/^(Original Mix|feature)$/).map((node) => node.textContent);
-        expect(names).toEqual(["Original Mix", "feature"]);
-        expect(within(arrangement).getByRole("button", { name: /^V2 on Original Mix/ }).getAttribute("aria-pressed")).toBe("true");
+        await within(arrangement).findByRole("button", { name: /^V1 de feature/ });
+        const names = within(arrangement).getAllByText(/^(Mix original|feature)$/).map((node) => node.textContent);
+        expect(names).toEqual(["Mix original", "feature"]);
+        expect(within(arrangement).getByRole("button", { name: /^V2 (de|du) mix original/i }).getAttribute("aria-pressed")).toBe("true");
         expect(screen.getByRole("heading", { name: "Louder kick" })).toBeTruthy();
-        expect(screen.getByText("Mixer · 2 changes")).toBeTruthy();
+        expect(screen.getByText(/^Mixeur · 2 changements/)).toBeTruthy();
     });
 
     it("starts on the branch given in the URL", async () => {
@@ -113,12 +113,12 @@ describe("HistoryPage", () => {
     it("moves between versions with the arrow keys", async () => {
         serve();
         renderPage();
-        const newest = await screen.findByRole("button", { name: /^V2 on Original Mix/ });
+        const newest = await screen.findByRole("button", { name: /^V2 (de|du) mix original/i });
 
         fireEvent.keyDown(newest, { key: "ArrowLeft" });
         expect(await screen.findByRole("heading", { name: "First beat" })).toBeTruthy();
 
-        fireEvent.keyDown(screen.getByRole("button", { name: /^V1 on Original Mix/ }), { key: "ArrowDown" });
+        fireEvent.keyDown(screen.getByRole("button", { name: /^V1 (de|du) mix original/i }), { key: "ArrowDown" });
         expect(await screen.findByRole("heading", { name: "Faster tempo" })).toBeTruthy();
     });
 
@@ -127,7 +127,7 @@ describe("HistoryPage", () => {
 
         renderPage();
 
-        expect(await screen.findByRole("button", { name: "Load feature again" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Recharger feature" })).toBeTruthy();
         expect(screen.getByRole("heading", { name: "Louder kick" })).toBeTruthy();
     });
 
@@ -136,7 +136,7 @@ describe("HistoryPage", () => {
 
         renderPage();
 
-        expect(await screen.findByText("No versions yet.")).toBeTruthy();
+        expect(await screen.findByText("Pas encore de version.")).toBeTruthy();
     });
 
     it("gives the exact save time on hover", async () => {
@@ -147,6 +147,6 @@ describe("HistoryPage", () => {
         await screen.findByRole("heading", { name: "Louder kick" });
         const time = container.querySelector("section time");
         expect(time?.getAttribute("dateTime")).toBe("2026-11-08T10:00:00Z");
-        expect(time?.getAttribute("title")).toMatch(/^Nov 8, 2026 · \d\d:\d\d$/);
+        expect(time?.getAttribute("title")).toMatch(/^08\/11\/2026 à \d\d:\d\d$/);
     });
 });

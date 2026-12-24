@@ -37,7 +37,7 @@ describe("ProjectPage", () => {
 
         renderPage();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("This project link doesn't work");
+        expect((await screen.findByRole("alert")).textContent).toContain("Ce lien ne mène à aucun projet");
     });
 
     it("shows why the project failed to load and retries it", async () => {
@@ -55,50 +55,29 @@ describe("ProjectPage", () => {
 
         renderPage();
 
-        expect((await screen.findByRole("alert")).textContent).toContain("Project not found");
+        expect((await screen.findByRole("alert")).textContent).toContain("Ce projet n’existe pas");
 
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
         await waitFor(() => expect(summaryCalls).toBe(2));
     });
 
-    it("shows the project's activity feed next to the overview", async () => {
-        const summary = {
-            project: { id: "p1", name: "Night Drive", description: null, owner: { id: "u1", username: "jb" } },
-            branches: [{ id: "b-main", name: "main" }],
-            recent_versions: [],
-            latest_version_id: null,
-            has_preview: false,
-        };
+    it("opens a public project on the song for someone who doesn't work on it", async () => {
+        const project = { id: "p1", name: "Night Drive", description: null, category: "House", is_public: true, owner: { id: "u1", username: "jb" } };
         vi.stubGlobal(
             "fetch",
             vi.fn(async (url: string) => {
-                if (url.includes("/summary")) return json(summary);
-                if (url.includes("/activity?")) {
-                    return json({
-                        items: [
-                            {
-                                id: "branch_created:b-main",
-                                type: "branch_created",
-                                occurred_at: new Date().toISOString(),
-                                actor: null,
-                                branch: { id: "b-main", name: "main", is_deleted: false },
-                                version: null,
-                                pull_request: null,
-                            },
-                        ],
-                        next_cursor: null,
-                    });
-                }
-                if (url.endsWith("/auth/me")) return json({ id: "u1", username: "jb" });
-                return json({});
+                if (url.includes("/summary")) return json({ project, branches: [], recent_versions: [], latest_version_id: null, has_preview: false });
+                if (url.endsWith("/auth/me")) return json({ id: "visitor", username: "visitor" });
+                return json([]);
             }),
         );
 
         renderPage();
 
-        expect(await screen.findByRole("heading", { name: "Activity" })).toBeTruthy();
-        expect(await screen.findByText("Variation Original Mix was created")).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "Night Drive" })).toBeTruthy();
+        expect(screen.queryByRole("navigation", { name: "Projet" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Propositions" })).toBeNull();
     });
 
     describe("tabs", () => {
@@ -115,18 +94,18 @@ describe("ProjectPage", () => {
                 vi.fn(async (url: string) => {
                     if (url.includes("/summary")) return json(summary);
                     if (url.endsWith("/auth/me")) return json({ id: me, username: me });
-                    if (url.includes("/pull-requests")) return json([]);
-                    return json({ items: [], next_cursor: null });
+                    if (url.includes("/activity")) return json({ daily_activity: [], total_versions: 2, total_contributors: 1 });
+                    return json([]);
                 }),
             );
 
-        it("link to their own URL, History included", async () => {
+        it("link to their own URL, Versions included", async () => {
             stubApi("u1");
             renderPage();
 
-            expect((await screen.findByRole("link", { name: "History" })).getAttribute("href")).toBe("/projects/history?id=p1");
-            expect(screen.getByRole("link", { name: "Proposals" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
-            expect(screen.getByRole("link", { name: /Project/ }).getAttribute("aria-current")).toBe("page");
+            expect((await screen.findByRole("link", { name: "Versions" })).getAttribute("href")).toBe("/projects/history?id=p1");
+            expect(screen.getByRole("link", { name: "Propositions" }).getAttribute("href")).toBe("/projects?id=p1&tab=pull-requests");
+            expect(screen.getByRole("link", { name: "Morceau" }).getAttribute("aria-current")).toBe("page");
         });
 
         it("open the tab named in the URL", async () => {
@@ -134,7 +113,7 @@ describe("ProjectPage", () => {
             stubApi("u1");
             renderPage();
 
-            expect((await screen.findByRole("link", { name: /Proposals/ })).getAttribute("aria-current")).toBe("page");
+            expect((await screen.findByRole("link", { name: /Propositions/ })).getAttribute("aria-current")).toBe("page");
         });
 
         it("keep Settings for the owner only", async () => {
@@ -142,9 +121,9 @@ describe("ProjectPage", () => {
             stubApi("u2");
             renderPage();
 
-            await screen.findByRole("link", { name: "History" });
-            await waitFor(() => expect(screen.queryByRole("link", { name: "Settings" })).toBeNull());
-            expect(screen.getByRole("link", { name: /Project/ }).getAttribute("aria-current")).toBe("page");
+            await screen.findByRole("link", { name: "Versions" });
+            await waitFor(() => expect(screen.queryByRole("link", { name: "Réglages" })).toBeNull());
+            expect(screen.getByRole("link", { name: "Morceau" }).getAttribute("aria-current")).toBe("page");
         });
     });
 });

@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { UserPlus } from "lucide-react";
-import { PROJECT_CATEGORIES, PROJECT_VISIBILITY } from "@/components/NewProjectModal";
+import { UserPlus, Globe2, LockKeyhole, SlidersHorizontal, Users, Trash2, type LucideIcon } from "lucide-react";
+import { PROJECT_VISIBILITY } from "@/components/NewProjectModal";
 import { useToast } from "@/components/ToastProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { errorMessage } from "@/lib/api";
+import { PROJECT_CATEGORIES } from "@/lib/categories";
 import {
     COLLABORATOR_ROLES,
     useCollaborators,
@@ -24,6 +25,7 @@ import {
     useUpdateProject,
     type CollaboratorRole,
 } from "@/lib/queries";
+import { formatDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Collaborator, ProjectDetail } from "@/types/project";
 
@@ -32,13 +34,13 @@ interface ProjectSettingsProps {
     currentUserId: string | null;
 }
 
-const sinceOf = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const roleLabel = (role: string) => COLLABORATOR_ROLES.find(({ value }) => value === role)?.label ?? role;
 
 /** The owner's controls: the project's details, who works on it, and deleting it. */
 export function ProjectSettings({ project, currentUserId }: ProjectSettingsProps) {
     if (project.owner.id !== currentUserId) return null;
     return (
-        <div className="flex flex-col">
+        <div className="settings-fields project-preferences">
             <DetailsSection project={project} />
             <CollaboratorsSection projectId={project.id} />
             <DangerZone project={project} />
@@ -47,15 +49,15 @@ export function ProjectSettings({ project, currentUserId }: ProjectSettingsProps
 }
 
 /** One row of the settings: what it is on the left, its fields on the right. */
-function Section({ title, aside, danger, children }: { title: string; aside: string; danger?: boolean; children: ReactNode }) {
+function Section({ icon: Icon, title, aside, danger, children }: { icon: LucideIcon; title: string; aside: string; danger?: boolean; children: ReactNode }) {
     return (
-        <section className="grid gap-x-12 gap-y-5 border-b border-line py-8 first:pt-0 last:border-b-0 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <div className="flex flex-col gap-2">
+        <section className="preference-panel" data-danger={danger}>
+            <div className="panel-intro">
+                <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
                 <h2 className={cn("text-lg font-bold", danger && "text-signal-text")}>{title}</h2>
-                {/* balanced lines, so a short sentence never ends on one lonely word */}
-                <p className="max-w-xs text-sm text-balance text-foreground-muted">{aside}</p>
+                <p className="text-sm text-foreground-muted">{aside}</p>
             </div>
-            <div className="flex max-w-3xl min-w-0 flex-col gap-5">{children}</div>
+            <div className="flex min-w-0 flex-col gap-5">{children}</div>
         </section>
     );
 }
@@ -80,32 +82,69 @@ function DetailsSection({ project }: { project: ProjectDetail }) {
         event.preventDefault();
         if (!changed || !name.trim()) return;
         updateProject.mutate(changes, {
-            onSuccess: () => toast.success("Changes saved."),
-            onError: (error) => toast.error(errorMessage(error, "Couldn't save your changes")),
+            onSuccess: () => toast.success("Modifications enregistrées."),
+            onError: (error) => toast.error(errorMessage(error, "Impossible d’enregistrer tes modifications")),
         });
     };
 
     return (
-        <Section title="Project" aside="Its name, what it is about, and who can find it.">
+        <Section icon={SlidersHorizontal} title="Détails du projet" aside="Choisis comment ton projet apparaît dans la liste.">
             <form onSubmit={onSubmit} className="flex flex-col gap-5">
                 <label className="flex flex-col gap-2">
-                    <span className="caps-label text-foreground-muted">Name</span>
+                    <span className="caps-label text-foreground-muted">Nom</span>
                     <Input required value={name} onChange={(event) => setName(event.target.value)} />
                 </label>
                 <label className="flex flex-col gap-2">
                     <span className="caps-label text-foreground-muted">Description</span>
                     <Textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
                 </label>
-                <ChoiceChips legend="Category" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
-                <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-                    <ChoiceChips legend="Visibility" variant="joined" options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
-                    <p className="pb-2 text-sm text-foreground-muted">
-                        {visibility === "public" ? "Anyone can find it in Explore." : "Only you and your collaborators."}
-                    </p>
+                <ChoiceChips legend="Catégorie" options={PROJECT_CATEGORIES} value={category} onChange={setCategory} />
+                <fieldset>
+                    <legend className="caps-label text-foreground-muted mb-2">Visibilité</legend>
+                    <div className="visibility-cards">
+                        {PROJECT_VISIBILITY.map(({ value, label }) => {
+                            const Icon = value === "private" ? LockKeyhole : Globe2;
+                            return (
+                                <label key={value}>
+                                    <input
+                                        type="radio"
+                                        name="visibility"
+                                        aria-label={label}
+                                        checked={visibility === value}
+                                        onChange={() => setVisibility(value)}
+                                    />
+                                    <Icon size={16} />
+                                    <strong>{label}</strong>
+                                    <small>{value === "private" ? "Toi et tes collaborateurs" : "Visible dans Explorer"}</small>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </fieldset>
+                <div className="save-row" data-dirty={changed}>
+                    {changed && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={updateProject.isPending}
+                            onClick={() => {
+                                setName(project.name);
+                                setDescription(project.description ?? "");
+                                setCategory(project.category);
+                                setVisibility(project.is_public ? "public" : "private");
+                            }}
+                        >
+                            Annuler
+                        </Button>
+                    )}
+                    <Button
+                        type="submit"
+                        disabled={!changed || !name.trim()}
+                        loading={updateProject.isPending}
+                    >
+                        Enregistrer
+                    </Button>
                 </div>
-                <Button type="submit" variant="secondary" className="self-start" disabled={!changed || !name.trim()} loading={updateProject.isPending}>
-                    Save changes
-                </Button>
             </form>
         </Section>
     );
@@ -127,7 +166,7 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
             { username: name, role },
             {
                 onSuccess: () => {
-                    toast.success(`${name} joined the project as ${role}.`);
+                    toast.success(`${name} a rejoint le projet (accès\u00a0: ${roleLabel(role)}).`);
                     setUsername("");
                 },
             },
@@ -135,10 +174,10 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
     };
 
     return (
-        <Section title="Collaborators" aside="They work on their own variation and propose it to you.">
-            <form onSubmit={onInvite} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+        <Section icon={Users} title="Collaborateurs" aside="Invite des producteurs et gère leurs accès.">
+            <form onSubmit={onInvite} className="invite-grid">
                 <label className="flex min-w-0 flex-col gap-2">
-                    <span className="caps-label text-foreground-muted">Invite by username</span>
+                    <span className="caps-label text-foreground-muted">Inviter par nom d’utilisateur</span>
                     {/* a search field, so browsers don't fill in the owner's own login */}
                     <Input
                         type="search"
@@ -152,49 +191,59 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
                             setUsername(event.target.value);
                             invite.reset();
                         }}
-                        placeholder="Their StemHub username"
+                        placeholder="Son nom d’utilisateur StemHub"
                     />
                 </label>
-                <Select label="Access" options={COLLABORATOR_ROLES} value={role} onChange={setRole} />
+                <Select label="Accès" options={COLLABORATOR_ROLES} value={role} onChange={setRole} />
                 <Button type="submit" icon={<UserPlus size={16} aria-hidden="true" />} loading={invite.isPending} disabled={!username.trim()}>
-                    Invite
+                    Inviter
                 </Button>
             </form>
             {invite.isError && (
                 <p role="alert" className="-mt-2 text-sm text-signal-text">
-                    {errorMessage(invite.error, "Couldn't invite this producer")}
+                    {errorMessage(invite.error, "Impossible d’inviter cette personne")}
                 </p>
             )}
 
             {collaborators.isError && (
-                <ErrorState title="Couldn't load the collaborators" error={collaborators.error} onRetry={() => void collaborators.refetch()} />
+                <ErrorState title="Impossible de charger les collaborateurs" error={collaborators.error} onRetry={() => void collaborators.refetch()} />
             )}
             {collaborators.isPending && <div aria-hidden="true" className="h-16 bg-foreground/[0.04]" />}
             {collaborators.data?.length === 0 && (
                 <p className="border border-dashed border-line px-4 py-6 text-sm text-foreground-muted">
-                    Nobody else on this project yet. Invite a producer by their StemHub username.
+                    Personne d’autre sur ce projet. Invite quelqu’un avec son nom d’utilisateur StemHub.
                 </p>
             )}
             {collaborators.data && collaborators.data.length > 0 && (
                 <ul className="border border-line">
                     {collaborators.data.map((collaborator) => {
-                        const name = collaborator.user?.username ?? "Unknown producer";
+                        const name = collaborator.user?.username ?? "Compte inconnu";
                         return (
-                            <li key={collaborator.user_id} className="flex min-h-16 flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+                            <li
+                                key={collaborator.user_id}
+                                className="flex min-h-16 flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0"
+                            >
                                 {/* on a phone, the role and Remove go under the name rather than squeezing it */}
                                 <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
-                                    <Avatar src={collaborator.user?.avatar_url} alt={name} name={name} className="size-9 shrink-0 object-cover" />
+                                    <Avatar
+                                        src={collaborator.user?.avatar_url}
+                                        alt={name}
+                                        name={name}
+                                        className="size-9 shrink-0 object-cover"
+                                    />
                                     <div className="flex min-w-0 flex-col">
                                         <span title={name} className="truncate text-sm font-bold">
                                             {name}
                                         </span>
-                                        <span className="text-xs whitespace-nowrap text-foreground-muted">Joined {sinceOf(collaborator.created_at)}</span>
+                                        <span className="text-xs whitespace-nowrap text-foreground-muted">
+                                            Membre depuis le {formatDate(collaborator.created_at)}
+                                        </span>
                                     </div>
                                 </div>
                                 <div className="ml-auto flex items-center gap-3">
-                                    <Badge>{collaborator.role}</Badge>
+                                    <Badge>{roleLabel(collaborator.role)}</Badge>
                                     <Button variant="remove" size="sm" onClick={() => setLeaving(collaborator)}>
-                                        Remove
+                                        Retirer
                                     </Button>
                                 </div>
                             </li>
@@ -211,13 +260,13 @@ function CollaboratorsSection({ projectId }: { projectId: string }) {
 function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string; collaborator: Collaborator | null; onClose: () => void }) {
     const toast = useToast();
     const remove = useRemoveCollaborator(projectId);
-    const name = collaborator?.user?.username ?? "this producer";
+    const name = collaborator?.user?.username ?? "cette personne";
 
     const onConfirm = () => {
         if (!collaborator) return;
         remove.mutate(collaborator.user_id, {
             onSuccess: () => {
-                toast.success(`${name} no longer has access.`);
+                toast.success(`${name} n’a plus accès au projet.`);
                 onClose();
             },
         });
@@ -227,24 +276,22 @@ function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string;
         <Dialog
             open={collaborator !== null}
             onClose={onClose}
-            title="Remove collaborator"
+            title="Retirer du projet"
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>
-                        Cancel
+                        Annuler
                     </Button>
                     <Button variant="danger" loading={remove.isPending} onClick={onConfirm}>
-                        Remove {name}
+                        Retirer {name}
                     </Button>
                 </>
             }
         >
-            <p className="text-foreground-muted">
-                {name} loses access to this project. The versions they saved stay in its history.
-            </p>
+            <p className="text-foreground-muted">{name} n’aura plus accès à ce projet. Ses versions restent dans l’historique.</p>
             {remove.isError && (
                 <p role="alert" className="mt-3 text-sm text-signal-text">
-                    {errorMessage(remove.error, "Couldn't remove this collaborator")}
+                    {errorMessage(remove.error, "Impossible de retirer cette personne")}
                 </p>
             )}
         </Dialog>
@@ -254,11 +301,18 @@ function RemoveDialog({ projectId, collaborator, onClose }: { projectId: string;
 function DangerZone({ project }: { project: ProjectDetail }) {
     const [confirming, setConfirming] = useState(false);
     return (
-        <Section title="Delete project" aside="Its versions, variations and proposals go with it. The files on your computer stay." danger>
-            <div className="flex flex-wrap items-center justify-between gap-4 border border-signal p-5">
-                <p className="min-w-0 font-bold">Delete {project.name} for everyone on it</p>
+        <Section
+            icon={Trash2}
+            title="Supprimer le projet"
+            aside="Toutes les versions, variantes et propositions seront supprimées. Tes fichiers locaux restent sur ton ordinateur."
+            danger
+        >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <p className="min-w-0 text-sm break-all">
+                    Supprimer <strong>{project.name}</strong> pour tout le monde
+                </p>
                 <Button variant="danger" className="border border-signal" onClick={() => setConfirming(true)}>
-                    Delete project
+                    Supprimer le projet
                 </Button>
             </div>
             {confirming && <DeleteDialog project={project} onClose={() => setConfirming(false)} />}
@@ -278,7 +332,7 @@ function DeleteDialog({ project, onClose }: { project: ProjectDetail; onClose: (
         if (!matches) return;
         deleteProject.mutate(undefined, {
             onSuccess: () => {
-                toast.success(`${project.name} was deleted.`);
+                toast.success(`${project.name} a été supprimé.`);
                 router.push("/dashboard/projects");
             },
         });
@@ -288,30 +342,43 @@ function DeleteDialog({ project, onClose }: { project: ProjectDetail; onClose: (
         <Dialog
             open
             onClose={onClose}
-            title="Delete project"
+            title="Supprimer le projet"
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>
-                        Cancel
+                        Annuler
                     </Button>
-                    <Button type="submit" form="delete-project" variant="danger" className="border border-signal" disabled={!matches} loading={deleteProject.isPending}>
-                        Delete forever
+                    <Button
+                        type="submit"
+                        form="delete-project"
+                        variant="danger"
+                        className="border border-signal"
+                        disabled={!matches}
+                        loading={deleteProject.isPending}
+                    >
+                        Supprimer définitivement
                     </Button>
                 </>
             }
         >
             <form id="delete-project" onSubmit={onConfirm} className="flex flex-col gap-4">
                 <p className="text-foreground-muted">
-                    Every version, branch and proposal of <strong className="text-foreground">{project.name}</strong> is deleted.
-                    The files on your computer are not touched.
+                    Toutes les versions, variantes et propositions de <strong className="text-foreground">{project.name}</strong> seront
+                    supprimées. Tes fichiers restent sur ton ordinateur.
                 </p>
                 <label className="flex flex-col gap-2">
-                    <span className="caps-label text-foreground-muted">Type the project name to confirm</span>
-                    <Input autoFocus autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={project.name} />
+                    <span className="caps-label text-foreground-muted">Écris le nom du projet pour confirmer</span>
+                    <Input
+                        autoFocus
+                        autoComplete="off"
+                        value={typed}
+                        onChange={(event) => setTyped(event.target.value)}
+                        placeholder={project.name}
+                    />
                 </label>
                 {deleteProject.isError && (
                     <p role="alert" className="text-sm text-signal-text">
-                        {errorMessage(deleteProject.error, "Couldn't delete the project")}
+                        {errorMessage(deleteProject.error, "Impossible de supprimer le projet")}
                     </p>
                 )}
             </form>

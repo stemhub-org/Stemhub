@@ -22,7 +22,7 @@ interface NewPullRequestDialogProps {
     onCreated: (pullRequest: PullRequest) => void;
 }
 
-/** Proposes bringing one branch into another; by default into main. Shown as a "proposal" in the app. */
+/** Proposes bringing one branch into another; by default into main. Shown as a "proposition" in the app. */
 export function NewPullRequestDialog({ open, onClose, ...rest }: NewPullRequestDialogProps) {
     if (!open) return null;
     return <NewPullRequestForm onClose={onClose} {...rest} />;
@@ -58,53 +58,53 @@ function NewPullRequestForm({ onClose, projectId, branches, onCreated }: Omit<Ne
         <Dialog
             open
             onClose={onClose}
-            title="Propose a variation"
+            title="Proposer une variante"
             footer={
                 enoughBranches && (
                     <>
                         <Button variant="ghost" onClick={onClose}>
-                            Cancel
+                            Annuler
                         </Button>
                         <Button type="submit" form="new-proposal" disabled={!canSubmit} loading={createPullRequest.isPending}>
-                            Send proposal
+                            Envoyer la proposition
                         </Button>
                     </>
                 )
             }
         >
             {!enoughBranches ? (
-                <p className="text-foreground-muted">You need a variation first, to try an idea without touching the Original Mix.</p>
+                <p className="text-foreground-muted">Crée d’abord une variante, pour tester une idée sans toucher au mix original.</p>
             ) : (
                 <form id="new-proposal" onSubmit={onSubmit} className="flex flex-col gap-5">
                     <p className="text-foreground-muted">
-                        Ask for your variation to be brought into the Original Mix or another variation. Nothing changes until it&apos;s accepted.
+                        Propose d’intégrer ta variante au mix original ou à une autre variante. Rien ne change tant qu’elle n’est pas acceptée.
                     </p>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Select label="From" options={options} value={sourceId} onChange={setSourceId} />
-                        <Select label="Into" options={options} value={targetId} onChange={setTargetId} />
+                        <Select label="De" options={options} value={sourceId} onChange={setSourceId} />
+                        <Select label="Vers" options={options} value={targetId} onChange={setTargetId} />
                     </div>
-                    {sourceId === targetId && <p className="-mt-2 text-sm text-foreground-muted">Pick two different variations.</p>}
+                    {sourceId === targetId && <p className="-mt-2 text-sm text-foreground-muted">Choisis deux variantes différentes.</p>}
                     <label className="flex flex-col gap-2">
-                        <span className="caps-label text-foreground-muted">Title</span>
+                        <span className="caps-label text-foreground-muted">Titre</span>
                         <Input
                             value={title}
                             maxLength={255}
-                            placeholder="Louder drop on the chorus"
+                            placeholder="Drop plus fort au refrain"
                             onChange={(event) => setTitle(event.target.value)}
                         />
                     </label>
                     <label className="flex flex-col gap-2">
-                        <span className="caps-label text-foreground-muted">What to listen for (optional)</span>
+                        <span className="caps-label text-foreground-muted">À écouter (facultatif)</span>
                         <Textarea
                             value={description}
                             rows={3}
-                            placeholder="What changed, and what should they listen for?"
+                            placeholder="Qu’est-ce qui change, et à quoi faire attention ?"
                             onChange={(event) => setDescription(event.target.value)}
                         />
                     </label>
                     {createPullRequest.isError && (
                         <p role="alert" className="text-sm text-signal-text">
-                            {errorMessage(createPullRequest.error, "Couldn't send the proposal")}
+                            {errorMessage(createPullRequest.error, "Impossible d’envoyer la proposition")}
                         </p>
                     )}
                 </form>

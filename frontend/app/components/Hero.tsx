@@ -1,147 +1,184 @@
 "use client";
+import { useState, useRef, useEffect } from "react";
 
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { FIGURE_BARS, FIGURE_HEAD, FIGURE_LIMBS, FIGURE_TORSO, FIGURE_VIEWBOX } from "./BrandMark";
-import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
-
-const headline = ["Fini", "les", "milliers", "de", ".zip", "sur", "ton", "ordi"];
-const values = ["Pas d'exports qui dorment sur votre ordi", "Pas de fichiers en pagaille", "Pas de drive", "Pas de stress"];
-
-// The logo figure, assembled in front of you: body first, limbs drawn out, and the
-// reaching arm last, right before it catches the three signal bars.
-function CatchFigure() {
-  return (
-    <svg viewBox={FIGURE_VIEWBOX} fill="currentColor" className="w-full max-w-[420px]" role="img" aria-label="La figure StemHub qui attrape un signal">
-      <motion.circle
-        {...FIGURE_HEAD}
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ delay: 0.9, duration: 0.5, ease: EASE_OUT }}
-      />
-      <motion.rect
-        {...FIGURE_TORSO}
-        initial={{ scaleY: 0 }}
-        animate={{ scaleY: 1 }}
-        style={{ originY: 0 }}
-        transition={{ delay: 0.95, duration: 0.45, ease: EASE_SNAP }}
-      />
-      {FIGURE_LIMBS.map(({ width, ...line }, i) => (
-        <motion.line
-          key={`${line.x1}-${line.y1}`}
-          {...line}
-          stroke="currentColor"
-          strokeWidth={width}
-          strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{
-            delay: 1.15 + i * 0.09,
-            pathLength: { delay: 1.15 + i * 0.09, duration: 0.45, ease: EASE_OUT },
-            opacity: { delay: 1.15 + i * 0.09, duration: 0.01 },
-          }}
-        />
-      ))}
-      {FIGURE_BARS.map((bar, i) => (
-        <motion.rect
-          key={bar.x}
-          {...bar}
-          rx={bar.width / 2}
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          style={{ originY: 1 }}
-          transition={{ delay: 1.6 + i * 0.1, type: "spring", stiffness: 520, damping: 18 }}
-        />
-      ))}
-    </svg>
-  );
-}
-
+import Link from "next/link";
+import { ArrowUpRight, ArrowDown, Play, Pause, SkipBack, SkipForward, GitBranch, SlidersHorizontal, Users } from "lucide-react";
+import { Stage } from "../showcase/Stage";
+import { createMix } from "../showcase/music";
+const versions = [
+    { title: "Premiers accords", detail: "Piano électrique", time: "18:04" },
+    { title: "Section rythmique", detail: "Ajout de la basse et des drums", time: "19:32" },
+    { title: "Mix final", detail: "Mélodie et écho", time: "21:08" },
+];
+const chapters = [
+    {
+        icon: GitBranch,
+        title: "Variantes",
+        description: "Teste un nouveau refrain dans une variante séparée. Tu peux retrouver ton mix original à tout moment.",
+    },
+    {
+        icon: SlidersHorizontal,
+        title: "Mixeur",
+        description:
+            "Compare les réglages de deux versions dans FL Studio. Repère les effets ajoutés, retirés ou modifiés, piste par piste.",
+    },
+    {
+        icon: Users,
+        title: "Collaboration",
+        description: "Invite des producteurs, attribue les rôles et choisis les propositions à intégrer au morceau.",
+    },
+];
 export default function Hero() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const figureY = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const copyY = useTransform(scrollYProgress, [0, 1], [0, 60]);
+    const [mode, setMode] = useState(0);
+    const [version, setVersion] = useState(2);
+    const [playing, setPlaying] = useState(false);
+    const [error, setError] = useState(false);
+    const historyPanel = useRef<HTMLDivElement>(null);
+    const [pastDemo, setPastDemo] = useState(false);
+    useEffect(() => {
+        if (!historyPanel.current || !("IntersectionObserver" in window)) return;
+        const observer = new IntersectionObserver(([entry]) => setPastDemo(entry.boundingClientRect.bottom <= 82), {
+            rootMargin: "-81px 0px 0px",
+        });
+        observer.observe(historyPanel.current);
+        return () => observer.disconnect();
+    }, []);
+    const mix = useRef<ReturnType<typeof createMix> | null>(null);
+    useEffect(
+        () => () => {
+            void mix.current?.close();
+            mix.current = null;
+        },
+        [],
+    );
+    async function listen(index: number, play: boolean) {
+        setVersion(index);
+        try {
+            if (play) mix.current ??= createMix();
+            mix.current?.setVersion(index);
+            if (play) await mix.current?.play();
+            else await mix.current?.pause();
+            setPlaying(play);
+            setError(false);
+        } catch {
+            setPlaying(false);
+            setError(true);
+        }
+    }
 
-  return (
-    <section ref={ref} id="top" className={`${CONTAINER} flex flex-wrap items-stretch gap-10 pt-28 pb-16 md:pt-36 md:pb-24`}>
-      <motion.div style={{ y: copyY }} className="@container flex min-w-0 flex-[3_1_560px] flex-col justify-between gap-9">
-
-        {/* Sized on the column, not the window: Syne 800 runs ~1.1em per capital, so
-            11cqw keeps a word of up to 8 capitals ("BOUCLE", "MONDE.") inside the column. */}
-        <h1 className="font-display text-[clamp(2.25rem,11cqw,8rem)] leading-[0.88] font-extrabold tracking-[-0.04em] uppercase">
-          {headline.map((word, i) => (
-            <span key={word} className="inline-block overflow-hidden pr-[0.22em] pb-[0.06em] align-top">
-              <motion.span
-                className="inline-block"
-                initial={{ y: "105%" }}
-                animate={{ y: "0%" }}
-                transition={{ delay: 0.15 + i * 0.08, duration: 0.9, ease: EASE_OUT }}
-              >
-                {word}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-
-        <motion.span
-          className={`self-start bg-lime px-3 py-2 ${LABEL}`}
-          initial={{ opacity: 0, scale: 1.25, rotate: 8 }}
-          animate={{ opacity: 1, scale: 1, rotate: -2 }}
-          transition={{ delay: 0.75, type: "spring", stiffness: 420, damping: 16 }}
-        >
-          Invite tes collaborateurs, ils ont le projet direct. Sans envoi de fichiers.
-        </motion.span>
-
-        <div className="flex flex-wrap items-end justify-between gap-7">
-          <motion.p
-            className="max-w-[460px] text-lg leading-relaxed"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.85, duration: 0.8, ease: EASE_OUT }}
-          >
-            Stemhub, c’est l’atelier partagé où les producteurs peuvent créer librement et collaborer facilement sans craindre de perdre leurs idées. Enregistre chaque version sans écraser la précédente.
-          </motion.p>
-          <motion.div
-            className="flex flex-wrap gap-2.5"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.95, duration: 0.8, ease: EASE_OUT }}
-          >
-            <WipeLink href="/beta" variant="ink">
-              Rejoindre la beta
-            </WipeLink>
-            <WipeLink href="#how" variant="outline">
-              Comment ça marche
-            </WipeLink>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="relative flex min-h-[460px] flex-[2_1_340px] flex-col lg:max-w-[440px] justify-between overflow-hidden bg-ink p-7 text-paper md:min-h-[560px]"
-        initial={{ clipPath: "inset(100% 0% 0% 0%)" }}
-        animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
-        transition={{ delay: 0.3, duration: 1.1, ease: EASE_SNAP }}
-      >
-        <motion.div style={{ y: figureY }} className="mt-4 flex justify-center">
-          <CatchFigure />
-        </motion.div>
-        <ul className={`${LABEL} leading-relaxed`}>
-          {values.map((value, i) => (
-            <li key={value} className="overflow-hidden">
-              <motion.span
-                className="inline-block"
-                initial={{ y: "110%" }}
-                animate={{ y: "0%" }}
-                transition={{ delay: 1.7 + i * 0.07, duration: 0.6, ease: EASE_OUT }}
-              >
-                {value}
-              </motion.span>
-            </li>
-          ))}
-        </ul>
-      </motion.div>
-    </section>
-  );
+    const controls = { playing, version, mode, beat: () => mix.current?.beat() ?? 0 };
+    const toggle = () => listen(version, !playing);
+    const label = playing ? "Mettre en pause" : "Écouter Afterglow";
+    const PlaybackIcon = playing ? Pause : Play;
+    return (
+        <>
+            <section className="overture" aria-labelledby="opening-title" data-playing={playing}>
+                <Stage scene="ocean" {...controls} />
+                <div className="overture-copy">
+                    <h1 id="opening-title">
+                        Du premier son
+                        <br />
+                        au dernier mix.
+                    </h1>
+                    <p>StemHub garde chaque version de tes projets FL Studio. Compare, rouvre et crée à plusieurs.</p>
+                    <Link href="/beta" className="join">
+                        Rejoindre la bêta <ArrowUpRight size={18} />
+                    </Link>
+                </div>
+                <div className="overture-foot frame">
+                    <div className="audition">
+                        <button className="audition-play" aria-label={label} onClick={toggle}>
+                            <PlaybackIcon size={15} fill="currentColor" />
+                        </button>
+                        <div aria-live="polite">
+                            <strong>{playing ? "Afterglow" : "Écouter la démo"}</strong>
+                            <small>
+                                V0{version + 1} · {versions[version].title}
+                            </small>
+                        </div>
+                        <button aria-label="Version précédente" onClick={() => listen((version + 2) % 3, playing)}>
+                            <SkipBack size={14} fill="currentColor" />
+                        </button>
+                        <button aria-label="Version suivante" onClick={() => listen((version + 1) % 3, playing)}>
+                            <SkipForward size={14} fill="currentColor" />
+                        </button>
+                    </div>
+                    <a className="descend" href="#how" aria-label="Découvrir StemHub">
+                        <ArrowDown size={19} />
+                    </a>
+                    <Link className="premiere" href="/beta">
+                        <i /> Bêta · Printemps 2027
+                    </Link>
+                </div>
+                {error && <p role="alert">Lecture audio indisponible dans ce navigateur.</p>}
+            </section>
+            <section id="how" className="chapter frame listening">
+                <Stage scene="loop" {...controls} />
+                <div className="chapter-copy">
+                    <div className="eyebrow">
+                        <span>01</span> Historique
+                    </div>
+                    <h2>
+                        Écoute ce
+                        <br />
+                        qui a changé.
+                    </h2>
+                    <p>
+                        Trois versions d’Afterglow, de la première boucle au mix final. Passe de l’une à l’autre sans perdre le tempo.
+                    </p>
+                    <div className="takes" ref={historyPanel}>
+                        {versions.map((item, i) => (
+                            <button key={item.title} aria-pressed={version === i} onClick={() => listen(i, i !== version || !playing)}>
+                                <span className="take-icon">
+                                    {playing && version === i ? (
+                                        <Pause size={13} fill="currentColor" />
+                                    ) : (
+                                        <Play size={12} fill="currentColor" />
+                                    )}
+                                </span>
+                                <span>
+                                    {item.title}
+                                    <small>{item.detail}</small>
+                                </span>
+                                <time>{item.time}</time>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </section>
+            <section id="features" className="chapter frame process">
+                <div className="chapter-copy">
+                    <div className="eyebrow">
+                        <span>02</span> Production
+                    </div>
+                    <h2>
+                        Essaie une
+                        <br />
+                        autre piste.
+                    </h2>
+                    <div className="modes">
+                        {chapters.map(({ title, icon: Icon, description }, i) => (
+                            <div key={title}>
+                                <button aria-expanded={mode === i} aria-controls={"topic-" + i} onClick={() => setMode(i)}>
+                                    <Icon size={18} />
+                                    {title}
+                                    <ArrowUpRight size={17} />
+                                </button>
+                                <div id={"topic-" + i} aria-hidden={mode !== i}>
+                                    <p>{description}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <Stage scene="tracks" {...controls} />
+            </section>
+            {playing && pastDemo && (
+                <button className="floating-audio" onClick={toggle} aria-label="Mettre Afterglow en pause">
+                    <Pause size={14} fill="currentColor" />
+                    Afterglow · V0{version + 1}
+                </button>
+            )}
+        </>
+    );
 }

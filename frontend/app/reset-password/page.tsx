@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
         event.preventDefault();
         const weak = newPasswordError(password);
         if (weak) return setProblem({ field: "password", message: weak });
-        if (password !== confirmation) return setProblem({ field: "confirm", message: "The passwords don't match." });
+        if (password !== confirmation) return setProblem({ field: "confirm", message: "Les deux mots de passe sont différents." });
         setProblem(null);
         reset.mutate();
     };
@@ -44,27 +44,27 @@ export default function ResetPasswordPage() {
     const errorOf = (field: Problem["field"]) => (problem?.field === field ? problem.message : null);
 
     return (
-        <AuthShell title="Choose a" highlight="new password" lead="It replaces the old one, and signs you out everywhere else.">
+        <AuthShell title="Nouveau" accent="mot de passe.">
             {reset.isSuccess ? (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-4">
                     <div role="status" className="flex flex-col gap-3">
-                        <p className="text-lg font-bold">Your password is changed</p>
-                        <p className="text-foreground-muted">Log in with it here, or in the StemHub app.</p>
+                        <p className="text-lg font-medium">Ton mot de passe est changé</p>
+                        <p className="text-foreground-muted">Connecte-toi avec, ici ou dans l’app StemHub. Tes autres sessions sont fermées.</p>
                     </div>
                     <Link href="/login" className={buttonClasses("primary", "lg")}>
-                        Log in
+                        Se connecter
                     </Link>
                 </div>
             ) : (
-                <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+                <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
                     <Field
-                        label="New password"
+                        label="Nouveau mot de passe"
                         htmlFor="reset-password"
                         error={errorOf("password")}
                         hint={
                             <>
                                 <p id="reset-password-hint" className="text-xs text-foreground-muted">
-                                    At least {PASSWORD_MIN_LENGTH} characters.
+                                    Au moins {PASSWORD_MIN_LENGTH} caractères
                                 </p>
                                 <PasswordStrengthMeter id="reset-password-strength" password={password} />
                             </>
@@ -80,12 +80,11 @@ export default function ResetPasswordPage() {
                                 aria-describedby={`reset-password-hint reset-password-strength${errorOf("password") ? " reset-password-error" : ""}`}
                                 value={password}
                                 onChange={(event) => setPassword(event.target.value)}
-                                className="pr-11"
                             />
                             <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                         </div>
                     </Field>
-                    <Field label="Confirm password" htmlFor="reset-confirm" error={errorOf("confirm")}>
+                    <Field label="Confirmation" htmlFor="reset-confirm" error={errorOf("confirm")}>
                         <Input
                             id="reset-confirm"
                             type={showPassword ? "text" : "password"}
@@ -98,12 +97,12 @@ export default function ResetPasswordPage() {
                         />
                     </Field>
                     <Button type="submit" size="lg" loading={reset.isPending} className="mt-1 w-full">
-                        Change my password
+                        Changer mon mot de passe
                     </Button>
                     <p className="text-center text-sm text-foreground-muted">
-                        Has your link expired?{" "}
-                        <Link href="/forgot-password" className="font-bold text-foreground hover:underline">
-                            Get a new one
+                        Ton lien a expiré&nbsp;?{" "}
+                        <Link href="/forgot-password" className="auth-link">
+                            En recevoir un autre
                         </Link>
                     </p>
                 </form>

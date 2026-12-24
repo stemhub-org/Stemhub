@@ -27,10 +27,10 @@ function GoogleLogo() {
 /** Sends the visitor to the backend's Google sign-in, which comes back to /auth/callback. */
 export function GoogleSignIn({ label }: { label: string }) {
     return (
-        // a link, not a button: it leaves the site for Google's page; Ink under the pointer so the logo keeps its colours
+        // a link, not a button: it leaves the site for Google’s page
         <a
             href={`${API_URL}/auth/login/google`}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 border border-foreground caps-label text-foreground transition-colors duration-100 hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="auth-google"
         >
             <GoogleLogo />
             {label}

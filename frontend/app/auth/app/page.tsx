@@ -15,7 +15,7 @@ import type { UserProfile } from "@/types/user";
 /** The desktop app sends its user here to sign in; they go back to it with one click. */
 export default function AppSignInPage() {
     return (
-        <AuthShell title="Back to" highlight="the app" lead="You sign in here, then go on in the StemHub app.">
+        <AuthShell title="Retour dans" accent="l’app.">
             <Suspense>
                 <AppSignIn />
             </Suspense>
@@ -28,7 +28,7 @@ function AppSignIn() {
     if (!isAppChallenge(challenge)) {
         return (
             <p role="alert" className="text-foreground-muted">
-                This link isn&apos;t complete. Go back to the StemHub app and click &quot;Sign in with your browser&quot; again.
+                Ce lien est incomplet. Retourne dans l’app StemHub et clique encore sur «&nbsp;Se connecter via le navigateur&nbsp;».
             </p>
         );
     }
@@ -58,28 +58,28 @@ function SignedInAs({ challenge }: { challenge: string }) {
 
     if (me.error && !isSignedOut) {
         return (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
                 <p role="alert" className="text-signal-text">{errorMessage(me.error)}</p>
-                <Button variant="secondary" onClick={() => void me.refetch()}>Try again</Button>
+                <Button variant="secondary" onClick={() => void me.refetch()}>Réessayer</Button>
             </div>
         );
     }
     if (!me.data) {
         return (
             <div role="status">
-                <StatusLed status="syncing" label="Checking who is signed in" />
+                <StatusLed status="syncing" label="Vérification du compte" />
             </div>
         );
     }
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-                <p className="caps-label text-foreground-muted">Signed in as</p>
-                <p className="text-lg font-bold wrap-anywhere">{me.data.username}</p>
+                <p className="text-sm text-foreground-muted">Compte connecté</p>
+                <p className="text-lg font-medium wrap-anywhere">{me.data.username}</p>
                 <p className="text-sm wrap-anywhere text-foreground-muted">{me.data.email}</p>
             </div>
             <Button size="lg" loading={open.isPending} onClick={() => open.mutate()} className="w-full">
-                Open StemHub
+                Ouvrir StemHub
             </Button>
             <Button
                 variant="ghost"
@@ -88,11 +88,11 @@ function SignedInAs({ challenge }: { challenge: string }) {
                     void logOut();
                 }}
             >
-                Use another account
+                Utiliser un autre compte
             </Button>
             {open.isSuccess && (
                 <p role="status" className="text-sm text-foreground-muted">
-                    You can close this tab once StemHub is open. If nothing happened, click &quot;Open StemHub&quot; again.
+                    Ferme cet onglet une fois StemHub ouvert. S’il ne s’est rien passé, clique encore sur «&nbsp;Ouvrir StemHub&nbsp;».
                 </p>
             )}
             {open.isError && (

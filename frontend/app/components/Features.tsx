@@ -39,7 +39,7 @@ const TONES: Record<Tone, { block: string; text: string }> = {
 export default function Features() {
   return (
     <section id="features" className={`${CONTAINER} flex scroll-mt-24 flex-col gap-12 py-24 md:py-32`}>
-      <RevealHeading text="Features" className={SECTION_TITLE} />
+      <RevealHeading text="Fonctionnalités" className={SECTION_TITLE} />
       <motion.div
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         initial="hidden"

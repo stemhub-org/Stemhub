@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { CONTAINER, WipeLink } from "./landing";
+import { CONTAINER } from "./landing";
 
 export default function CtaBanner() {
   const ref = useRef<HTMLElement>(null);

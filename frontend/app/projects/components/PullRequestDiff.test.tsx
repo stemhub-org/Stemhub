@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PullRequestDiff } from "./PullRequestDiff";
 
@@ -21,7 +21,7 @@ function diff(overrides: Record<string, unknown> = {}) {
 
 const volume = {
     type: "insert_volume_changed", insert_index: 1, insert_name: "Kick", slot_index: null,
-    before: 1, after: 1.2, message: 'Insert 1 "Kick" volume changed: 100% -> 120%',
+    before: 0.78, after: 0.84, message: "",
 };
 const plugin = {
     type: "slot_added", insert_index: 1, insert_name: "Kick", slot_index: 1,
@@ -29,7 +29,7 @@ const plugin = {
 };
 
 describe("PullRequestDiff", () => {
-    it("shows each change with the target on the left and the source on the right", async () => {
+    it("shows each change from the value now to the proposed one", async () => {
         renderDiff(
             diff({
                 summary: { total_changes: 2, inserts_changed: 1, slots_changed: 1, parameter_changes: 1 },
@@ -37,15 +37,10 @@ describe("PullRequestDiff", () => {
             }),
         );
 
-        expect(await screen.findByText("2 changes · 1 insert · 1 effect slot")).toBeTruthy();
-        const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
-        expect(headers).toEqual(["Change", "main now", "drop-plus-fort"]);
-        expect(screen.getByText('Insert 1 "Kick"')).toBeTruthy();
-
-        const volumeRow = screen.getByRole("row", { name: /Volume/ });
-        expect(within(volumeRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["100%", "120%"]);
-        const slotRow = screen.getByRole("row", { name: /Effect slot 2 · Added/ });
-        expect(within(slotRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["—", "Fruity Reeverb 2"]);
+        expect(await screen.findByText("2 changements · 1 insert · 1 slot d’effet")).toBeTruthy();
+        const [volumeRow, slotRow] = screen.getAllByRole("listitem").map((row) => row.textContent);
+        expect(volumeRow).toBe("KickVolume78\u00a0%84\u00a0%");
+        expect(slotRow).toBe("KickSlot 2 · Effet ajouté—Fruity Reeverb 2");
     });
 
     it("shows a project-level change as a sentence", async () => {
@@ -57,38 +52,38 @@ describe("PullRequestDiff", () => {
             }),
         );
 
-        expect(await screen.findByText(message)).toBeTruthy();
+        expect(await screen.findByText("Le fichier du projet a changé, en dehors du mixeur.")).toBeTruthy();
     });
 
     it("says so when the mixers are identical", async () => {
         renderDiff(diff({ summary: { total_changes: 0, inserts_changed: 0, slots_changed: 0, parameter_changes: 0 } }));
 
-        expect(await screen.findByText("Same mixer on both sides. The changes are elsewhere in the project.")).toBeTruthy();
-        expect(screen.queryByRole("table")).toBeNull();
+        expect(await screen.findByText("Le mixeur est le même des deux côtés. Les changements sont ailleurs dans le projet.")).toBeTruthy();
+        expect(screen.queryByRole("list")).toBeNull();
     });
 
-    it("explains why there is nothing to compare", async () => {
+    it("says when there is nothing to compare", async () => {
         renderDiff(diff({ status: "unsupported", status_message: "Only FL Studio projects can be compared" }));
-        expect(await screen.findByText("Only FL Studio projects can be compared")).toBeTruthy();
+        expect(await screen.findByText("Impossible de comparer ces versions.")).toBeTruthy();
     });
 
     it("warns when the target branch moved since the proposal was sent", async () => {
         renderDiff(diff({ status: "target_moved" }));
-        expect(await screen.findByText(/main has new versions since this proposal was sent/)).toBeTruthy();
+        expect(await screen.findByText(/nouvelles versions sont arrivées dans «\smain\s»/)).toBeTruthy();
     });
 
     it("says which branch has no version", async () => {
         renderDiff(diff({ status: "no_source_version" }));
-        expect(await screen.findByText(/drop-plus-fort has no version yet/)).toBeTruthy();
+        expect(await screen.findByText(/^Pas encore de version dans «\sdrop-plus-fort\s»/)).toBeTruthy();
     });
 
     it("says accepting starts the history of an empty target", async () => {
         renderDiff(diff({ status: "no_target_version" }));
-        expect(await screen.findByText(/main has no version yet/)).toBeTruthy();
+        expect(await screen.findByText(/^Pas encore de version dans «\smain\s»/)).toBeTruthy();
     });
 
     it("shows an error it can retry when the diff cannot be loaded", async () => {
         renderDiff({ detail: "Server error" }, 500);
-        expect(await screen.findByText("Couldn't load the changes")).toBeTruthy();
+        expect(await screen.findByText("Impossible de charger les changements")).toBeTruthy();
     });
 });

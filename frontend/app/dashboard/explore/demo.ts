@@ -1,5 +1,5 @@
 // Example content shown while the API has nothing for these blocks, so the page can be reviewed as it
-// will look. Each block marks it "Example" and none of it links or posts anywhere. Delete this file
+// will look. Each block marks it "Exemple" and none of it links or posts anywhere. Delete this file
 // (and its uses) once explore gets its backend: likes, follows and challenges, and give those blocks
 // back an empty message through Panel's `empty`.
 import type { Challenge, CommunityEvent, ExploreProject } from "@/types/explore";
@@ -34,10 +34,10 @@ export function demoChallenges(now: number): Challenge[] {
     return [
         {
             id: "example-challenge",
-            title: "Flip this loop",
-            description: "Remix a 4-bar loop in 72 hours.",
-            level: "Open",
-            prize: "A mix review by the team",
+            title: "Retourne cette boucle",
+            description: "Remixe une boucle de 4 mesures en 72\u00a0h.",
+            level: "Ouvert à tous",
+            prize: "Un retour de l’équipe sur ton mix",
             ends_at: at(now, 48),
             created_at: at(now, -24),
         },
@@ -55,8 +55,8 @@ export function demoEvents(now: number): CommunityEvent[] {
     return [
         {
             id: "example-event",
-            type: "Workshop",
-            title: "Mixing low end on headphones",
+            type: "Atelier",
+            title: "Mixer les basses au casque",
             host_name: "rhodes.lab",
             event_date: nextJanuaryThird(now),
             created_at: at(now, -10),

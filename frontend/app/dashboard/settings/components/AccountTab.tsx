@@ -42,17 +42,17 @@ function EmailBlock({ user }: { user: UserProfile }) {
         changeEmail.mutate(
             { new_email: email.trim() },
             {
-                onSuccess: () => toast.success("Email updated."),
-                onError: (error) => toast.error(errorMessage(error, "Couldn't change your email.")),
+                onSuccess: () => toast.success("Email modifié."),
+                onError: (error) => toast.error(errorMessage(error, "Impossible de changer ton email.")),
             },
         );
     };
 
     return (
-        <Block title="Email" aside="Where StemHub writes to you, and what you log in with.">
+        <Block title="Email" aside="L’adresse où StemHub t’écrit, et avec laquelle tu te connectes.">
             <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
                 <div className="min-w-0 flex-[1_1_18rem]">
-                    <Field label="Email address" htmlFor="settings-email">
+                    <Field label="Adresse email" htmlFor="settings-email">
                         <Input
                             id="settings-email"
                             type="email"
@@ -63,7 +63,7 @@ function EmailBlock({ user }: { user: UserProfile }) {
                     </Field>
                 </div>
                 <Button type="submit" variant="secondary" disabled={unchanged} loading={changeEmail.isPending}>
-                    Change email
+                    Changer d’email
                 </Button>
             </form>
         </Block>
@@ -85,29 +85,29 @@ function PasswordBlock({ user }: { user: UserProfile }) {
         event.preventDefault();
         setProblem("");
         if (!passwords.current_password || !passwords.new_password || !passwords.confirm_password) {
-            setProblem("Fill in all three fields.");
+            setProblem("Remplis les trois champs.");
             return;
         }
         if (passwords.new_password !== passwords.confirm_password) {
-            setProblem("The new passwords do not match.");
+            setProblem("Les deux nouveaux mots de passe sont différents.");
             return;
         }
         changePassword.mutate(
             { current_password: passwords.current_password, new_password: passwords.new_password },
             {
                 onSuccess: () => {
-                    toast.success("Password updated.");
+                    toast.success("Mot de passe modifié.");
                     setPasswords(EMPTY_PASSWORDS);
                 },
-                onError: (error) => setProblem(errorMessage(error, "Couldn't change your password.")),
+                onError: (error) => setProblem(errorMessage(error, "Impossible de changer ton mot de passe.")),
             },
         );
     };
 
     return (
-        <Block title="Password" aside="Use one you don't use anywhere else.">
+        <Block title="Mot de passe" aside="Choisis-en un que tu n’utilises nulle part ailleurs.">
             <form onSubmit={onSubmit} className="flex flex-col gap-5">
-                <Field label="Current Password" htmlFor="settings-current-password">
+                <Field label="Mot de passe actuel" htmlFor="settings-current-password">
                     <div className="relative">
                         <Input
                             id="settings-current-password"
@@ -122,7 +122,7 @@ function PasswordBlock({ user }: { user: UserProfile }) {
                 </Field>
                 <div className="grid gap-5 md:grid-cols-2">
                     <Field
-                        label="New Password"
+                        label="Nouveau mot de passe"
                         htmlFor="settings-new-password"
                         hint={
                             <PasswordStrengthMeter
@@ -145,7 +145,7 @@ function PasswordBlock({ user }: { user: UserProfile }) {
                             <PasswordVisibilityToggle visible={showNew} onToggle={() => setShowNew(!showNew)} />
                         </div>
                     </Field>
-                    <Field label="Confirm New Password" htmlFor="settings-confirm-password">
+                    <Field label="Confirmer le nouveau mot de passe" htmlFor="settings-confirm-password">
                         <Input
                             id="settings-confirm-password"
                             type={showNew ? "text" : "password"}
@@ -161,7 +161,7 @@ function PasswordBlock({ user }: { user: UserProfile }) {
                     </p>
                 )}
                 <Button type="submit" variant="secondary" className="self-start" loading={changePassword.isPending}>
-                    Change password
+                    Changer le mot de passe
                 </Button>
             </form>
         </Block>
@@ -176,10 +176,10 @@ function ExportBlock() {
         setExporting(true);
         try {
             const response = await apiFetchResponse("/auth/me/export");
-            const filename = filenameFromContentDisposition(response.headers.get("Content-Disposition")) ?? "stemhub-data.json";
+            const filename = filenameFromContentDisposition(response.headers.get("Content-Disposition")) ?? "stemhub-donnees.json";
             saveBlob(await response.blob(), filename);
         } catch (error) {
-            toast.error(errorMessage(error, "Couldn't export your data."));
+            toast.error(errorMessage(error, "Impossible d’exporter tes données."));
         } finally {
             setExporting(false);
         }
@@ -187,14 +187,14 @@ function ExportBlock() {
 
     return (
         <Block
-            title="Your data"
+            title="Tes données"
             aside={
-                "A file with everything StemHub holds about you: your profile, your projects and their history, " +
-                "your contributions and your logins. Audio files are listed, and downloaded from each project."
+                "Une copie JSON de tout ce que StemHub garde sur toi\u00a0: ton profil, tes projets et leur historique, tes " +
+                "contributions et tes connexions. Les fichiers audio sont listés, et se téléchargent depuis chaque projet."
             }
         >
             <Button variant="secondary" className="self-start" icon={<Download size={16} aria-hidden="true" />} loading={exporting} onClick={onExport}>
-                Download my data
+                Télécharger mes données
             </Button>
         </Block>
     );
@@ -204,12 +204,12 @@ function DeleteBlock({ user }: { user: UserProfile }) {
     const [confirming, setConfirming] = useState(false);
     return (
         <Block
-            title="Delete account"
+            title="Supprimer le compte"
             danger
-            aside={`Your account and your projects are removed. You have ${DELETION_GRACE_DAYS} days to change your mind.`}
+            aside={`Ton compte et tes projets sont supprimés. Tu as ${DELETION_GRACE_DAYS} jours pour changer d’avis.`}
         >
             <Button variant="danger" className="self-start border border-signal" onClick={() => setConfirming(true)}>
-                Delete my account
+                Supprimer mon compte
             </Button>
             {confirming && <DeleteDialog user={user} onClose={() => setConfirming(false)} />}
         </Block>
@@ -231,8 +231,8 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
             { confirm_username: typed, password: password || undefined },
             {
                 onSuccess: ({ erased_at }) => {
-                    const date = new Date(erased_at).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
-                    toast.success(`Your account will be deleted on ${date}. Log in before then to cancel.`);
+                    const date = new Date(erased_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+                    toast.success(`Ton compte sera supprimé le ${date}. Reconnecte-toi avant pour annuler.`);
                     void logout();
                 },
             },
@@ -243,11 +243,11 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
         <Dialog
             open
             onClose={onClose}
-            title="Delete account"
+            title="Supprimer le compte"
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>
-                        Cancel
+                        Annuler
                     </Button>
                     <Button
                         type="submit"
@@ -257,19 +257,19 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
                         disabled={typed !== user.username}
                         loading={deleteAccount.isPending}
                     >
-                        Delete my account
+                        Supprimer mon compte
                     </Button>
                 </>
             }
         >
             <form id="delete-account" onSubmit={onConfirm} className="flex flex-col gap-5">
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-foreground-muted">
-                    <li>You are signed out everywhere, and your profile and projects are hidden at once.</li>
-                    <li>After {DELETION_GRACE_DAYS} days, your account and your projects, with their files, are deleted for good.</li>
-                    <li>Your versions and proposals in other people&apos;s projects stay, without your name.</li>
-                    <li>Logging in again within {DELETION_GRACE_DAYS} days cancels the deletion.</li>
+                    <li>Toutes tes sessions sont fermées, et ton profil et tes projets sont masqués tout de suite.</li>
+                    <li>Au bout de {DELETION_GRACE_DAYS} jours, ton compte, tes projets et leurs fichiers sont supprimés définitivement.</li>
+                    <li>Tes versions et propositions dans les projets des autres restent, sans ton nom.</li>
+                    <li>Te reconnecter dans les {DELETION_GRACE_DAYS} jours annule la suppression.</li>
                 </ul>
-                <Field label={`Type your username, ${user.username}, to confirm`} htmlFor="delete-confirm-username">
+                <Field label={`Écris ton nom d’utilisateur, ${user.username}, pour confirmer`} htmlFor="delete-confirm-username">
                     <Input
                         id="delete-confirm-username"
                         autoComplete="off"
@@ -279,11 +279,11 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
                     />
                 </Field>
                 <Field
-                    label="Password"
+                    label="Mot de passe"
                     htmlFor="delete-password"
                     hint={
                         <p id="delete-password-hint" className="text-xs text-foreground-muted">
-                            Leave empty if you only log in with Google.
+                            Laisse vide si tu te connectes seulement avec Google.
                         </p>
                     }
                 >
@@ -302,7 +302,7 @@ function DeleteDialog({ user, onClose }: { user: UserProfile; onClose: () => voi
                 </Field>
                 {deleteAccount.error && (
                     <p role="alert" className="text-sm text-signal-text">
-                        {errorMessage(deleteAccount.error, "Couldn't delete your account.")}
+                        {errorMessage(deleteAccount.error, "Impossible de supprimer ton compte.")}
                     </p>
                 )}
             </form>

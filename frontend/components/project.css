@@ -1,0 +1,451 @@
+/* The project page: header, tabs, player, what changed, versions, variations and sounds. */
+.studio .project-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 28px;
+}
+.studio .project-cover {
+    width: 132px;
+    height: 132px;
+    border-radius: 9px;
+}
+.studio .project-head.public .project-cover {
+    width: 240px;
+    height: 240px;
+}
+.studio .project-title {
+    font-size: clamp(34px, 4vw, 52px);
+    font-weight: 500;
+    line-height: 1.06;
+    letter-spacing: -0.05em;
+    overflow-wrap: anywhere;
+}
+.studio .project-meta {
+    margin-top: 10px;
+    color: var(--foreground-muted);
+}
+.studio .project-head.public .project-meta {
+    margin-top: 0;
+}
+.studio .project-about {
+    margin-top: 8px;
+    max-width: 62ch;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.studio .project-people {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--foreground-muted);
+}
+.studio .project-person {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    outline: 2px solid var(--background);
+}
+.studio .project-person + .project-person {
+    margin-left: -6px;
+}
+.studio .project-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.studio .project-tabs {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--line);
+}
+.studio .project-tabs a {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: pre;
+    transition: color 0.15s;
+}
+.studio .project-tabs a:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+}
+.studio .status-led {
+    font-size: 11px;
+}
+.studio a.caps-label {
+    border-radius: 7px;
+}
+.studio :is(.song-versions, .variation-card, .version-saved) time {
+    font-family: inherit;
+    letter-spacing: inherit;
+}
+.studio .project-subtitle {
+    font-size: 20px;
+    font-weight: 500;
+}
+.studio .project-more {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+}
+.studio .project-more:hover {
+    text-decoration-color: currentColor;
+}
+
+/* The player is a dark screen in both themes. */
+.studio .player {
+    --foreground: #f5f5f2;
+    --foreground-muted: #a2a5ab;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+    border-radius: 12px;
+    background: #101114;
+    color: #f5f5f2;
+}
+.studio .player-empty {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+.studio .player-empty p {
+    color: var(--foreground-muted);
+}
+.studio .player-empty button {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+}
+.studio .player-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.studio .player .player-play {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
+    transition: transform 0.15s;
+}
+.studio .player-play:not(:disabled):hover {
+    transform: scale(1.05);
+}
+.studio .player-play:disabled {
+    opacity: 0.4;
+}
+.studio .player-play svg {
+    animation: studio-pop 0.22s var(--movement);
+}
+.studio .player-title {
+    font-size: 18px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.studio .player-time {
+    font:
+        14px ui-monospace, Menlo, Consolas, monospace;
+    color: var(--foreground-muted);
+}
+.studio .player button:not(:disabled):hover {
+    color: #fff;
+}
+.studio .player .player-play:not(:disabled):hover,
+.studio .player-empty button:not(:disabled):hover {
+    color: #000;
+}
+.studio .player :focus-visible {
+    outline-color: #fff;
+}
+.studio .player .volume-group button:hover {
+    background: #fff1;
+}
+.studio .player input[type="range"] {
+    width: 80px;
+    accent-color: #fff;
+}
+.studio .waveform {
+    position: relative;
+    height: 100px;
+    touch-action: pan-y;
+}
+.studio .waveform:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+/* A mixer change: where, which setting, two levels when there are, before and after. */
+.studio .change-rows {
+    margin-top: 6px;
+}
+.studio .change-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) 180px minmax(130px, auto);
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+.studio .change-row > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.studio .change-setting {
+    color: var(--foreground-muted);
+}
+.studio .change-row > .change-setting:last-child {
+    grid-column: 2 / -1;
+}
+.studio .change-levels {
+    display: grid;
+    gap: 5px;
+}
+.studio .change-levels i {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+}
+.studio .change-levels b {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--foreground-muted);
+}
+.studio .change-levels i:last-child b {
+    background: var(--foreground);
+}
+.studio .change-values {
+    grid-column: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    text-align: right;
+}
+.studio .change-values > span {
+    color: var(--foreground-muted);
+}
+.studio .change-setting + .change-values {
+    grid-column: 3 / -1;
+}
+
+.studio .song-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 40px 48px;
+}
+.studio .song-versions {
+    margin-top: 6px;
+}
+.studio .song-versions a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+.studio .song-versions a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.studio .version-label {
+    width: 32px;
+    font:
+        700 12px ui-monospace, Menlo, Consolas, monospace;
+}
+.studio .variation-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.studio .sound-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.studio .sound-filters button {
+    height: 36px;
+    padding-inline: 14px;
+    border: 1px solid var(--line);
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: border-color 0.15s;
+}
+.studio .sound-filters button:hover {
+    border-color: var(--foreground-muted);
+}
+.studio .sound-filters button[aria-pressed="true"] {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+}
+.studio .sound-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 66px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+.studio .sound-play {
+    flex-shrink: 0;
+    border-radius: 7px;
+}
+.studio .sound-name {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+.studio .sound-silent {
+    padding-left: 52px;
+}
+.studio .sound-name > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.studio .sound-name > span {
+    font-size: 12px;
+    color: var(--foreground-muted);
+}
+.studio .sound-wave {
+    width: 27%;
+    height: 34px;
+}
+.studio .sound-wave .wave-layer.played {
+    color: var(--foreground);
+}
+.studio .sound-wave .wave-needle {
+    display: none;
+}
+.studio :is(.sound-size, .sound-time) {
+    font:
+        12px ui-monospace, Menlo, Consolas, monospace;
+    color: var(--foreground-muted);
+    text-align: right;
+}
+.studio .sound-time {
+    width: 40px;
+}
+.studio .sound-size {
+    width: 112px;
+}
+
+.studio .more-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 24px;
+    margin-top: 16px;
+}
+.studio .more-projects a {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 13px;
+    transition: border-color 0.15s;
+}
+.studio .more-projects a:hover {
+    border-color: var(--foreground-muted);
+}
+.studio .more-projects .print {
+    width: 100%;
+    height: 112px;
+}
+.studio .more-projects strong {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+@media (max-width: 1023px) {
+    .studio .song-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 700px) {
+    .studio .project-cover {
+        width: 88px;
+        height: 88px;
+    }
+    .studio .project-head > .project-cover + div {
+        flex-basis: calc(100% - 116px);
+    }
+    .studio .project-head.public {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .studio .player {
+        padding: 16px;
+    }
+    .studio .player .volume-group {
+        display: none;
+    }
+    .studio .waveform {
+        height: 80px;
+    }
+    .studio .change-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 12px;
+    }
+    .studio .change-row > strong {
+        grid-column: 1 / -1;
+    }
+    .studio .change-row > .change-setting:last-child {
+        grid-column: 1 / -1;
+    }
+    .studio .change-levels {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+    .studio .change-values,
+    .studio .change-setting + .change-values {
+        grid-column: 2;
+    }
+    .studio .sound-row {
+        gap: 10px;
+    }
+    .studio :is(.sound-wave, .sound-time) {
+        display: none;
+    }
+    .studio .sound-size {
+        width: auto;
+    }
+}

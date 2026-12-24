@@ -111,7 +111,7 @@ export function NavBar({ folded }: { folded: boolean }) {
                 >
                     <Link href="/dashboard" aria-label="StemHub home" className={cn("flex min-w-15 shrink-0 items-center justify-center border-r border-line px-4 text-foreground", cellFocus)}>
                         {/* the three notes light up Lime at night, as on the favicon */}
-                        <BrandFigure className="h-7 w-auto" notesClassName="dark:fill-primary" />
+                        <BrandFigure className="h-7 w-auto" />
                         {/* the full name while open, the figure alone once folded */}
                         <Fold open={open} className="hidden lg:block">
                             <Wordmark className="pl-2.5 text-lg" />

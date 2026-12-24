@@ -10,9 +10,12 @@ export function formatPlayTime(time: number): string {
     return `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
 }
 
+type Preview = { url: string | null; peaks: number[] | null };
+
 /** Loads a project's preview while mounted (none while `projectId` is null), and frees it on unmount. */
-export function usePreview(projectId: string | null, bars: number): { url: string | null; peaks: number[] | null } {
-    const [preview, setPreview] = useState<{ url: string | null; peaks: number[] | null }>({ url: null, peaks: null });
+export function usePreview(projectId: string | null, bars: number): Preview & { failed: boolean } {
+    const [preview, setPreview] = useState<Preview>({ url: null, peaks: null });
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         if (!projectId) return;
@@ -28,7 +31,10 @@ export function usePreview(projectId: string | null, bars: number): { url: strin
                 const peaks = await waveformOf(blob, bars);
                 if (!cancelled) setPreview({ url: objectUrl, peaks });
             })
-            .catch((err) => console.error("Failed to load audio:", err));
+            .catch((err) => {
+                console.error("Failed to load audio:", err);
+                if (!cancelled) setFailed(true);
+            });
 
         return () => {
             cancelled = true;
@@ -36,5 +42,5 @@ export function usePreview(projectId: string | null, bars: number): { url: strin
         };
     }, [projectId, bars]);
 
-    return preview;
+    return { ...preview, failed };
 }

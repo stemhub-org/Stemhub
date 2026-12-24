@@ -7,7 +7,7 @@ describe("usernameError", () => {
     });
 
     it.each(["", "ab", "   ab   ", "x".repeat(33)])("refuses %j", (username) => {
-        expect(usernameError(username)).toBe("Username must be between 3 and 32 characters");
+        expect(usernameError(username)).toBe("Le nom d’utilisateur doit faire entre 3 et 32 caractères.");
     });
 });
 
@@ -17,11 +17,11 @@ describe("newPasswordError", () => {
     });
 
     it("refuses passwords shorter than 8 characters", () => {
-        expect(newPasswordError("seven77")).toBe("Password must be at least 8 characters");
+        expect(newPasswordError("seven77")).toBe("Le mot de passe doit faire au moins 8 caractères.");
     });
 
     it("counts bytes, not characters, for the upper limit", () => {
-        expect(newPasswordError("x".repeat(73))).toBe("Password must be at most 72 bytes");
-        expect(newPasswordError("é".repeat(37))).toBe("Password must be at most 72 bytes");
+        expect(newPasswordError("x".repeat(73))).toBe("Le mot de passe est trop long (72 octets au maximum).");
+        expect(newPasswordError("é".repeat(37))).toBe("Le mot de passe est trop long (72 octets au maximum).");
     });
 });

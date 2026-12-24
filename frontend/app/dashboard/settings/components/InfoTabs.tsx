@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { StatusLed } from "@/components/ui/StatusLed";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, plural } from "@/lib/format";
 import { useStorageUsage } from "@/lib/queries";
 import type { UserProfile } from "@/types/user";
 import { Block } from "./Block";
@@ -14,26 +14,26 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
     const googleLinked = user.linked_providers?.includes("google") ?? false;
 
     return (
-        <Block title="Connected apps" aside="The accounts you log in with, and the StemHub plugin.">
+        <Block title="Applis connectées" aside="Les comptes avec lesquels tu te connectes, et le plugin StemHub.">
             <ul className="border border-line">
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-4">
-                    <Badge>Log in</Badge>
+                    <Badge>Connexion</Badge>
                     <span className="font-bold">Google</span>
                     <span className="ml-auto">
-                        <StatusLed status={googleLinked ? "active" : "idle"} label={googleLinked ? "Linked" : "Not linked"} />
+                        <StatusLed status={googleLinked ? "active" : "idle"} label={googleLinked ? "Lié" : "Non lié"} />
                     </span>
                     <p className="w-full max-w-prose text-sm text-foreground-muted">
-                        {googleLinked ? "You can log in with Google." : `Log in with Google using ${user.email} to link it.`}
+                        {googleLinked ? "Tu peux te connecter avec Google." : `Connecte-toi avec Google, avec l’adresse ${user.email}, pour le lier.`}
                     </p>
                 </li>
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                     <Badge>Plugin</Badge>
-                    <span className="font-bold">FL Studio plugin</span>
+                    <span className="font-bold">Plugin FL Studio</span>
                     <span className="ml-auto">
-                        <StatusLed status="idle" label="Coming soon" />
+                        <StatusLed status="idle" label="Bientôt" />
                     </span>
                     <p className="w-full max-w-prose text-sm text-foreground-muted">
-                        The installer is on its way. This page will offer the download as soon as it is ready.
+                        L’installeur arrive. Tu pourras le télécharger ici dès qu’il sera prêt.
                     </p>
                 </li>
             </ul>
@@ -47,24 +47,24 @@ export function StorageTab() {
 
     return (
         <div className="flex flex-col">
-            <Block title="Storage" aside="Storage is free while StemHub is in beta. No plan, no payment details.">
-                {error && <ErrorState error={error} title="Couldn't load your storage" onRetry={() => refetch()} />}
+            <Block title="Stockage" aside="Le stockage est gratuit pendant la bêta de StemHub. Pas de formule, pas de coordonnées bancaires.">
+                {error && <ErrorState error={error} title="Impossible de charger ton stockage" onRetry={() => refetch()} />}
                 {!error && !usage && <div aria-hidden="true" className="h-28 bg-foreground/[0.04]" />}
                 {usage && (
                     <StatGrid
                         variant="display"
                         minCellWidth="10rem"
                         stats={[
-                            { label: "Used by your projects", value: formatBytes(usage.total_bytes) },
-                            { label: "Plan", value: "FREE", hint: "During the beta" },
+                            { label: "Utilisé par tes projets", value: formatBytes(usage.total_bytes) },
+                            { label: "Formule", value: "GRATUIT", hint: "Pendant la bêta" },
                         ]}
                     />
                 )}
             </Block>
             {usage && (
-                <Block title="By project" aside="A file used by several versions of a project is counted once.">
+                <Block title="Par projet" aside="Un fichier utilisé par plusieurs versions d’un projet n’est compté qu’une fois.">
                     {usage.projects.length === 0 ? (
-                        <p className="text-sm text-foreground-muted">No project yet.</p>
+                        <p className="text-sm text-foreground-muted">Pas encore de projet.</p>
                     ) : (
                         <ul className="border border-line">
                             {usage.projects.map((project) => (
@@ -75,7 +75,7 @@ export function StorageTab() {
                                         </span>
                                         <span className="flex shrink-0 items-baseline gap-4 tabular-nums">
                                             <span className="text-xs text-foreground-muted">
-                                                {project.file_count === 1 ? "1 file" : `${project.file_count} files`}
+                                                {plural(project.file_count, "fichier")}
                                             </span>
                                             <span className="w-20 text-right text-sm font-bold">{formatBytes(project.size_bytes)}</span>
                                         </span>
@@ -96,10 +96,10 @@ export function StorageTab() {
 
 export function NotificationsTab() {
     return (
-        <Block title="Notifications" aside="Choose what updates you want to receive and where.">
+        <Block title="Notifications" aside="Choisis les nouvelles que tu veux recevoir, et où.">
             <div className="flex flex-col gap-2 border border-line px-5 py-4">
-                <StatusLed status="idle" label="Coming soon" />
-                <p className="max-w-prose text-sm text-foreground-muted">Email and in-app notifications are not available yet. You will be able to choose them here.</p>
+                <StatusLed status="idle" label="Bientôt" />
+                <p className="max-w-prose text-sm text-foreground-muted">Les notifications par email et dans l’app ne sont pas encore disponibles. Tu pourras les choisir ici.</p>
             </div>
         </Block>
     );

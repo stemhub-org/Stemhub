@@ -30,12 +30,12 @@ function submitRegister({
     acceptTerms = true,
 }: { username?: string; password?: string; confirmPassword?: string; acceptTerms?: boolean } = {}) {
     renderPage();
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: username } });
+    fireEvent.change(screen.getByLabelText("Nom d’utilisateur"), { target: { value: username } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jb@stemhub.io" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
-    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: confirmPassword } });
-    if (acceptTerms) fireEvent.click(screen.getByRole("checkbox", { name: /I accept the Terms of Service/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
+    fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText("Confirmation"), { target: { value: confirmPassword } });
+    if (acceptTerms) fireEvent.click(screen.getByRole("checkbox", { name: /J’accepte les conditions/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }
 
 describe("RegisterPage", () => {
@@ -84,9 +84,9 @@ describe("RegisterPage", () => {
         submitRegister();
 
         const alert = await screen.findByRole("alert");
-        expect(alert.textContent).toBe("Username already taken");
+        expect(alert.textContent).toBe("Ce nom d’utilisateur est déjà pris.");
         expect(alert.id).toBe("register-username-error");
-        expect(screen.getByLabelText("Username").getAttribute("aria-invalid")).toBe("true");
+        expect(screen.getByLabelText("Nom d’utilisateur").getAttribute("aria-invalid")).toBe("true");
     });
 
     it("shows the backend's validation message", async () => {
@@ -104,15 +104,15 @@ describe("RegisterPage", () => {
 
         submitRegister({ confirmPassword: "different" });
 
-        expect((await screen.findByRole("alert")).textContent).toBe("The passwords don't match.");
+        expect((await screen.findByRole("alert")).textContent).toBe("Les deux mots de passe sont différents.");
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it.each([
-        [{ password: "short" }, "Password must be at least 8 characters"],
-        [{ password: "x".repeat(73) }, "Password must be at most 72 bytes"],
-        [{ username: "jb" }, "Username must be between 3 and 32 characters"],
-        [{ acceptTerms: false }, "Accept the Terms of Service and the Privacy Policy to continue."],
+        [{ password: "short" }, "Le mot de passe doit faire au moins 8 caractères."],
+        [{ password: "x".repeat(73) }, "Le mot de passe est trop long (72 octets au maximum)."],
+        [{ username: "jb" }, "Le nom d’utilisateur doit faire entre 3 et 32 caractères."],
+        [{ acceptTerms: false }, "Accepte les conditions et la politique de confidentialité pour continuer."],
     ])("refuses %o before calling the server", async (fields, message) => {
         const fetchMock = vi.fn();
         vi.stubGlobal("fetch", fetchMock);
@@ -125,15 +125,15 @@ describe("RegisterPage", () => {
 
     it("lets password managers fill and save the account", () => {
         renderPage();
-        expect(screen.getByLabelText("Username").getAttribute("autocomplete")).toBe("username");
+        expect(screen.getByLabelText("Nom d’utilisateur").getAttribute("autocomplete")).toBe("username");
         expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("email");
-        expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe("new-password");
-        expect(screen.getByLabelText("Confirm password").getAttribute("autocomplete")).toBe("new-password");
+        expect(screen.getByLabelText("Mot de passe").getAttribute("autocomplete")).toBe("new-password");
+        expect(screen.getByLabelText("Confirmation").getAttribute("autocomplete")).toBe("new-password");
     });
 
     it("links the terms and privacy policy in a new tab, so the form is kept", () => {
         renderPage();
-        for (const [name, href] of [["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"]]) {
+        for (const [name, href] of [["conditions", "/terms"], ["politique de confidentialité", "/privacy"]]) {
             const link = screen.getByRole("link", { name });
             expect(link.getAttribute("href")).toBe(href);
             expect(link.getAttribute("target")).toBe("_blank");

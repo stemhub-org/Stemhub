@@ -23,9 +23,9 @@ function renderPage(page: ReactNode) {
 }
 
 describe("sign-in pages in the desktop app", () => {
-    it("welcomes to the app", () => {
+    it("asks to sign in, not back", () => {
         renderPage(<LoginPage />);
-        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome to the StemHub app");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Connecte-toi.");
     });
 
     // auto-save sends nothing once the session has ended
@@ -39,11 +39,11 @@ describe("sign-in pages in the desktop app", () => {
             const field = screen.queryByLabelText(label);
             if (field) fireEvent.change(field, { target: { value } });
         };
-        fill("Username", "maya");
+        fill("Nom d’utilisateur", "maya");
         fill("Email", "maya@example.com");
-        fill("Password", "a long Passw0rd!");
-        fill("Confirm password", "a long Passw0rd!");
-        const terms = screen.queryByRole("checkbox", { name: /Terms/ });
+        fill("Mot de passe", "a long Passw0rd!");
+        fill("Confirmation", "a long Passw0rd!");
+        const terms = screen.queryByRole("checkbox", { name: /conditions/ });
         if (terms) fireEvent.click(terms);
         await act(async () => void fireEvent.submit(screen.getByLabelText("Email").closest("form")!));
 

@@ -26,11 +26,11 @@ export function CollaboratorPicker({ invites, onChange, ownUsername }: Collabora
         const name = username.trim();
         if (!name) return;
         if (ownUsername && name.toLowerCase() === ownUsername.toLowerCase()) {
-            setProblem("That's you: you own the project.");
+            setProblem("C’est toi\u00a0: le projet est déjà à toi.");
             return;
         }
         if (invites.some((invite) => invite.username.toLowerCase() === name.toLowerCase())) {
-            setProblem(`${name} is already on the list.`);
+            setProblem(`${name} est déjà dans la liste.`);
             return;
         }
         onChange([...invites, { username: name, role }]);
@@ -46,10 +46,10 @@ export function CollaboratorPicker({ invites, onChange, ownUsername }: Collabora
 
     return (
         <fieldset className="flex min-w-0 flex-col gap-3">
-            <legend className="mb-2 caps-label text-foreground-muted">Collaborators</legend>
+            <legend className="mb-2 caps-label text-foreground-muted">Collaborateurs</legend>
             <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]">
                 <label className="flex min-w-0 flex-col gap-2">
-                    <span className="sr-only">Their StemHub username</span>
+                    <span className="sr-only">Son nom d’utilisateur StemHub</span>
                     {/* a search field, so browsers don't fill in the owner's own login */}
                     <Input
                         type="search"
@@ -64,12 +64,12 @@ export function CollaboratorPicker({ invites, onChange, ownUsername }: Collabora
                             setProblem("");
                         }}
                         onKeyDown={onKeyDown}
-                        placeholder="Their StemHub username"
+                        placeholder="Son nom d’utilisateur StemHub"
                     />
                 </label>
-                <Select label="Access" hideLabel options={COLLABORATOR_ROLES} value={role} onChange={setRole} />
+                <Select label="Accès" hideLabel options={COLLABORATOR_ROLES} value={role} onChange={setRole} />
                 <Button type="button" variant="secondary" icon={<UserPlus size={16} aria-hidden="true" />} disabled={!username.trim()} onClick={add}>
-                    Add
+                    Ajouter
                 </Button>
             </div>
             {problem ? (
@@ -77,7 +77,7 @@ export function CollaboratorPicker({ invites, onChange, ownUsername }: Collabora
                     {problem}
                 </p>
             ) : (
-                invites.length === 0 && <p className="text-sm text-foreground-muted">Optional. They get access as soon as the project exists.</p>
+                invites.length === 0 && <p className="text-sm text-foreground-muted">Facultatif. L’accès est donné dès que le projet existe.</p>
             )}
             {invites.length > 0 && (
                 <ul className="border border-line">
@@ -87,15 +87,15 @@ export function CollaboratorPicker({ invites, onChange, ownUsername }: Collabora
                             <span title={invite.username} className="min-w-0 flex-1 truncate text-sm font-bold">
                                 {invite.username}
                             </span>
-                            <Badge>{invite.role}</Badge>
+                            <Badge>{COLLABORATOR_ROLES.find(({ value }) => value === invite.role)?.label}</Badge>
                             <Button
                                 type="button"
                                 variant="remove"
                                 size="sm"
-                                aria-label={`Remove ${invite.username}`}
+                                aria-label={`Retirer ${invite.username}`}
                                 onClick={() => onChange(invites.filter((other) => other !== invite))}
                             >
-                                Remove
+                                Retirer
                             </Button>
                         </li>
                     ))}

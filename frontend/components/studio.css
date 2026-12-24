@@ -1,0 +1,261 @@
+@import "./desk.css";
+@import "./workspace.css";
+.studio {
+    --background: #f8f9f7;
+    --background-secondary: #eff0ed;
+    --background-tertiary: #e6e8e4;
+    --line: #dfe1db;
+    --foreground: #191b18;
+    --foreground-muted: #626760;
+    --surface: #fff;
+    --rail: #f0f1ee;
+    --focus: #50600c;
+    font-family: "Geist Variable", sans-serif;
+    --key-shadow: transparent;
+    --panel-shadow: transparent;
+    --text-figure: 2rem;
+    --corner: 12px;
+    --control: 7px;
+    font-size: 14px;
+    letter-spacing: -0.012em;
+    font-variant-numeric: tabular-nums;
+}
+.dark .studio {
+    --background: #050506;
+    --background-secondary: #161618;
+    --background-tertiary: #2b2d31;
+    --line: #262628;
+    --foreground: #f5f5f2;
+    --foreground-muted: #a2a5ab;
+    --surface: #101012;
+    --rail: #0c0d0f;
+    --focus: #deff7b;
+    --primary: #d6ff48;
+}
+.studio * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+.studio :where(h1, h2, h3, .font-display):where(:not(.studio-side *)) {
+    font-family: "Geist Variable", sans-serif;
+    text-transform: none;
+    letter-spacing: -0.035em;
+    font-weight: 560;
+}
+.studio :is(.text-title, .text-hero) {
+    font-size: clamp(25px, 2.2vw, 34px);
+    line-height: 1.22;
+    letter-spacing: -0.045em;
+}
+.studio .caps-label,
+.studio .text-nav {
+    font-size: 13px;
+    letter-spacing: -0.006em;
+    font-weight: 600;
+    text-transform: none;
+}
+.studio :is(time, .branch, .tabular-nums, kbd) {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: 0;
+}
+.studio :is(button, a, input, textarea, select) {
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: 160ms;
+}
+.studio
+    :is(
+        button:not(.listen, .finder-key),
+        input:not([type="radio"]),
+        textarea,
+        select,
+        kbd,
+        fieldset label span,
+        [role="group"],
+        [role="tablist"],
+        [role="tablist"] > span
+    ) {
+    border-radius: 7px;
+}
+.studio :is(input:not([type="range"]), textarea, select, .search-launch) {
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+.studio :is(input, textarea, select, .search-launch):hover {
+    border-color: var(--border-hover);
+}
+.studio input[type="checkbox"] {
+    border-color: var(--foreground-muted);
+    border-radius: 5px;
+}
+.studio input[type="checkbox"]:checked {
+    border-color: var(--foreground);
+    background: var(--foreground);
+}
+.studio :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+.studio button:enabled {
+    cursor: pointer;
+}
+.studio button:enabled:active {
+    translate: 0;
+    scale: 0.98;
+}
+.studio button.bg-primary,
+.studio a.bg-primary {
+    border-color: transparent;
+    border-radius: 7px;
+    font-weight: 530;
+}
+
+.studio span.inline-flex.caps-label:not(.status-led) {
+    font-size: 11px;
+    border-radius: 5px;
+    background: var(--background-secondary);
+    border-color: transparent;
+    color: var(--foreground-muted);
+}
+.studio :is(section.border, .group.border, dl.border, [role="dialog"], [role="listbox"], [role="menu"], .settings-fields) {
+    background: var(--surface);
+    border-radius: 12px;
+}
+.studio [role="dialog"],
+.studio [role="menu"],
+.studio [role="listbox"] {
+    box-shadow: 0 24px 80px #0003;
+    border: 1px solid var(--line);
+    animation: enter-studio 0.18s ease-out;
+}
+.studio [role="option"] {
+    border-radius: 6px;
+}
+.studio fieldset > div.border {
+    border-radius: 9px;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+/* the option itself shows it's picked */
+.studio fieldset > div.border > .bg-primary {
+    background: none;
+}
+.studio fieldset input:checked + span {
+    background: var(--background-tertiary);
+    color: var(--foreground);
+    border-color: transparent;
+}
+.studio fieldset input:checked + span {
+    box-shadow: inset 0 -2px var(--focus);
+}
+.studio [class*="bg-foreground/[0.04]"] {
+    animation: waiting 1.5s ease-in-out infinite alternate;
+    border-radius: 12px;
+}
+.studio [data-level],
+.studio .lime-marker {
+    border-radius: 2px;
+}
+@keyframes waiting {
+    to {
+        opacity: 0.35;
+    }
+}
+@keyframes enter-studio {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+}
+.studio .studio-side {
+    background: var(--rail);
+    width: 222px;
+    transition: width 0.2s;
+    overflow: hidden;
+}
+.studio-side > div:first-child svg {
+    color: var(--focus);
+}
+.studio-side .text-nav,
+.studio .shortcuts a {
+    height: 39px;
+    border-radius: 7px;
+    font-size: 13px;
+    gap: 8px;
+    padding-inline: 9px;
+    white-space: nowrap;
+}
+.studio-side .text-nav span:first-child {
+    background: transparent;
+    color: inherit;
+}
+.studio-side [aria-current] span:first-child {
+    color: var(--focus);
+}
+.studio-side [aria-current] {
+    background: var(--background-tertiary);
+}
+.studio .studio-side .lime-marker {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.studio .side-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    color: var(--foreground-muted);
+    margin: 4px 0 10px 15px;
+}
+.studio .shortcuts {
+    margin-top: 24px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+}
+.studio .shortcuts a {
+    display: flex;
+    align-items: center;
+    color: var(--foreground-muted);
+    gap: 11px;
+    padding-left: 14px;
+    font-weight: 500;
+}
+.studio .shortcuts a:hover {
+    background: var(--background-secondary);
+    color: var(--foreground);
+}
+.studio-side > div:last-child .border.p-4 {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 16px 14px;
+    gap: 4px;
+}
+.studio-side > div:last-child .border.p-4 p:nth-child(2) {
+    font-size: 11px;
+    color: var(--foreground-muted);
+    order: 3;
+    font-weight: 400;
+}
+.studio-side > div:last-child .border.p-4 p:last-child {
+    font-size: 14px;
+    color: var(--foreground);
+}
+.studio .profile-key > :last-child {
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+}
+
+.studio main > .p-6,
+.studio main > .max-w-7xl {
+    padding: clamp(18px, 3vw, 52px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .studio *,
+    .studio *:before,
+    .studio *:after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}

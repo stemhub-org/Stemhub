@@ -17,7 +17,7 @@ describe("searchPlaces", () => {
         expect(url.searchParams.get("limit")).toBe("5");
         expect(url.searchParams.get("format")).toBe("json");
         expect(url.searchParams.get("featureType")).toBe("city");
-        expect(url.searchParams.get("accept-language")).toBe("en");
+        expect(url.searchParams.get("accept-language")).toBe("fr");
     });
 
     it("skips queries shorter than three characters", async () => {

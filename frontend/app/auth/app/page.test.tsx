@@ -36,7 +36,7 @@ describe("AppSignInPage", () => {
 
     it("says who is signed in, and opens the app on a click only", async () => {
         const fetchMock = open({ ...ME, "/auth/app/code": () => json({ code: "a.b.c" }) });
-        const button = await screen.findByRole("button", { name: /Open StemHub/ });
+        const button = await screen.findByRole("button", { name: /Ouvrir StemHub/ });
         expect(screen.getByText("maya@example.com")).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -44,7 +44,7 @@ describe("AppSignInPage", () => {
 
         await waitFor(() => expect(openApp).toHaveBeenCalledWith("a.b.c"));
         expect(JSON.parse(fetchMock.mock.calls[1][1]!.body as string)).toEqual({ challenge: CHALLENGE });
-        expect(screen.getByRole("status").textContent).toContain("You can close this tab");
+        expect(screen.getByRole("status").textContent).toContain("Ferme cet onglet");
     });
 
     it("signs in first when nobody is, then comes back", async () => {
@@ -55,14 +55,14 @@ describe("AppSignInPage", () => {
 
     it("signs in again when the session ended while the page was open", async () => {
         open({ ...ME, "/auth/app/code": () => json({ detail: "Could not validate credentials" }, 401) });
-        fireEvent.click(await screen.findByRole("button", { name: /Open StemHub/ }));
+        fireEvent.click(await screen.findByRole("button", { name: /Ouvrir StemHub/ }));
         await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
         expect(homeAfterSignIn()).toBe(`/auth/app?challenge=${CHALLENGE}`);
     });
 
     it("lets the user take another account", async () => {
         const fetchMock = open(ME);
-        fireEvent.click(await screen.findByRole("button", { name: "Use another account" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Utiliser un autre compte" }));
         await waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
         expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/auth/logout"))).toBe(true);
         expect(homeAfterSignIn()).toBe(`/auth/app?challenge=${CHALLENGE}`);
@@ -71,20 +71,20 @@ describe("AppSignInPage", () => {
     it("refuses a link that isn't the app's, without asking anything", () => {
         query = "challenge=nope";
         const fetchMock = open(ME);
-        expect(screen.getByRole("alert").textContent).toContain("isn't complete");
+        expect(screen.getByRole("alert").textContent).toContain("incomplet");
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("says what went wrong", async () => {
         open({ ...ME, "/auth/app/code": () => json({ detail: "Not now" }, 503) });
-        fireEvent.click(await screen.findByRole("button", { name: /Open StemHub/ }));
+        fireEvent.click(await screen.findByRole("button", { name: /Ouvrir StemHub/ }));
         expect((await screen.findByRole("alert")).textContent).toBe("Not now");
         expect(openApp).not.toHaveBeenCalled();
     });
 
     it("offers to try again when StemHub can't be reached", async () => {
         const fetchMock = open({ "/auth/me": () => json({ detail: "Down" }, 503) });
-        fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }));
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
         expect(router.replace).not.toHaveBeenCalled();
     });

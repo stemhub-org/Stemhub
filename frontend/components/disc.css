@@ -1,0 +1,187 @@
+.platter > button,
+.disc,
+.foil,
+.pressing,
+.hub,
+.disc:before,
+.disc:after {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: 50%;
+}
+.studio .platter > button {
+    height: 100%;
+    width: 100%;
+    border-radius: 50%;
+    background: none;
+    overflow: visible;
+    padding: 0;
+}
+.disc {
+    transform: rotateZ(-25deg) rotateX(calc(26deg + var(--pitch, 0deg))) rotateY(calc(-18deg + var(--yaw, 0deg)));
+    transition: transform 0.65s cubic-bezier(0.25, 0.7, 0.2, 1);
+    box-shadow:
+        0 1px #adb2be,
+        0 2px #515361,
+        0 4px #acb1bc,
+        0 6px #2f3139,
+        0 8px 1px #101117,
+        0 32px 55px #0006,
+        0 0 85px #b6cbff26;
+    background: #a2a5ac;
+    border: 1px solid #e0e3ed;
+    animation: arrival 0.85s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.platter:hover .disc {
+    transform: rotateZ(-20deg) rotateX(calc(18deg + var(--pitch, 0deg))) rotateY(calc(-9deg + var(--yaw, 0deg))) scale(1.035);
+}
+.foil {
+    overflow: hidden;
+    inset: 0.45%;
+    background: conic-gradient(
+        from 3deg,
+        #292936,
+        #777780 14deg,
+        #e0e3ea 41deg,
+        #fcfdff 54deg,
+        #9898a5 67deg,
+        #434553 84deg,
+        #818294 100deg,
+        #ada8b9 106deg,
+        #595967 138deg,
+        #1a1924 168deg,
+        #686977 192deg,
+        #f7faff 228deg,
+        #fefefe 237deg,
+        #a2a4ac 249deg,
+        #333745 274deg,
+        #14151e 306deg,
+        #74768a 333deg,
+        #292936
+    );
+    box-shadow:
+        inset 0 0 0 1px #0007,
+        inset 0 0 0 3px #fff3,
+        inset 0 0 0 4px #0005;
+}
+.foil:before,
+.foil:after {
+    content: "";
+    position: absolute;
+    inset: 1.5%;
+    border-radius: 50%;
+}
+.foil:before {
+    background: conic-gradient(
+        from 1deg,
+        transparent 3deg,
+        #6872fa91 15deg,
+        #73f4ffac 18deg,
+        #ddffe975 21deg,
+        #ffe2a198 24deg,
+        #ff717999 29deg,
+        transparent 40deg,
+        transparent 90deg,
+        #836df857 99deg,
+        #b2f4fa92 105deg,
+        #feffd678 110deg,
+        #ff85536b 114deg,
+        transparent 135deg,
+        transparent 178deg,
+        #925eff83 186deg,
+        #67c0ffb0 192deg,
+        #8affdfb5 196deg,
+        #faffb38c 199deg,
+        #ff968cb8 205deg,
+        transparent 218deg,
+        transparent 278deg,
+        #ffe8bd8c 286deg,
+        #fd6b8c6b 290deg,
+        #787cff88 295deg,
+        #65d9ff66 301deg,
+        transparent 318deg
+    );
+    mix-blend-mode: screen;
+    animation: prism 7s ease-in-out alternate infinite;
+}
+.foil:after {
+    background:
+        repeating-radial-gradient(circle, #fff1 0px, #1112 0.55px, transparent 1px, transparent 1.6px),
+        radial-gradient(circle, transparent 0 54%, #fff3 54.4%, transparent 54.7% 68%, #fff6 68.4%, transparent 68.7%);
+    opacity: 0.86;
+}
+.disc:before {
+    content: "";
+    inset: 1.3%;
+    z-index: 1;
+    box-shadow:
+        inset 0 0 0 1px #fff6,
+        inset 0 0 0 2px #1115;
+}
+.pressing {
+    color: #191a23;
+    animation: spin-record 9s linear infinite paused;
+}
+[data-playing="true"] .pressing {
+    animation-play-state: running;
+}
+.disc-mark {
+    position: absolute;
+    left: 44%;
+    top: 13%;
+    width: 12%;
+    height: 13%;
+    opacity: 0.86;
+}
+.pressing > span {
+    position: absolute;
+    bottom: 14%;
+    width: 100%;
+    left: 0;
+    text-align: center;
+    font: 700 clamp(9px, 1vw, 14px) "Geist Variable";
+    letter-spacing: 0.15em;
+}
+.hub {
+    inset: 32%;
+    background:
+        radial-gradient(
+            circle,
+            #050506 0 23%,
+            #dfe1eb 24%,
+            #3e4146 26%,
+            transparent 29% 52%,
+            #11131a 53%,
+            #888b9c 55%,
+            #1e1e24 56% 60%,
+            #cccdd7 61%,
+            #0c0b11 63% 65%,
+            transparent 66%
+        ),
+        conic-gradient(#333339, #eef1fa, #494a50, #12121a, #dddfea, #333339);
+    box-shadow:
+        0 0 0 1px #1119,
+        0 0 0 2px #fffa,
+        0 0 0 4px #1117,
+        0 0 0 5px #fff3;
+}
+@keyframes spin-record {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes arrival {
+    from {
+        opacity: 0;
+        transform: rotateZ(-43deg) rotateX(64deg) translateY(30px) scale(0.82);
+    }
+}
+@keyframes prism {
+    from {
+        transform: rotate(-9deg);
+    }
+    to {
+        transform: rotate(12deg);
+    }
+}

@@ -42,14 +42,14 @@ describe("PullRequestList (proposals on screen)", () => {
         expect(link.getAttribute("href")).toBe("/projects/pull-requests?id=p1&pr=pr1");
         expect(link.textContent).toContain("drop-plus-fort");
         expect(link.textContent).toContain("· jb ·");
-        expect(screen.getByText("Waiting")).toBeTruthy();
+        expect(screen.getByText("En attente d’avis")).toBeTruthy();
     });
 
     it("says Someone without an author and marks deleted branches", () => {
         renderList([pullRequest({ author: null, source_branch: { ...feature, is_deleted: true } })]);
 
-        expect(screen.getByText("drop-plus-fort (deleted)")).toBeTruthy();
-        expect(screen.getByText(/· Someone ·/)).toBeTruthy();
+        expect(screen.getByText("drop-plus-fort (supprimée)")).toBeTruthy();
+        expect(screen.getByText(/· Quelqu’un ·/)).toBeTruthy();
     });
 
     it("puts the newest first and names each status in words", () => {
@@ -62,7 +62,7 @@ describe("PullRequestList (proposals on screen)", () => {
             "/projects/pull-requests?id=p1&pr=new",
             "/projects/pull-requests?id=p1&pr=old",
         ]);
-        expect(screen.getByText("Accepted")).toBeTruthy();
-        expect(screen.getByText("Declined")).toBeTruthy();
+        expect(screen.getByText("Acceptée")).toBeTruthy();
+        expect(screen.getByText("Refusée")).toBeTruthy();
     });
 });

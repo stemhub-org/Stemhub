@@ -23,10 +23,10 @@ describe("ForgotPasswordPage", () => {
         const fetchMock = answer({ message: "ok" });
         open(<ForgotPasswordPage />);
         ask();
-        expect((await screen.findByRole("status")).textContent).toContain("If maya@example.com has a StemHub account");
+        expect((await screen.findByRole("status")).textContent).toContain("Si maya@example.com a un compte StemHub");
         expect(fetchMock.mock.calls[0][0]).toContain("/auth/password/forgot");
         expect(sent(fetchMock)).toEqual({ email: "maya@example.com" });
-        fireEvent.click(screen.getByRole("button", { name: "Use another email" }));
+        fireEvent.click(screen.getByRole("button", { name: "Utiliser un autre email" }));
         expect(await screen.findByLabelText("Email")).toBeTruthy();
     });
 
@@ -34,16 +34,16 @@ describe("ForgotPasswordPage", () => {
         answer({ detail: "Too many password reset requests. Try again in 12 minutes." }, 429);
         open(<ForgotPasswordPage />);
         ask();
-        expect((await screen.findByRole("alert")).textContent).toContain("Try again in 12 minutes");
+        expect((await screen.findByRole("alert")).textContent).toContain("Réessaie dans 12");
     });
 });
 
 describe("ResetPasswordPage", () => {
     afterEach(() => window.history.replaceState(null, "", "/"));
     const choose = (password: string, confirmation = password) => {
-        fireEvent.change(screen.getByLabelText("New password"), { target: { value: password } });
-        fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: confirmation } });
-        fireEvent.submit(screen.getByLabelText("New password").closest("form")!);
+        fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: password } });
+        fireEvent.change(screen.getByLabelText("Confirmation"), { target: { value: confirmation } });
+        fireEvent.submit(screen.getByLabelText("Nouveau mot de passe").closest("form")!);
     };
 
     it("changes the password with the link's token", async () => {
@@ -51,18 +51,18 @@ describe("ResetPasswordPage", () => {
         const fetchMock = answer({ message: "ok" });
         open(<ResetPasswordPage />);
         choose("a-much-better-one");
-        expect((await screen.findByRole("status")).textContent).toContain("Your password is changed");
+        expect((await screen.findByRole("status")).textContent).toContain("Ton mot de passe est changé");
         expect(sent(fetchMock)).toEqual({ token: "a.b-c_d.e", new_password: "a-much-better-one" });
-        expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+        expect(screen.getByRole("link", { name: "Se connecter" }).getAttribute("href")).toBe("/login");
     });
 
     it("checks the password first", () => {
         const fetchMock = answer({});
         open(<ResetPasswordPage />);
         choose("short");
-        expect(screen.getByRole("alert").textContent).toContain("at least 8 characters");
+        expect(screen.getByRole("alert").textContent).toContain("au moins 8 caractères");
         choose("a-much-better-one", "another-one");
-        expect(screen.getByRole("alert").textContent).toBe("The passwords don't match.");
+        expect(screen.getByRole("alert").textContent).toBe("Les deux mots de passe sont différents.");
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -70,7 +70,7 @@ describe("ResetPasswordPage", () => {
         answer({ detail: "This link no longer works. Ask for a new one." }, 400);
         open(<ResetPasswordPage />);
         choose("a-much-better-one");
-        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("no longer works"));
-        expect(screen.getByRole("link", { name: "Get a new one" }).getAttribute("href")).toBe("/forgot-password");
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("ne marche plus"));
+        expect(screen.getByRole("link", { name: "En recevoir un autre" }).getAttribute("href")).toBe("/forgot-password");
     });
 });

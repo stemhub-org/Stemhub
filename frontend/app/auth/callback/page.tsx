@@ -13,7 +13,7 @@ function SigningIn() {
         <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
             <BrandFigure className="h-12 w-auto" />
             <div role="status">
-                <StatusLed status="syncing" label="Logging you in" />
+                <StatusLed status="syncing" label="Connexion en cours" />
             </div>
         </div>
     );
@@ -35,7 +35,7 @@ function AuthCallbackContent() {
             saveAccessToken(token, { remember: false });
         }
         if (searchParams.get("account_restored") === "1") {
-            toast.success("Welcome back! Your account deletion has been cancelled.");
+            toast.success("Bon retour\u00a0! La suppression de ton compte est annulée.");
         }
         router.push(homeAfterSignIn());
     }, [router, searchParams, toast]);

@@ -23,8 +23,8 @@ describe("UsersTable", () => {
     it("leaves your own account without actions", () => {
         renderTable([user("me", "dryssko", { is_admin: true })]);
 
-        expect(screen.getByText("You")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Deactivate" })).toBeNull();
+        expect(screen.getByText("Toi")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Désactiver" })).toBeNull();
     });
 
     it("asks before deactivating an account, then tells it's done", async () => {
@@ -32,15 +32,15 @@ describe("UsersTable", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderTable([user("u2", "mika")]);
 
-        fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+        fireEvent.click(screen.getByRole("button", { name: "Désactiver" }));
         expect(fetchMock).not.toHaveBeenCalled();
 
         const dialog = screen.getByRole("dialog");
-        fireEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
+        fireEvent.click(within(dialog).getByRole("button", { name: "Désactiver" }));
 
         await waitFor(() =>
             expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/api/admin/users/u2/toggle-active`, expect.objectContaining({ method: "PATCH" })),
         );
-        expect(await screen.findByText("mika can no longer log in.")).toBeTruthy();
+        expect(await screen.findByText("mika ne peut plus se connecter.")).toBeTruthy();
     });
 });

@@ -26,10 +26,10 @@ describe("NewProjectModal", () => {
         vi.stubGlobal("fetch", fetchMock);
         const { onClose } = renderModal();
 
-        fireEvent.change(screen.getByLabelText("Project name *"), { target: { value: "  Night Drive " } });
-        fireEvent.click(screen.getByLabelText("Electronic"));
+        fireEvent.change(screen.getByLabelText("Nom du projet *"), { target: { value: "  Night Drive " } });
+        fireEvent.click(screen.getByLabelText("Électronique"));
         fireEvent.click(screen.getByLabelText("Public"));
-        fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+        fireEvent.click(screen.getByRole("button", { name: "Créer le projet" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/projects?id=p9"));
         const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
@@ -52,32 +52,32 @@ describe("NewProjectModal", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderModal();
 
-        fireEvent.change(screen.getByLabelText("Project name *"), { target: { value: "Night Drive" } });
+        fireEvent.change(screen.getByLabelText("Nom du projet *"), { target: { value: "Night Drive" } });
         for (const name of ["mika.wav", "ghost"]) {
-            fireEvent.change(screen.getByPlaceholderText("Their StemHub username"), { target: { value: name } });
-            fireEvent.click(screen.getByRole("button", { name: "Add" }));
+            fireEvent.change(screen.getByPlaceholderText("Son nom d’utilisateur StemHub"), { target: { value: name } });
+            fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
         }
-        fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+        fireEvent.click(screen.getByRole("button", { name: "Créer le projet" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/projects?id=p9"));
         const invited = (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([url]) => url.endsWith("/projects/p9/collaborators/"));
         expect(invited).toHaveLength(2);
-        expect(await screen.findByText("Night Drive is ready. 1 producer invited.")).toBeTruthy();
-        expect(screen.getByText(/Couldn't invite ghost: User not found/)).toBeTruthy();
+        expect(await screen.findByText("Night Drive est prêt. 1 personne invitée.")).toBeTruthy();
+        expect(screen.getByText(/Impossible d’inviter ghost.*Ce compte n’existe pas/)).toBeTruthy();
     });
 
     it("can't create a project without a name", () => {
         renderModal();
 
-        expect(screen.getByRole("button", { name: "Create project" }).hasAttribute("disabled")).toBe(true);
+        expect(screen.getByRole("button", { name: "Créer le projet" }).hasAttribute("disabled")).toBe(true);
     });
 
     it("shows why the creation failed and stays open", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Name already used" }), { status: 400 })));
         const { onClose } = renderModal();
 
-        fireEvent.change(screen.getByLabelText("Project name *"), { target: { value: "Night Drive" } });
-        fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+        fireEvent.change(screen.getByLabelText("Nom du projet *"), { target: { value: "Night Drive" } });
+        fireEvent.click(screen.getByRole("button", { name: "Créer le projet" }));
 
         expect((await screen.findByRole("alert")).textContent).toContain("Name already used");
         expect(onClose).not.toHaveBeenCalled();

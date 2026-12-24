@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { plural } from "@/lib/format";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useChallenges, useCommunityEvents } from "@/lib/queries";
 import type { Challenge, CommunityEvent } from "@/types/explore";
@@ -25,8 +26,8 @@ export function CommunityTab() {
     return (
         <div className="grid items-start gap-6 lg:grid-cols-2">
             <Panel
-                title="Active challenges"
-                aside="Join to win prizes"
+                title="Défis en cours"
+                aside="Participe pour gagner des prix"
                 status={challenges}
                 example={challengesAreExamples}
             >
@@ -37,8 +38,8 @@ export function CommunityTab() {
                 </ul>
             </Panel>
             <Panel
-                title="Upcoming events"
-                aside="Workshops and streams"
+                title="Événements à venir"
+                aside="Ateliers et streams"
                 status={events}
                 example={eventsAreExamples}
             >
@@ -58,7 +59,7 @@ function usePostAction(path: string, success: string, failure: string, example: 
     const [busy, setBusy] = useState(false);
     const run = async () => {
         if (example) {
-            toast.success("This is an example. Real ones will show up here.");
+            toast.success("Ceci est un exemple. Les vrais arriveront ici.");
             return;
         }
         setBusy(true);
@@ -77,8 +78,8 @@ function usePostAction(path: string, success: string, failure: string, example: 
 function ChallengeRow({ challenge, now, example }: { challenge: Challenge; now: number; example: boolean }) {
     const join = usePostAction(
         `/community/challenges/${challenge.id}/join`,
-        `You joined “${challenge.title}”.`,
-        "Couldn't join this challenge.",
+        `Tu participes à «\u00a0${challenge.title}\u00a0».`,
+        "Impossible de participer à ce défi.",
         example,
     );
     const daysLeft = Math.max(0, Math.ceil((new Date(challenge.ends_at).getTime() - now) / DAY));
@@ -92,12 +93,12 @@ function ChallengeRow({ challenge, now, example }: { challenge: Challenge; now: 
             <p className="text-sm text-foreground-muted">{challenge.description}</p>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-sm">
-                    <span className="text-foreground-muted">Prize </span>
+                    <span className="text-foreground-muted">À gagner&nbsp;: </span>
                     <strong>{challenge.prize}</strong>
-                    <span className="text-foreground-muted tabular-nums"> · {daysLeft === 1 ? "1 day left" : `${daysLeft} days left`}</span>
+                    <span className="text-foreground-muted tabular-nums"> · encore {plural(daysLeft, "jour")}</span>
                 </p>
                 <Button size="sm" loading={join.busy} onClick={join.run}>
-                    Join now
+                    Participer
                 </Button>
             </div>
         </li>
@@ -107,8 +108,8 @@ function ChallengeRow({ challenge, now, example }: { challenge: Challenge; now: 
 function EventRow({ event, example }: { event: CommunityEvent; example: boolean }) {
     const register = usePostAction(
         `/community/events/${event.id}/register`,
-        `You're registered for “${event.title}”.`,
-        "Couldn't register for this event.",
+        `C’est noté pour «\u00a0${event.title}\u00a0».`,
+        "Impossible de t’inscrire à cet événement.",
         example,
     );
     const date = new Date(event.event_date);
@@ -116,18 +117,18 @@ function EventRow({ event, example }: { event: CommunityEvent; example: boolean 
     return (
         <li className="flex flex-wrap items-center gap-4 border-b border-line p-5 last:border-b-0">
             <div className="flex w-14 shrink-0 flex-col items-center border border-line py-2 leading-none">
-                <span className="caps-label text-foreground-muted">{date.toLocaleDateString("en-US", { month: "short" })}</span>
+                <span className="caps-label text-foreground-muted">{date.toLocaleDateString("fr-FR", { month: "short" })}</span>
                 <span className="mt-1 text-xl font-extrabold tabular-nums">{date.getDate()}</span>
             </div>
             <div className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
-                <span className="caps-label text-foreground-muted">{event.type || "Event"}</span>
+                <span className="caps-label text-foreground-muted">{event.type || "Événement"}</span>
                 <p className="font-bold break-words">{event.title}</p>
                 <p className="text-sm text-foreground-muted">
-                    {event.host_name} · {date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                    {event.host_name} · {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                 </p>
             </div>
             <Button variant="secondary" size="sm" className="ml-auto" loading={register.busy} onClick={register.run}>
-                Register
+                S’inscrire
             </Button>
         </li>
     );

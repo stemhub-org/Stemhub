@@ -1,8 +1,8 @@
-import type { ActivityItem, ActivityType } from "@/types/activity";
-import { branchDisplayName } from "@/lib/branchName";
+import type { ActivityItem } from "@/types/activity";
+import { branchDisplayName, MAIN_BRANCH } from "@/lib/branchName";
 
 export interface ActivityText {
-    /** What happened, e.g. "jb saved a version on Original Mix". */
+    /** What happened, e.g. "jb a enregistré une version sur le mix original". */
     title: string;
     /** The version message or proposal title, when there is one. */
     detail: string | null;
@@ -15,11 +15,14 @@ function joinPresent(parts: (string | null | undefined)[], separator: string): s
     return present.length > 0 ? present.join(separator) : null;
 }
 
+/** The branch inside a sentence. */
+const branchInText = (name: string) => (name === MAIN_BRANCH ? "le mix original" : name);
+
 /** Plain-words description of one activity item, using the glossary's terms. */
 export function describeActivity(item: ActivityItem): ActivityText {
-    const who = item.actor?.username ?? "Someone";
+    const who = item.actor?.username ?? "Quelqu’un";
     const actor = item.actor?.username ?? null;
-    const branchName = item.branch ? branchDisplayName(item.branch.name) : "a deleted variation";
+    const branchName = item.branch ? branchInText(item.branch.name) : "une variante supprimée";
     const version = item.version;
     const pullRequest = item.pull_request;
     const pullRequestMeta = pullRequest
@@ -29,39 +32,39 @@ export function describeActivity(item: ActivityItem): ActivityText {
     switch (item.type) {
         case "version_saved":
             return {
-                title: `${who} saved a version on ${branchName}`,
+                title: `${who} a enregistré une version sur ${branchName}`,
                 detail: version?.message ?? null,
                 meta: joinPresent([version?.source_daw, version?.source_project_filename], " · "),
             };
         case "version_deleted":
             return {
-                title: actor ? `${actor} deleted a version on ${branchName}` : `A version was deleted on ${branchName}`,
+                title: actor ? `${actor} a supprimé une version de ${branchName}` : `Version supprimée dans ${branchName}`,
                 detail: version?.message ?? null,
                 meta: null,
             };
         case "branch_created":
             return {
-                title: actor ? `${actor} created variation ${branchName}` : `Variation ${branchName} was created`,
+                title: actor ? `${actor} a créé la variante ${branchName}` : `Variante ${branchName} créée`,
                 detail: null,
                 meta: null,
             };
         case "branch_deleted":
             return {
-                title: actor ? `${actor} deleted variation ${branchName}` : `Variation ${branchName} was deleted`,
+                title: actor ? `${actor} a supprimé la variante ${branchName}` : `Variante ${branchName} supprimée`,
                 detail: null,
                 meta: null,
             };
         case "pull_request_opened":
-            return { title: `${who} proposed a variation`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} a proposé une variante`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
         case "pull_request_merged":
-            return { title: `${who} accepted a proposal`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} a accepté une proposition`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
         case "pull_request_closed":
-            return { title: `${who} declined a proposal`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
+            return { title: `${who} a refusé une proposition`, detail: pullRequest?.title ?? null, meta: pullRequestMeta };
     }
 }
 
 export interface ActivityDay {
-    /** "Today", "Yesterday", or the local date. */
+    /** "Aujourd’hui", "Hier", or the local date. */
     label: string;
     items: ActivityItem[];
 }
@@ -85,10 +88,10 @@ export function groupActivityByDay(items: ActivityItem[], now: Date = new Date()
         if (key !== currentKey) {
             const label =
                 key === todayKey
-                    ? "Today"
+                    ? "Aujourd’hui"
                     : key === yesterdayKey
-                      ? "Yesterday"
-                      : date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
+                      ? "Hier"
+                      : date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
             days.push({ label, items: [] });
             currentKey = key;
         }
@@ -96,21 +99,3 @@ export function groupActivityByDay(items: ActivityItem[], now: Date = new Date()
     }
     return days;
 }
-
-export interface ActivityFilter {
-    id: "all" | "versions" | "branches" | "pull-requests";
-    label: string;
-    /** The types it keeps; null keeps them all. */
-    types: readonly ActivityType[] | null;
-}
-
-export const ACTIVITY_FILTERS: readonly ActivityFilter[] = [
-    { id: "all", label: "All", types: null },
-    { id: "versions", label: "Versions", types: ["version_saved", "version_deleted"] },
-    { id: "branches", label: "Variations", types: ["branch_created", "branch_deleted"] },
-    {
-        id: "pull-requests",
-        label: "Proposals",
-        types: ["pull_request_opened", "pull_request_merged", "pull_request_closed"],
-    },
-];

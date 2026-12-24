@@ -9,14 +9,14 @@ describe("layoutArrangement", () => {
     it("puts versions saved the same day side by side, in a column wide enough for the busiest branch", () => {
         const { columns, clips } = layoutArrangement(
             [
-                { id: "main", versions: [{ id: "a", createdAt: at(4, 10) }, { id: "b", createdAt: at(4, 16) }] },
+                { id: "Principale", versions: [{ id: "a", createdAt: at(4, 10) }, { id: "b", createdAt: at(4, 16) }] },
                 { id: "alt", versions: [{ id: "c", createdAt: at(4, 11) }] },
             ],
             "days",
             now,
         );
 
-        expect(columns.map((column) => column.label)).toEqual(["NOV 4", "5", "TODAY"]);
+        expect(columns.map((column) => column.label)).toEqual(["04/11", "5", "AUJ."]);
         expect(columns[0].width).toBe(128);
         expect(clips.a.x).toBeLessThan(clips.b.x);
         expect(clips.b.x + clips.b.width).toBeLessThanOrEqual(columns[1].x);
@@ -24,27 +24,27 @@ describe("layoutArrangement", () => {
     });
 
     it("squeezes a long run of empty days into one column", () => {
-        const { columns } = layoutArrangement([{ id: "main", versions: [{ id: "a", createdAt: at(1) }] }], "days", now);
+        const { columns } = layoutArrangement([{ id: "Principale", versions: [{ id: "a", createdAt: at(1) }] }], "days", now);
 
-        expect(columns.map((column) => column.label)).toEqual(["NOV 1", "4 days", "TODAY"]);
+        expect(columns.map((column) => column.label)).toEqual(["01/11", "4 j", "AUJ."]);
         expect(columns[1].gap).toBe(true);
     });
 
     it("groups versions by week in the weeks zoom", () => {
         const { columns, clips } = layoutArrangement(
-            [{ id: "main", versions: [{ id: "a", createdAt: at(2) }, { id: "b", createdAt: at(5) }] }],
+            [{ id: "Principale", versions: [{ id: "a", createdAt: at(2) }, { id: "b", createdAt: at(5) }] }],
             "weeks",
             now,
         );
 
-        expect(columns.map((column) => column.label)).toEqual(["THIS WEEK"]);
+        expect(columns.map((column) => column.label)).toEqual(["CETTE SEM."]);
         expect(clips.b.x).toBeGreaterThan(clips.a.x);
     });
 
     it("still places a version saved after today, when a computer's clock was ahead", () => {
-        const { columns, clips } = layoutArrangement([{ id: "main", versions: [{ id: "a", createdAt: at(8) }] }], "days", now);
+        const { columns, clips } = layoutArrangement([{ id: "Principale", versions: [{ id: "a", createdAt: at(8) }] }], "days", now);
 
-        expect(columns.map((column) => column.label)).toEqual(["TODAY", "7", "8"]);
+        expect(columns.map((column) => column.label)).toEqual(["AUJ.", "7", "8"]);
         expect(clips.a).toBeDefined();
     });
 

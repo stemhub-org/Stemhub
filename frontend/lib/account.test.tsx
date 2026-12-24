@@ -46,7 +46,7 @@ describe("useUpdateProfile", () => {
         const failure = result.current.mutateAsync({ username: "taken" });
 
         await expect(failure).rejects.toBeInstanceOf(ApiError);
-        await expect(failure).rejects.toThrow("Username already taken");
+        await expect(failure).rejects.toThrow("Ce nom d’utilisateur est déjà pris.");
         expect(client.getQueryData(queryKeys.currentUser)).toBe(cached);
     });
 });

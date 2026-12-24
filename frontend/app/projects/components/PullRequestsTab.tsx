@@ -23,12 +23,12 @@ interface PullRequestsTabProps {
 
 type Filter = PullRequestStatus | "ALL";
 
-const FILTER_LABELS: Record<Filter, string> = { OPEN: "Waiting", MERGED: "Accepted", CLOSED: "Declined", ALL: "All" };
+const FILTER_LABELS: Record<Filter, string> = { OPEN: "Ouvertes", MERGED: "Acceptées", CLOSED: "Refusées", ALL: "Toutes" };
 
 const EMPTY: Record<Filter, string> = {
-    OPEN: "Nothing waiting for review.",
-    MERGED: "No proposal accepted yet.",
-    CLOSED: "No proposal declined.",
+    OPEN: "Aucune proposition en attente.",
+    MERGED: "Aucune proposition acceptée.",
+    CLOSED: "Aucune proposition refusée.",
     ALL: "",
 };
 
@@ -53,23 +53,23 @@ export function PullRequestsTab({ projectId, ownerId, currentUserId, branches }:
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <ChoiceChips legend="Show" hideLegend variant="joined" options={filters} value={filter} onChange={setFilter} />
+                <ChoiceChips legend="Afficher" hideLegend options={filters} value={filter} onChange={setFilter} />
                 {canPropose && (
                     <Button icon={<Plus size={16} aria-hidden="true" />} onClick={() => setProposing(true)}>
-                        Propose a variation
+                        Proposer une variante
                     </Button>
                 )}
             </div>
 
             {pullRequests.isPending && <div aria-hidden="true" className="h-48 bg-foreground/[0.04]" />}
             {pullRequests.isError && (
-                <ErrorState title="Couldn't load the proposals" error={pullRequests.error} onRetry={() => void pullRequests.refetch()} />
+                <ErrorState title="Impossible de charger les propositions" error={pullRequests.error} onRetry={() => void pullRequests.refetch()} />
             )}
             {pullRequests.data && all.length === 0 && (
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
-                    <p className="text-lg font-bold">No proposals yet.</p>
+                    <p className="text-lg font-bold">Pas encore de proposition.</p>
                     <p className="max-w-md text-foreground-muted">
-                        Try an idea on its own variation, then propose it here. The owner listens to the changes and brings it into the Original Mix.
+                        Teste une idée dans une variante, puis propose-la ici. Si elle est acceptée, elle rejoint le mix original.
                     </p>
                 </section>
             )}

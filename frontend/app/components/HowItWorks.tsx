@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { CONTAINER, EASE_OUT, LABEL, RevealHeading, SECTION_TITLE } from "./landing";
+import { CONTAINER, EASE_OUT, RevealHeading, SECTION_TITLE } from "./landing";
 
 const steps = [
   { number: "01", title: "Installe le plugin", description: "Ajoute StemHub à FL Studio ou Ableton Live en un clic." },

@@ -75,7 +75,7 @@ describe("apiFetch", () => {
         const error = await apiFetch("/projects/x").catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(ApiError);
-        expect(error).toMatchObject({ status: 404, detail: "Project not found", message: "Project not found" });
+        expect(error).toMatchObject({ status: 404, detail: "Project not found", message: "Ce projet n’existe pas, ou tu n’y as pas accès." });
         expect((error as ApiError).isServerError).toBe(false);
     });
 
@@ -98,7 +98,7 @@ describe("apiFetch", () => {
 
         const error = (await apiFetch("/projects/").catch((e: unknown) => e)) as ApiError;
 
-        expect(error.message).toBe("API request failed: Internal Server Error");
+        expect(error.message).toBe("Un problème est survenu. Réessaie.");
         expect(error.detail).toBeNull();
         expect(error.isServerError).toBe(true);
     });
@@ -109,7 +109,7 @@ describe("apiFetch", () => {
         const error = (await apiFetch("/auth/me").catch((e: unknown) => e)) as ApiError;
 
         expect(error.isUnauthorized).toBe(true);
-        expect(error.message).toBe("Your session has expired. Log in again.");
+        expect(error.message).toBe("Ta session a expiré. Reconnecte-toi.");
         expect(window.location.href).toBe("/login");
     });
 
@@ -118,7 +118,7 @@ describe("apiFetch", () => {
 
         await expect(
             apiFetch("/auth/login", { method: "POST", redirectOnUnauthorized: false }),
-        ).rejects.toMatchObject({ status: 401, message: "Incorrect email or password" });
+        ).rejects.toMatchObject({ status: 401, detail: "Incorrect email or password", message: "Email ou mot de passe incorrect." });
         expect(window.location.href).toBe("http://localhost/dashboard");
     });
 
@@ -165,7 +165,7 @@ describe("errorMessage", () => {
     });
 
     it("falls back for non-errors and empty messages", () => {
-        expect(errorMessage("boom")).toBe("Something went wrong. Try again.");
+        expect(errorMessage("boom")).toBe("Un problème est survenu. Réessaie.");
         expect(errorMessage(new Error(""), "Could not save")).toBe("Could not save");
     });
 });

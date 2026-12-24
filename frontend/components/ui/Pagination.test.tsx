@@ -8,8 +8,8 @@ describe("Pagination", () => {
         render(<Pagination page={0} hasNext pageCount={6} onChange={onChange} />);
 
         expect(screen.getByText("Page 1 / 6")).toBeTruthy();
-        expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
-        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        expect((screen.getByRole("button", { name: "Précédent" }) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
         expect(onChange).toHaveBeenCalledWith(1);
     });
 

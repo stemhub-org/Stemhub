@@ -1,0 +1,491 @@
+.studio .mast .theme-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--foreground-muted);
+}
+.studio .mast .theme-icon:hover {
+    background: var(--background-secondary);
+    color: var(--foreground);
+}
+.theme-icon svg {
+    animation: studio-in 0.18s ease-out;
+}
+@media (max-width: 700px) {
+    .mast-actions {
+        gap: 7px;
+    }
+    .studio .mast .finder-key {
+        padding: 6px;
+    }
+}
+@media (max-width: 365px) {
+    .mast-logo {
+        font-size: 18px;
+    }
+    .mast-logo svg {
+        height: 22px;
+    }
+    .mast-actions {
+        gap: 4px;
+    }
+}
+
+.studio {
+    --movement: cubic-bezier(0.22, 0.75, 0.22, 1);
+}
+.studio .moving-surface,
+.studio .moving-line {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+}
+.studio .moving-surface {
+    inset: 0;
+    background: var(--background-secondary);
+    border: 1px solid var(--line);
+    border-radius: inherit;
+    box-shadow:
+        0 1px 2px #0001,
+        inset 0 1px #ffffff08;
+}
+.studio .moving-line {
+    inset: auto 0 1px;
+    height: 1.5px;
+    background: currentColor;
+    border-radius: 3px;
+    z-index: 0;
+}
+.studio .studio-links .moving-line {
+    bottom: 4px;
+}
+.studio .studio-links a:not([aria-current]):after {
+    content: "";
+    position: absolute;
+    inset: auto 0 4px;
+    height: 1px;
+    background: currentColor;
+    scale: 0 1;
+    opacity: 0.48;
+    transition: scale 0.22s var(--movement);
+}
+.studio .studio-links a:hover:after {
+    scale: 1 1;
+}
+.studio :is(.version-line button, .settings-nav button, .view-mode) {
+    position: relative;
+    isolation: isolate;
+}
+.studio .version-line button[aria-current],
+.studio .mode-pair .view-mode[aria-pressed="true"] {
+    background: transparent;
+}
+.studio .version-line .moving-surface {
+    background: color-mix(in srgb, var(--focus) 8%, transparent);
+    border-color: color-mix(in srgb, var(--focus) 15%, transparent);
+}
+.studio .version-line button:before {
+    transition:
+        scale 0.22s var(--movement),
+        background 0.2s,
+        border-color 0.2s;
+}
+.studio .version-line button[aria-current]:before {
+    scale: 1.18;
+}
+.studio .mode-pair {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.studio .mode-pair .view-mode {
+    width: 36px;
+    border-radius: 9px;
+}
+.studio .mode-pair .view-mode svg {
+    transition: scale 0.25s var(--movement);
+}
+.studio .mode-pair .view-mode:hover svg {
+    scale: 1.1;
+}
+.studio .mode-pair .moving-surface {
+    background: var(--background-tertiary);
+    border-color: transparent;
+}
+.studio .collection a {
+    transition:
+        background 0.22s,
+        box-shadow 0.22s,
+        transform 0.26s var(--movement);
+}
+.studio .collection .print,
+.studio .latest .print,
+.studio .shortcuts .print {
+    transition:
+        transform 0.32s var(--movement),
+        box-shadow 0.3s;
+}
+.studio :is(.collection:not(.tiled), .latest, .shortcuts) a:hover .print {
+    transform: rotate(-4deg) scale(1.06);
+    box-shadow: 0 6px 12px #0002;
+}
+.studio .collection.tiled a {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+.studio .collection.tiled a:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px #0002;
+}
+.studio .collection.tiled a:hover .print {
+    transform: scale(1.035);
+}
+.studio .collection.tiled .print {
+    background-position: center;
+    transition: transform 0.32s var(--movement);
+}
+.studio .collection .text-lg {
+    transition: color 0.2s;
+}
+.studio .desk .latest a {
+    transition:
+        background 0.22s,
+        transform 0.23s var(--movement);
+}
+.studio .desk .latest a:hover {
+    transform: translateX(3px);
+}
+.studio .sleeves .jacket {
+    transition:
+        transform 0.35s var(--movement),
+        box-shadow 0.3s;
+}
+.studio .sleeves a:hover .jacket {
+    transform: perspective(780px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    box-shadow: 0 15px 26px #0003;
+}
+.studio .jacket .open-arrow {
+    transition:
+        transform 0.32s var(--movement),
+        background 0.2s,
+        color 0.2s;
+}
+.studio .jacket .open-arrow svg {
+    transition: transform 0.27s var(--movement);
+}
+.studio .sleeves a:hover .open-arrow svg {
+    transform: rotate(45deg);
+}
+.studio .desk .sleeves a:hover strong,
+.studio .desk .latest a:hover strong,
+.studio .desk .section-title a:hover {
+    text-decoration: none;
+}
+.studio .stage .platter {
+    animation: studio-float 6.5s ease-in-out infinite;
+}
+@keyframes studio-float {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -5px;
+    }
+}
+.studio .stage[data-playing="true"] .orbit {
+    filter: brightness(1.26) saturate(1.24);
+}
+.studio .stage .orbit {
+    transition: filter 0.7s;
+}
+.studio .listen svg:not(.animate-spin) {
+    animation: studio-pop 0.22s var(--movement);
+}
+.studio .mast-actions .finder-key svg,
+.studio .account-key svg,
+.studio .profile-key > :last-child {
+    transition:
+        transform 0.23s var(--movement),
+        box-shadow 0.22s;
+}
+.studio .mast-actions .finder-key:hover svg {
+    transform: rotate(-12deg) scale(1.12);
+}
+.studio .mast-actions .account-key:hover svg {
+    transform: translateY(2px);
+}
+.studio .profile-key:hover > :last-child {
+    transform: scale(1.05);
+    box-shadow:
+        0 0 0 3px var(--background),
+        0 0 0 4px var(--border-hover);
+}
+.studio :is(button, a).bg-primary:not([aria-pressed]) svg {
+    transition: transform 0.28s var(--movement);
+}
+.studio :is(button, a).bg-primary:not([aria-pressed]):hover svg.lucide-plus {
+    transform: rotate(90deg);
+}
+.studio .finder-key:focus-visible,
+.studio .theme-icon:focus-visible {
+    outline-offset: 3px;
+}
+.studio :is(input:not([type="range"]), textarea, select):focus {
+    border-color: var(--border-hover);
+}
+.studio :is([role="dialog"], [role="menu"]) {
+    border-radius: 18px;
+    animation: studio-pop 0.23s var(--movement);
+}
+.studio [role="dialog"] :is(input:not([type="checkbox"]), textarea):not(.sr-only) {
+    border-radius: 10px;
+}
+.studio .dialog-close svg,
+.studio-drawer .close-drawer svg {
+    transition: rotate 0.25s var(--movement);
+}
+.studio .dialog-close:hover svg,
+.studio-drawer .close-drawer:hover svg {
+    rotate: 90deg;
+}
+.studio [role="option"] {
+    transition:
+        background-color 0.15s,
+        box-shadow 0.15s;
+}
+.studio .fixed:has([role="dialog"]) {
+    background: #0304087d;
+    backdrop-filter: blur(7px);
+    animation: studio-fade 0.19s ease-out;
+}
+.studio .studio-drawer[open] .text-nav {
+    animation: studio-in 0.26s var(--movement) backwards;
+}
+.studio .studio-drawer[open] li:nth-child(2) .text-nav {
+    animation-delay: 30ms;
+}
+.studio .studio-drawer[open] li:nth-child(3) .text-nav {
+    animation-delay: 60ms;
+}
+.studio .studio-drawer[open] li:nth-child(4) .text-nav {
+    animation-delay: 90ms;
+}
+.studio .studio-drawer[open] li:nth-child(5) .text-nav {
+    animation-delay: 120ms;
+}
+.studio .studio-drawer::backdrop {
+    animation: studio-fade 0.2s ease-out;
+}
+@keyframes studio-fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes studio-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+@keyframes studio-pop {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.977);
+    }
+}
+@keyframes studio-rise {
+    from {
+        opacity: 0;
+        transform: translateY(13px);
+        filter: blur(3px);
+    }
+}
+.studio main :is(.section-heading, .text-title, .text-hero) {
+    animation: studio-rise 0.34s var(--movement) backwards;
+}
+.studio .section-heading em,
+.studio .stage h1 em {
+    display: inline-block;
+    animation: studio-rise 0.42s 0.06s var(--movement) backwards;
+}
+.studio main :is(section.border, .settings-fields, dl.border, .player, .variation-card, .accounts) {
+    animation: studio-in 0.32s var(--movement) backwards;
+}
+.studio main section[aria-labelledby="version-detail"] {
+    animation: studio-in 0.2s var(--movement);
+}
+.studio .desk .latest a,
+.studio .song-versions li,
+.studio .change-row,
+.studio .accounts tbody tr,
+.studio .version-line li {
+    animation: studio-in 0.3s var(--movement) backwards;
+}
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(2) {
+    animation-delay: 30ms;
+}
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(3) {
+    animation-delay: 55ms;
+}
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(4) {
+    animation-delay: 80ms;
+}
+.studio :is(.latest, .accounts tbody, .version-line, .song-versions, .change-rows) > :nth-child(n + 5) {
+    animation-delay: 105ms;
+}
+.studio [data-version] {
+    transition:
+        background 0.22s,
+        border-color 0.22s,
+        color 0.22s,
+        box-shadow 0.22s,
+        translate 0.2s;
+}
+.studio [data-version]:hover {
+    translate: 0 -2px;
+}
+.studio [data-version][aria-pressed="true"] {
+    box-shadow: 0 4px 16px #0002;
+}
+@media (prefers-reduced-motion: reduce) {
+    .studio .studio-drawer::backdrop {
+        animation: none;
+    }
+    .studio .sleeves a:hover .jacket,
+    .studio .desk .latest a:hover,
+    .studio :is(.collection, .latest, .shortcuts) a:hover .print,
+    .studio .collection.tiled a:hover {
+        transform: none;
+    }
+    .studio [data-version]:hover {
+        translate: none;
+    }
+}
+
+.studio .disc-progress {
+    position: absolute;
+    inset: -3.5%;
+    border-radius: 50%;
+    background: conic-gradient(from 25deg, var(--focus) var(--position, 0%), transparent 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), black calc(100% - 2px));
+    pointer-events: none;
+}
+.studio .stage-seek {
+    position: absolute;
+    top: calc(100% + 12px);
+    display: flex;
+    width: min(100%, 310px);
+    align-items: center;
+    gap: 12px;
+    color: var(--foreground-muted);
+    font-size: 12px;
+    animation: studio-in 0.3s var(--movement);
+}
+.studio .stage-seek input {
+    min-width: 0;
+    flex: 1;
+    height: 22px;
+    cursor: pointer;
+    appearance: none;
+    background: transparent;
+    padding: 0;
+}
+.stage-seek input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 5px;
+    background: linear-gradient(to right, var(--focus) var(--position, 0%), var(--line) 0);
+}
+.stage-seek input::-moz-range-track {
+    height: 3px;
+    border-radius: 5px;
+    background: linear-gradient(to right, var(--focus) var(--position, 0%), var(--line) 0);
+}
+.stage-seek input::-webkit-slider-thumb {
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--foreground);
+    margin-top: -3.5px;
+    transition: scale 0.16s;
+}
+.stage-seek input:hover::-webkit-slider-thumb {
+    scale: 1.3;
+}
+.studio .wave-layer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #888992;
+}
+.studio .wave-layer.played {
+    clip-path: inset(0 calc(100% - var(--position, 0%)) 0 0);
+    color: var(--primary);
+}
+.studio .wave-layer i {
+    width: clamp(1px, 0.25vw, 3px);
+    border-radius: 4px;
+    background: currentColor;
+    animation: bars-in 0.3s var(--movement) backwards;
+    transition: height 0.3s var(--movement);
+}
+.studio .wave-needle {
+    position: absolute;
+    inset: 0 auto 0 var(--position, 0%);
+    width: 2px;
+    border-radius: 2px;
+    background: #fff;
+    pointer-events: none;
+}
+.studio .wave-needle:before {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    left: -2px;
+    top: -2px;
+    background: inherit;
+    border-radius: 50%;
+}
+.studio .volume-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.studio .volume-group button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 36px;
+    color: var(--foreground-muted);
+}
+.studio .volume-group button:hover {
+    background: var(--background-secondary);
+    color: var(--foreground);
+}
+.studio .volume-group input {
+    cursor: pointer;
+    accent-color: var(--foreground);
+    height: 5px;
+    max-width: 14vw;
+}
+@media (max-width: 700px) {
+    .studio .stage-seek {
+        left: 50%;
+        translate: -50% 0;
+        top: calc(100% + 4px);
+    }
+    .studio .stage:has(.stage-seek) {
+        margin-bottom: 22px;
+    }
+}
