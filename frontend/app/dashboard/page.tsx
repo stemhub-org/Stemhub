@@ -16,7 +16,7 @@ import { StudioStage } from "./components/StudioStage";
 import { ErrorState } from "@/components/ui/ErrorState";
 import NewProjectModal from "@/components/NewProjectModal";
 import type { Project, ProjectSummaryResponse } from "@/types/project";
-import { PluginCard } from "./components/PluginCard";
+import { DesktopAppCard } from "./components/DesktopAppCard";
 import { StudioActivity } from "./components/StudioActivity";
 
 export default function DashboardPage() {
@@ -64,7 +64,7 @@ export default function DashboardPage() {
                 <div className="blank">
                     <h2>Pas encore de projet.</h2>
                     <p>Enregistre dans FL Studio, ou crée ton premier projet ici.</p>
-                    <PluginCard />
+                    <DesktopAppCard />
                 </div>
             ) : (
                 <>
@@ -114,7 +114,7 @@ export default function DashboardPage() {
                         <Latest summaries={summaries} />
                         <aside>
                             <StudioActivity projects={projects} />
-                            <PluginCard />
+                            <DesktopAppCard />
                         </aside>
                     </div>
                 </>

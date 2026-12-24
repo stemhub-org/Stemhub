@@ -454,10 +454,10 @@ describe("SettingsPage placeholders", () => {
         expect(screen.queryByText("Connected")).toBeNull();
     });
 
-    it("announces the plugin instead of inventing an install", async () => {
+    it("leads to the desktop app instead of inventing an install", async () => {
         await openTab("Intégrations");
 
-        expect(await screen.findByText("Bientôt")).toBeTruthy();
+        expect((await screen.findByRole("link", { name: /Obtenir l’app/ })).getAttribute("href")).toBe("/download");
         for (const fake of [/v1\.2\.4/, /^Actifs$/, /Not installed/]) {
             expect(screen.queryByText(fake)).toBeNull();
         }

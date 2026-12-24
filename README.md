@@ -13,7 +13,7 @@ StemHub brings Git/GitHub workflows to music production, enabling producers to v
 StemHub solves the version control problem that has plagued music production for decades. No more `project_final_v2_FINAL_real_THISONE.wav` — just saved versions, branches and pull requests, the workflow developers have enjoyed for 20 years.
 
 **Dual-component system:**
-- **StemHub plugin (in your DAW)** — Save versions, restore any of them, and switch branches without leaving your DAW
+- **StemHub desktop app (macOS and Windows)** — Turns every save in your DAW into a version, restores any of them, and switches branches ([stemhub-desktop](https://github.com/stemhub-org/stemhub-desktop))
 - **StemHub Platform (Web)** — Cloud storage, collaboration tools, portfolio showcase, and cross-DAW exports
 
 ---

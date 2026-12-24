@@ -94,7 +94,7 @@ export default function ProfilePage() {
                         <DirectionLink href="/dashboard/projects">Tous les projets</DirectionLink>
                     </div>
                     {recent.length === 0 ? (
-                        <p className="border border-line p-8 text-foreground-muted">Pas encore de projet. Enregistre une version depuis le plugin et ton projet apparaît ici.</p>
+                        <p className="border border-line p-8 text-foreground-muted">Pas encore de projet. Enregistre dans FL Studio avec l’app StemHub ouverte et ton projet apparaît ici.</p>
                     ) : (
                         <ul className="grid gap-4 sm:grid-cols-2">
                             {recent.map((project) => (

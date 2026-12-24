@@ -4,7 +4,7 @@ const plans = [
     {
         name: "Solo",
         price: "0",
-        features: ["3 projets", "500\u00a0Mo de stockage", "Historique sur 30\u00a0jours", "Plugin FL Studio et Ableton Live"],
+        features: ["3 projets", "500\u00a0Mo de stockage", "Historique sur 30\u00a0jours", "App pour macOS et Windows"],
     },
     {
         name: "Pro",

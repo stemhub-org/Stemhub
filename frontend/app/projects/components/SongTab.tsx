@@ -54,7 +54,7 @@ function VersionRows({ entries, historyHref }: { entries: VersionDiffHistoryEntr
     if (entries.length === 0) {
         return (
             <p className="mt-3 text-sm text-foreground-muted">
-                Pas encore de version. Enregistre la première depuis le plugin StemHub dans FL Studio.
+                Pas encore de version. Enregistre dans FL Studio avec l’app StemHub ouverte : la première apparaît ici.
             </p>
         );
     }

@@ -77,7 +77,7 @@ describe("SongTab", () => {
 
     it("says how to save the first version", async () => {
         renderSong();
-        expect(await screen.findByText(/Enregistre la première depuis le plugin StemHub/)).toBeTruthy();
+        expect(await screen.findByText(/Enregistre dans FL Studio avec l’app StemHub ouverte/)).toBeTruthy();
     });
 
     it("shows an error it can retry when the versions cannot be loaded", async () => {
