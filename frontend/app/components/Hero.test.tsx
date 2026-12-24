@@ -37,3 +37,16 @@ it("keeps audio versions and production tools usable without WebGL", async () =>
         context.mockRestore();
     }
 });
+
+it("offers the app once there is one to download", () => {
+    const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+        const { rerender } = render(<Hero />);
+        expect(screen.queryByRole("link", { name: /Télécharger l’app/ })).toBeNull();
+
+        rerender(<Hero hasApp />);
+        expect(screen.getByRole("link", { name: /Télécharger l’app/ }).getAttribute("href")).toBe("/download");
+    } finally {
+        context.mockRestore();
+    }
+});

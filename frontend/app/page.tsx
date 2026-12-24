@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, ArrowUp, Plus } from "lucide-react";
 import { BrandFigure, Wordmark } from "./components/BrandMark";
 import { Stage } from "./showcase/Stage";
+import { latestAppRelease } from "@/lib/appRelease";
 import "@fontsource-variable/geist";
 
 import "./showcase/landing.css";
@@ -40,12 +41,14 @@ const questions = [
         "Pour un projet privé, seuls les collaborateurs que tu invites ont accès au projet. Tu choisis leur rôle. Un projet public est visible dans Explorer.",
     ],
 ];
-export default function Home() {
+export default async function Home() {
+    const { status } = await latestAppRelease();
+
     return (
         <div className="launch" lang="fr" id="top">
             <Navbar />
             <main>
-                <Hero />
+                <Hero hasApp={status !== "none"} />
                 <Pricing />
                 <section id="faq" className="frame questions">
                     <div>
@@ -82,6 +85,7 @@ export default function Home() {
                     <Wordmark />
                 </a>
                 <div>
+                    <Link href="/download">L’app StemHub</Link>
                     <Link href="/login">Connexion</Link>
                     <Link href="/register">Créer un compte</Link>
                 </div>

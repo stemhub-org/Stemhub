@@ -219,6 +219,22 @@
     font-size: clamp(16px, 1.37vw, 22px);
     text-shadow: 0 2px 12px black;
 }
+.overture-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+}
+.overture-links .enter {
+    height: 54px;
+    margin: 0;
+    padding-inline: 23px;
+    font-size: 15px;
+    background: #08080870;
+}
+.overture-links .enter:hover {
+    background: #ffffff17;
+}
 .join {
     background: var(--tone);
     color: #101108;
@@ -609,7 +625,7 @@
     .overture-copy p {
         animation-delay: 0.1s;
     }
-    .overture-copy a {
+    .overture-links {
         animation-delay: 0.19s;
     }
     .overture-foot {
@@ -724,7 +740,8 @@
         font-size: 15.5px;
         max-width: 335px;
     }
-    .join {
+    .join,
+    .overture-links .enter {
         height: 50px;
         font-size: 14px;
     }
