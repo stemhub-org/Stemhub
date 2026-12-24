@@ -9,14 +9,14 @@ const challenge = {
     id: "c1",
     title: "Flip this sample",
     description: "One sample, one week.",
-    level: "Open",
+    level: "Ouvert à tous",
     prize: "Studio time",
     ends_at: "2026-12-01T00:00:00Z",
     created_at: "2026-11-01T00:00:00Z",
 };
 const event = {
     id: "e1",
-    type: "Workshop",
+    type: "Atelier",
     title: "Mixing live",
     host_name: "jb",
     event_date: "2026-12-05T18:00:00Z",
@@ -83,16 +83,16 @@ describe("ExplorePage", () => {
         stubApi();
         renderPage();
 
-        expect(await screen.findByText(/This feed shows the new public projects of the producers you follow/)).toBeTruthy();
+        expect(await screen.findByText(/Les nouveaux projets publics des producteurs que tu suis arrivent ici/)).toBeTruthy();
     });
 
     it("moves between tabs with the arrow keys", () => {
         stubApi();
         renderPage();
 
-        fireEvent.keyDown(screen.getByRole("tab", { name: "Activity feed" }), { key: "ArrowRight" });
+        fireEvent.keyDown(screen.getByRole("tab", { name: "Fil d’activité" }), { key: "ArrowRight" });
 
-        expect(screen.getByRole("tab", { name: "Discover" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("tab", { name: "Découvrir" }).getAttribute("aria-selected")).toBe("true");
     });
 
     it("opens a public project from its card and hides producers without a name", async () => {
@@ -104,38 +104,38 @@ describe("ExplorePage", () => {
             ]),
         });
         renderPage();
-        openTab("Discover");
+        openTab("Découvrir");
 
         expect((await screen.findByRole("link", { name: /Night Bus/ })).getAttribute("href")).toBe("/projects?id=p1");
-        const producers = await screen.findByRole("region", { name: "Top producers" });
+        const producers = await screen.findByRole("region", { name: "Top producteurs" });
         expect(within(producers).getAllByRole("listitem")).toHaveLength(1);
     });
 
     it("ranks producers by trending first, with this week's activity", async () => {
         stubCreators();
         renderPage();
-        openTab("Discover");
+        openTab("Découvrir");
 
-        const top = await screen.findByRole("region", { name: "Top producers" });
+        const top = await screen.findByRole("region", { name: "Top producteurs" });
         expect(await within(top).findByText("rising")).toBeTruthy();
-        expect(within(top).getByText("12 views · +2 followers this week")).toBeTruthy();
-        expect((within(top).getByRole("radio", { name: "Trending" }) as HTMLInputElement).checked).toBe(true);
+        expect(within(top).getByText("12 vues · +2 abonnés")).toBeTruthy();
+        expect((within(top).getByRole("radio", { name: "Tendances" }) as HTMLInputElement).checked).toBe(true);
     });
 
     it("switches to the most viewed producers, loading them once", async () => {
         stubCreators();
         renderPage();
-        openTab("Discover");
-        const top = await screen.findByRole("region", { name: "Top producers" });
+        openTab("Découvrir");
+        const top = await screen.findByRole("region", { name: "Top producteurs" });
         await within(top).findByText("rising");
 
-        fireEvent.click(within(top).getByRole("radio", { name: "Most viewed" }));
+        fireEvent.click(within(top).getByRole("radio", { name: "Les plus vus" }));
         expect(await within(top).findByText("veteran")).toBeTruthy();
-        expect(within(top).getByText("250 views in 30 days")).toBeTruthy();
-        expect(within(top).getByText("Most viewed in the last 30 days")).toBeTruthy();
+        expect(within(top).getByText("250 vues en 30 jours")).toBeTruthy();
+        expect(within(top).getByText("Les plus vus des 30 derniers jours")).toBeTruthy();
 
-        fireEvent.click(within(top).getByRole("radio", { name: "Trending" }));
-        fireEvent.click(within(top).getByRole("radio", { name: "Most viewed" }));
+        fireEvent.click(within(top).getByRole("radio", { name: "Tendances" }));
+        fireEvent.click(within(top).getByRole("radio", { name: "Les plus vus" }));
         const calls = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("sort=most_viewed"));
         expect(calls).toHaveLength(1);
     });
@@ -143,60 +143,60 @@ describe("ExplorePage", () => {
     it("never makes up producers when there are none", async () => {
         stubApi({ "/explore/producers": () => json([]) });
         renderPage();
-        openTab("Discover");
+        openTab("Découvrir");
 
-        const top = await screen.findByRole("region", { name: "Top producers" });
-        expect(await within(top).findByText("No producer with a public project yet.")).toBeTruthy();
-        expect(within(top).queryByText("Example")).toBeNull();
+        const top = await screen.findByRole("region", { name: "Top producteurs" });
+        expect(await within(top).findByText("Aucun producteur n’a encore de projet public.")).toBeTruthy();
+        expect(within(top).queryByText("Exemple")).toBeNull();
         expect(within(top).queryByRole("listitem")).toBeNull();
     });
 
     it("shows an error it can retry when a section fails", async () => {
         stubApi({ "/explore/projects": () => json({ detail: "Server down" }, 503) });
         renderPage();
-        openTab("Discover");
+        openTab("Découvrir");
 
         expect((await screen.findByRole("alert")).textContent).toContain("Server down");
-        expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
     });
 
     it("confirms joining a challenge in a toast", async () => {
         stubApi();
         renderPage();
-        openTab("Community");
+        openTab("Communauté");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Participer" }));
 
-        expect(await screen.findByText("You joined “Flip this sample”.")).toBeTruthy();
+        expect(await screen.findByText(/^Tu participes à «\sFlip this sample\s»\.$/)).toBeTruthy();
     });
 
     it("shows why joining a challenge failed", async () => {
-        stubApi({}, () => json({ detail: "Already joined" }, 400));
+        stubApi({}, () => json({ detail: "Already joined this challenge" }, 400));
         renderPage();
-        openTab("Community");
+        openTab("Communauté");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Participer" }));
 
-        expect(await screen.findByText("Already joined")).toBeTruthy();
+        expect(await screen.findByText("Tu participes déjà à ce défi.")).toBeTruthy();
     });
 
     it("confirms registering for an event in a toast", async () => {
         stubApi();
         renderPage();
-        openTab("Community");
+        openTab("Communauté");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Register" }));
+        fireEvent.click(await screen.findByRole("button", { name: "S’inscrire" }));
 
-        expect(await screen.findByText("You're registered for “Mixing live”.")).toBeTruthy();
+        expect(await screen.findByText(/^C’est noté pour «\sMixing live\s»\.$/)).toBeTruthy();
     });
 
     it("fills empty blocks with examples that are marked as such and lead nowhere", async () => {
         stubApi({ "/explore/projects": () => json([]), "/explore/producers": () => json([]) });
         renderPage();
-        openTab("Discover");
+        openTab("Découvrir");
 
-        const hot = await screen.findByRole("region", { name: "Hot this week" });
-        expect(await within(hot).findByText("Example")).toBeTruthy();
+        const hot = await screen.findByRole("region", { name: "En vue cette semaine" });
+        expect(await within(hot).findByText("Exemple")).toBeTruthy();
         expect(within(hot).getByText("Pass the aux")).toBeTruthy();
         expect(within(hot).queryByRole("link")).toBeNull();
     });
@@ -204,11 +204,11 @@ describe("ExplorePage", () => {
     it("never posts for an example challenge", async () => {
         stubApi({ "/community": () => json([]) });
         renderPage();
-        openTab("Community");
+        openTab("Communauté");
 
-        fireEvent.click(await screen.findByRole("button", { name: "Join now" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Participer" }));
 
-        expect(await screen.findByText("This is an example. Real ones will show up here.")).toBeTruthy();
+        expect(await screen.findByText("Ceci est un exemple. Les vrais arriveront ici.")).toBeTruthy();
         const calls = vi.mocked(fetch).mock.calls as unknown as [string, RequestInit | undefined][];
         expect(calls.some(([, init]) => init?.method === "POST")).toBe(false);
     });

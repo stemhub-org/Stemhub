@@ -8,7 +8,7 @@ from sqlalchemy.future import select
 
 from stemhub.auth import get_current_user
 from stemhub.database import get_db
-from stemhub.models import Branch, Project, User
+from stemhub.models import Branch, Project, User, Version
 from stemhub.routers._project_access import (
     get_project_with_owner_access,
     get_project_with_read_access,
@@ -49,6 +49,21 @@ async def create_branch(
     project = await get_project_with_write_access(
         project_id=project_id, current_user=current_user, db=db
     )
+    if branch_in.start_version_id is not None:
+        start = await db.execute(
+            select(Version.id)
+            .join(Branch, Version.branch_id == Branch.id)
+            .where(
+                Version.id == branch_in.start_version_id,
+                Version.is_deleted == False,
+                Branch.project_id == project.id,
+                Branch.is_deleted == False,
+            )
+            # Not deleted until the branch exists: delete_version then sees it.
+            .with_for_update(of=Version, read=True)
+        )
+        if start.scalar_one_or_none() is None:
+            raise HTTPException(status_code=400, detail="start_version_id must be a version of this project")
     db_branch = Branch(**branch_in.model_dump(), project_id=project.id, created_by=current_user.id)
     db.add(db_branch)
     await db.commit()

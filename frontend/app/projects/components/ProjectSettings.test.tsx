@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
 import type { ProjectDetail } from "@/types/project";
@@ -50,13 +50,13 @@ describe("ProjectSettings", () => {
         });
         renderSettings(fetch);
 
-        fireEvent.change(screen.getByLabelText("Invite by username"), { target: { value: "producer" } });
-        fireEvent.click(screen.getByRole("combobox", { name: "Access" }));
-        fireEvent.click(screen.getByRole("option", { name: /Editor/ }));
-        fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+        fireEvent.change(screen.getByLabelText("Inviter par nom d’utilisateur"), { target: { value: "producer" } });
+        fireEvent.click(screen.getByRole("combobox", { name: "Accès" }));
+        fireEvent.click(screen.getByRole("option", { name: /Édition/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Inviter" }));
 
-        expect(await screen.findByText("producer joined the project as Editor.")).toBeTruthy();
-        expect(await screen.findByText("Joined Nov 20, 2026")).toBeTruthy();
+        expect(await screen.findByText(/^producer a rejoint le projet \(accès\s: Édition\)\.$/)).toBeTruthy();
+        expect(await screen.findByText(/Membre depuis le 20\/11\/2026/)).toBeTruthy();
         // the owner sees who works on the project, not their private email
         expect(screen.queryByText("p@example.com")).toBeNull();
         expect(JSON.parse(sent(fetch, "POST")?.[1].body as string)).toEqual({ username: "producer", role: "Editor" });
@@ -79,10 +79,10 @@ describe("ProjectSettings", () => {
     it("reports a refused invitation without claiming success", async () => {
         renderSettings(vi.fn(async (_: string, init?: RequestInit) => (init?.method === "POST" ? json({ detail: "User not found" }, 404) : json([]))));
 
-        fireEvent.change(screen.getByLabelText("Invite by username"), { target: { value: "unknown" } });
-        fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+        fireEvent.change(screen.getByLabelText("Inviter par nom d’utilisateur"), { target: { value: "unknown" } });
+        fireEvent.click(screen.getByRole("button", { name: "Inviter" }));
 
-        expect((await screen.findByRole("alert")).textContent).toContain("User not found");
+        expect((await screen.findByRole("alert")).textContent).toContain("Ce compte n’existe pas.");
         expect(screen.queryByRole("status")).toBeNull();
     });
 
@@ -97,9 +97,9 @@ describe("ProjectSettings", () => {
         });
         renderSettings(fetch);
 
-        fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+        fireEvent.click(await screen.findByRole("button", { name: /^Retirer/ }));
         expect(sent(fetch, "DELETE")).toBeUndefined();
-        fireEvent.click(screen.getByRole("button", { name: "Remove producer" }));
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Retirer/ }));
 
         await waitFor(() => expect(screen.queryByText("producer")).toBeNull());
         expect(sent(fetch, "DELETE")?.[0]).toMatch(/\/collaborators\/editor$/);
@@ -108,14 +108,14 @@ describe("ProjectSettings", () => {
     it("saves only what changed in the project details", async () => {
         const fetch = vi.fn(async (_: string, init?: RequestInit) => (init?.method === "PUT" ? json({}) : json([])));
         renderSettings(fetch);
-        const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+        const save = screen.getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;
 
         expect(save.disabled).toBe(true);
-        fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Night Bus II" } });
+        fireEvent.change(screen.getByLabelText("Nom"), { target: { value: "Night Bus II" } });
         fireEvent.click(screen.getByRole("radio", { name: "Public" }));
         fireEvent.click(save);
 
-        expect(await screen.findByText("Changes saved.")).toBeTruthy();
+        expect(await screen.findByText("Modifications enregistrées.")).toBeTruthy();
         expect(JSON.parse(sent(fetch, "PUT")?.[1].body as string)).toEqual({ name: "Night Bus II", is_public: true });
     });
 
@@ -124,10 +124,10 @@ describe("ProjectSettings", () => {
         const fetch = vi.fn(async (_: string, init?: RequestInit) => (init?.method === "DELETE" ? new Response(null, { status: 204 }) : json([])));
         renderSettings(fetch);
 
-        fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
-        const confirm = screen.getByRole("button", { name: "Delete forever" }) as HTMLButtonElement;
+        fireEvent.click(screen.getByRole("button", { name: "Supprimer le projet" }));
+        const confirm = screen.getByRole("button", { name: "Supprimer définitivement" }) as HTMLButtonElement;
         expect(confirm.disabled).toBe(true);
-        fireEvent.change(screen.getByLabelText("Type the project name to confirm"), { target: { value: "Night Bus" } });
+        fireEvent.change(screen.getByLabelText("Écris le nom du projet pour confirmer"), { target: { value: "Night Bus" } });
         fireEvent.click(confirm);
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/projects"));

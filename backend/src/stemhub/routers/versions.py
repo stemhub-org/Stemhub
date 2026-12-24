@@ -1,29 +1,37 @@
 import logging
 from datetime import datetime, timezone
-from typing import List
-from uuid import UUID
+from typing import Annotated, Awaitable, Callable, List, Optional
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
+from sqlalchemy import exists, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from stemhub.auth import get_current_user
+from stemhub.blob_usage import lock_blobs
+from stemhub.branch_heads import branch_head_id
 from stemhub.database import get_db
-from stemhub.fl_mixer import FlMixer, diff_fl_mixers
+from stemhub.daws import ProjectReadError
+from stemhub.mixer_diff import Mixer, diff_mixers
 from stemhub.manifests import blob_refs, blob_shas
 # Shared with the pull request diff; kept under their former private names here.
 from stemhub.mixer_compare import (
-    is_fl_studio_version as _is_fl_studio_version,
     load_mixer_for_compare as _load_mixer_for_compare,
     mixer_diff_changes as _mixer_diff_changes,
     mixer_diff_summary as _mixer_diff_summary,
+    why_not_comparable,
 )
-from stemhub.models import Blob, Branch, Project, Version, User
+from stemhub.models import Branch, Project, Version, User
+from stemhub.project_model.cache import model_for_version, prefetch_after_save
+from stemhub.project_model.schema import ProjectModel
 from stemhub.routers._project_access import (
     get_project_with_owner_access,
     get_project_with_read_access,
     get_project_with_write_access,
+    is_project_admin,
 )
 from stemhub.schemas import (
     AssetSummary,
@@ -32,13 +40,22 @@ from stemhub.schemas import (
     VersionDiffHistoryEntry,
     VersionFromManifestCreate,
     VersionResponse,
+    VersionUpdate,
     VersionWithAuthor,
 )
 from stemhub.storage import StorageService, get_storage_service
+from stemhub.version_history import MAX_PAGE_SIZE, compared_versions, newest_versions
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["versions"])
+
+PageSize = Annotated[
+    Optional[int], Query(ge=1, le=MAX_PAGE_SIZE, description="How many versions to return; all of them if left out.")
+]
+PageStart = Annotated[
+    Optional[UUID], Query(description="Only the versions older than this one: the last one of the previous page.")
+]
 
 
 async def _get_branch_with_access(
@@ -47,14 +64,16 @@ async def _get_branch_with_access(
     current_user: User,
     db: AsyncSession,
     require_write: bool = False,
+    lock: bool = False,
 ) -> Branch:
-    result = await db.execute(
-        select(Branch).join(Project).where(
-            Branch.id == branch_id,
-            Branch.is_deleted == False,
-            Project.is_deleted == False,
-        )
+    query = select(Branch).join(Project).where(
+        Branch.id == branch_id,
+        Branch.is_deleted == False,
+        Project.is_deleted == False,
     )
+    if lock:
+        query = query.with_for_update(of=Branch, key_share=True)
+    result = await db.execute(query)
     branch = result.scalars().first()
     if branch is None:
         raise HTTPException(status_code=404, detail="Branch not found")
@@ -82,23 +101,6 @@ async def _get_version_for_branch(
     return version
 
 
-async def _list_branch_versions_for_history(
-    *,
-    branch_id: UUID,
-    db: AsyncSession,
-) -> list[Version]:
-    result = await db.execute(
-        select(Version)
-        .options(selectinload(Version.author))
-        .where(
-            Version.branch_id == branch_id,
-            Version.is_deleted == False,
-        )
-        .order_by(Version.created_at.desc())
-    )
-    return list(result.scalars().all())
-
-
 def _build_version_with_author(*, version: Version, branch_name: str) -> VersionWithAuthor:
     author_summary = None
     if version.author:
@@ -115,6 +117,46 @@ def _build_version_with_author(*, version: Version, branch_name: str) -> Version
     )
 
 
+async def _find_already_saved(
+    payload: VersionFromManifestCreate, *, branch: Branch, current_user: User, db: AsyncSession
+) -> Version | None:
+    """The version an earlier try of this same save created, if any."""
+    if payload.version_id is None:
+        return None
+    result = await db.execute(select(Version).where(Version.id == payload.version_id))
+    version = result.scalar_one_or_none()
+    if version is None:
+        return None
+    if version.branch_id != branch.id or version.created_by != current_user.id or version.is_deleted:
+        raise HTTPException(status_code=409, detail={"error": "version_id_taken"})
+    return version
+
+
+async def _check_history(payload: VersionFromManifestCreate, *, branch: Branch, db: AsyncSession) -> None:
+    """Refuse a save whose parent isn't in the branch, or made without knowing
+    the branch's latest version."""
+    if payload.parent_version_id is not None:
+        parent = await db.execute(
+            select(Version.id).where(
+                Version.id == payload.parent_version_id,
+                or_(Version.branch_id == branch.id, Version.id == branch.start_version_id),
+                Version.is_deleted == False,
+            )
+        )
+        if parent.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=400,
+                detail="parent_version_id must reference a live version on this branch, or the one it started from",
+            )
+    if "expected_head_version_id" in payload.model_fields_set:
+        head_id = await branch_head_id(db, branch)
+        if head_id != payload.expected_head_version_id:
+            raise HTTPException(
+                status_code=409,
+                detail={"error": "outdated_save", "head_version_id": str(head_id) if head_id else None},
+            )
+
+
 @router.post(
     "/branches/{branch_id}/versions/from-manifest",
     response_model=VersionResponse,
@@ -128,7 +170,7 @@ async def create_version_from_manifest(
 ):
     """Create a new version by referencing already-uploaded blobs.
 
-    The manifest (v1 or v2) lists SHA-256 hashes for the project file and
+    The manifest (v1 to v3) lists SHA-256 hashes for the project file and
     every asset. All referenced blobs must already exist in the project
     (uploaded via PUT /projects/{pid}/blobs/{sha256}). ref_count is bumped
     atomically with the Version row insert, once per distinct hash.
@@ -136,23 +178,15 @@ async def create_version_from_manifest(
     See docs/content-addressed-storage.md.
     """
     # Saving a version writes to the project: owner, Admin or Editor only.
+    # Locked until the commit: one save at a time per branch, so the checks
+    # below still hold when the version is written.
     branch = await _get_branch_with_access(
-        branch_id=branch_id, current_user=current_user, db=db, require_write=True
+        branch_id=branch_id, current_user=current_user, db=db, require_write=True, lock=True
     )
-
-    if payload.parent_version_id is not None:
-        parent_result = await db.execute(
-            select(Version.id).where(
-                Version.id == payload.parent_version_id,
-                Version.branch_id == branch_id,
-                Version.is_deleted == False,
-            )
-        )
-        if parent_result.scalar_one_or_none() is None:
-            raise HTTPException(
-                status_code=400,
-                detail="parent_version_id must reference a live version on this branch",
-            )
+    already_saved = await _find_already_saved(payload, branch=branch, current_user=current_user, db=db)
+    if already_saved is not None:
+        return already_saved
+    await _check_history(payload, branch=branch, db=db)
 
     manifest = payload.manifest
     manifest_json = manifest.model_dump(mode="json")
@@ -160,13 +194,7 @@ async def create_version_from_manifest(
     # here and the decrement there always cover the same hashes.
     required_shas = blob_shas(manifest_json)
 
-    existing_result = await db.execute(
-        select(Blob).where(
-            Blob.project_id == branch.project_id,
-            Blob.sha256.in_(required_shas),
-        )
-    )
-    existing_blobs = list(existing_result.scalars().all())
+    existing_blobs = await lock_blobs(db, project_id=branch.project_id, shas=required_shas)
     existing_shas = {b.sha256 for b in existing_blobs}
     missing = required_shas - existing_shas
     if missing:
@@ -182,6 +210,7 @@ async def create_version_from_manifest(
         blob.ref_count = blob.ref_count + 1
 
     db_version = Version(
+        id=payload.version_id or uuid4(),
         branch_id=branch_id,
         created_by=current_user.id,
         message=payload.message,
@@ -194,22 +223,23 @@ async def create_version_from_manifest(
     db.add(db_version)
     await db.commit()
     await db.refresh(db_version)
+    prefetch_after_save(branch.project_id, db_version)
     return db_version
 
 
 @router.get("/branches/{branch_id}/versions/", response_model=List[VersionResponse])
 async def list_versions(
     branch_id: UUID,
+    limit: PageSize = None,
+    before: PageStart = None,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    List all versions for a specific branch.
+    List the versions of a branch, newest first: all of them, or one page.
     """
     await _get_branch_with_access(branch_id=branch_id, current_user=current_user, db=db)
-
-    result_versions = await db.execute(select(Version).where(Version.branch_id == branch_id, Version.is_deleted == False))
-    return result_versions.scalars().all()
+    return await newest_versions(db, branch_id, limit=limit, before=before)
 
 
 @router.get("/branches/{branch_id}/versions/compare", response_model=MixerDiffResponse)
@@ -222,7 +252,7 @@ async def compare_versions(
     storage: StorageService = Depends(get_storage_service),
 ):
     """
-    Compare the mixers of two FL Studio versions from the same branch.
+    Compare the mixers of two versions from the same branch.
     """
     if base_version_id == target_version_id:
         raise HTTPException(status_code=400, detail="base_version_id and target_version_id must be different")
@@ -231,8 +261,8 @@ async def compare_versions(
     base_version = await _get_version_for_branch(branch_id=branch_id, version_id=base_version_id, db=db)
     target_version = await _get_version_for_branch(branch_id=branch_id, version_id=target_version_id, db=db)
 
-    if not _is_fl_studio_version(base_version) or not _is_fl_studio_version(target_version):
-        raise HTTPException(status_code=422, detail="Only FL Studio versions can be compared")
+    if obstacle := why_not_comparable(base_version, target_version):
+        raise HTTPException(status_code=422, detail=obstacle)
 
     base_mixer = await _load_mixer_for_compare(
         version=base_version, project_id=branch.project_id, db=db, storage=storage
@@ -241,8 +271,36 @@ async def compare_versions(
         version=target_version, project_id=branch.project_id, db=db, storage=storage
     )
 
-    diff_result = diff_fl_mixers(base_mixer, target_mixer)
+    diff_result = diff_mixers(base_mixer, target_mixer)
     return MixerDiffResponse(
+        summary=_mixer_diff_summary(diff_result),
+        changes=_mixer_diff_changes(diff_result),
+    )
+
+
+async def _history_entry(
+    *, version: Version, base: Version | None, branch: Branch, load_mixer: Callable[[Version], Awaitable[Mixer]]
+) -> VersionDiffHistoryEntry:
+    author = _build_version_with_author(version=version, branch_name=branch.name)
+    if base is None:
+        return VersionDiffHistoryEntry(version=author, status="initial", status_message="First version on this branch.")
+
+    def unsupported(reason: str) -> VersionDiffHistoryEntry:
+        return VersionDiffHistoryEntry(
+            version=author, compared_to_version_id=base.id, status="unsupported", status_message=reason
+        )
+
+    if obstacle := why_not_comparable(base, version):
+        return unsupported(obstacle)
+    try:
+        diff_result = diff_mixers(await load_mixer(base), await load_mixer(version))
+    except HTTPException as exc:
+        # A missing or unreadable project file must not break the page.
+        return unsupported(str(exc.detail))
+    return VersionDiffHistoryEntry(
+        version=author,
+        compared_to_version_id=base.id,
+        status="compared",
         summary=_mixer_diff_summary(diff_result),
         changes=_mixer_diff_changes(diff_result),
     )
@@ -251,94 +309,36 @@ async def compare_versions(
 @router.get("/branches/{branch_id}/versions/diff-history", response_model=List[VersionDiffHistoryEntry])
 async def list_version_diff_history(
     branch_id: UUID,
+    limit: PageSize = None,
+    before: PageStart = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     storage: StorageService = Depends(get_storage_service),
 ):
     """
-    Return branch history where each version is compared against its parent or previous version.
+    Return branch history, newest first, where each version is compared against
+    its parent or previous version: all of it, or one page.
     """
     branch = await _get_branch_with_access(branch_id=branch_id, current_user=current_user, db=db)
-    versions = await _list_branch_versions_for_history(branch_id=branch_id, db=db)
-    versions_by_id = {version.id: version for version in versions}
-    mixers_cache: dict[UUID, FlMixer] = {}
-    history_entries: list[VersionDiffHistoryEntry] = []
+    # One more than the page, for its last version to be compared to.
+    versions = await newest_versions(
+        db, branch_id, limit=limit + 1 if limit else None, before=before, options=[selectinload(Version.author)]
+    )
+    page, following = (versions[:limit], versions[limit:]) if limit else (versions, [])
+    bases = await compared_versions(db, branch_id, page, following[0] if following else None)
+    mixers: dict[UUID, Mixer] = {}
 
-    for index, version in enumerate(versions):
-        compared_to_version = None
-        if version.parent_version_id:
-            compared_to_version = versions_by_id.get(version.parent_version_id)
-        if compared_to_version is None and index + 1 < len(versions):
-            compared_to_version = versions[index + 1]
-
-        version_payload = _build_version_with_author(version=version, branch_name=branch.name)
-
-        if compared_to_version is None:
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=None,
-                    status="initial",
-                    status_message="First version on this branch.",
-                    summary=None,
-                    changes=[],
-                )
+    async def load_mixer(version: Version) -> Mixer:
+        if version.id not in mixers:
+            mixers[version.id] = await _load_mixer_for_compare(
+                version=version, project_id=branch.project_id, db=db, storage=storage
             )
-            continue
+        return mixers[version.id]
 
-        if not _is_fl_studio_version(version) or not _is_fl_studio_version(compared_to_version):
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=compared_to_version.id,
-                    status="unsupported",
-                    status_message="Automatic mixer diff is only available for FL Studio versions.",
-                    summary=None,
-                    changes=[],
-                )
-            )
-            continue
-
-        try:
-            current_mixer = mixers_cache.get(version.id)
-            if current_mixer is None:
-                current_mixer = await _load_mixer_for_compare(
-                    version=version, project_id=branch.project_id, db=db, storage=storage
-                )
-                mixers_cache[version.id] = current_mixer
-
-            base_mixer = mixers_cache.get(compared_to_version.id)
-            if base_mixer is None:
-                base_mixer = await _load_mixer_for_compare(
-                    version=compared_to_version, project_id=branch.project_id, db=db, storage=storage
-                )
-                mixers_cache[compared_to_version.id] = base_mixer
-        except HTTPException as exc:
-            history_entries.append(
-                VersionDiffHistoryEntry(
-                    version=version_payload,
-                    compared_to_version_id=compared_to_version.id,
-                    status="unsupported",
-                    status_message=str(exc.detail),
-                    summary=None,
-                    changes=[],
-                )
-            )
-            continue
-
-        diff_result = diff_fl_mixers(base_mixer, current_mixer)
-        history_entries.append(
-            VersionDiffHistoryEntry(
-                version=version_payload,
-                compared_to_version_id=compared_to_version.id,
-                status="compared",
-                status_message=None,
-                summary=_mixer_diff_summary(diff_result),
-                changes=_mixer_diff_changes(diff_result),
-            )
-        )
-
-    return history_entries
+    return [
+        await _history_entry(version=version, base=bases.get(version.id), branch=branch, load_mixer=load_mixer)
+        for version in page
+    ]
 
 
 async def _get_version_with_access(
@@ -346,12 +346,20 @@ async def _get_version_with_access(
     version_id: UUID,
     current_user: User,
     db: AsyncSession,
+    require_write: bool = False,
 ) -> Version:
+    # A branch started from the version still needs it once the version's own
+    # branch is deleted.
+    started = aliased(Branch)
+    starts_a_live_branch = exists().where(started.start_version_id == Version.id, started.is_deleted == False)
     result = await db.execute(
-        select(Version, Branch.project_id).join(Branch).join(Project).where(
+        select(Version, Branch.project_id)
+        .join(Branch, Version.branch_id == Branch.id)
+        .join(Project, Branch.project_id == Project.id)
+        .where(
             Version.id == version_id,
             Version.is_deleted == False,
-            Branch.is_deleted == False,
+            or_(Branch.is_deleted == False, starts_a_live_branch),
             Project.is_deleted == False,
         )
     )
@@ -359,9 +367,12 @@ async def _get_version_with_access(
     if not row:
         raise HTTPException(status_code=404, detail="Version not found")
     version, project_id = row
-    await get_project_with_read_access(
-        project_id=project_id, current_user=current_user, db=db
-    )
+    check_access = get_project_with_write_access if require_write else get_project_with_read_access
+    project = await check_access(project_id=project_id, current_user=current_user, db=db)
+    if require_write and version.created_by != current_user.id:
+        # Someone else's version: an owner-level decision.
+        if not await is_project_admin(project=project, user=current_user, db=db):
+            raise HTTPException(status_code=403, detail="Only its author, the project owner or an Admin can edit a version")
     return version
 
 
@@ -373,7 +384,7 @@ def _file_type_from_path(path: str) -> str | None:
 
 
 def _assets_from_manifest(manifest_json: dict) -> list[AssetSummary]:
-    """Map a manifest's assets (v1 or v2, read by stemhub.manifests) to AssetSummary rows.
+    """Map a manifest's assets (any version, read by stemhub.manifests) to AssetSummary rows.
 
     Skips entries without a usable path so one bad row (unexpected shape from
     an older plugin build, hand-edited row) doesn't 500 the endpoint. Logs
@@ -414,6 +425,27 @@ async def get_version(
     return await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)
 
 
+@router.get("/versions/{version_id}/project-model", response_model=ProjectModel)
+async def get_version_project_model(
+    version_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+):
+    version = await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)
+    project_id = (await db.execute(select(Branch.project_id).where(Branch.id == version.branch_id))).scalar_one()
+    try:
+        document = await model_for_version(version=version, project_id=project_id, db=db, storage=storage)
+    except ProjectReadError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        # Not its message, which can hold a path.
+        logger.warning("Project model read failed for version %s: %s", version_id, type(exc).__name__)
+        raise HTTPException(status_code=503, detail="The project model is temporarily unavailable. Retry shortly.") from exc
+    # As stored: it was validated when it was read, and checking megabytes again would hold up other requests.
+    return JSONResponse(document)
+
+
 @router.get("/versions/{version_id}/assets", response_model=List[AssetSummary])
 async def list_version_assets(
     version_id: UUID,
@@ -424,7 +456,7 @@ async def list_version_assets(
     List the audio and MIDI files (assets) of a version, without its project file.
 
     Reads from `Version.manifest_json` (content-addressed manifest, spec §7),
-    v1 or v2. Returns an empty list, not an error, when the version has no
+    any version. Returns an empty list, not an error, when the version has no
     manifest (versions saved before content-addressed storage).
     """
     version = await _get_version_with_access(version_id=version_id, current_user=current_user, db=db)
@@ -432,6 +464,36 @@ async def list_version_assets(
     if isinstance(version.manifest_json, dict):
         return _assets_from_manifest(version.manifest_json)
     return []
+
+
+@router.patch("/versions/{version_id}", response_model=VersionResponse)
+async def update_version(
+    version_id: UUID,
+    payload: VersionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Edit a version's message. Its files never change."""
+    version = await _get_version_with_access(
+        version_id=version_id, current_user=current_user, db=db, require_write=True
+    )
+    version.message = payload.message
+    await db.commit()
+    await db.refresh(version)
+    return version
+
+
+async def _is_all_a_branch_has(version_id: UUID, *, db: AsyncSession) -> bool:
+    """Whether a live branch started from the version and has none of its own:
+    deleting the version would empty that branch."""
+    own_version = exists().where(Version.branch_id == Branch.id, Version.is_deleted == False)
+    result = await db.execute(
+        select(Branch.id)
+        .where(Branch.start_version_id == version_id, Branch.is_deleted == False, ~own_version)
+        .limit(1)
+    )
+    return result.first() is not None
+
 
 @router.delete("/versions/{version_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_version(
@@ -450,6 +512,10 @@ async def delete_version(
             Branch.is_deleted == False,
             Project.is_deleted == False,
         )
+        # Two deletions at once would each take the version off its blobs' counts.
+        # key_share: a save naming this version as its parent must not wait for
+        # it while holding the blobs this deletion needs.
+        .with_for_update(of=Version, key_share=True)
     )
     row = result.first()
     if not row:
@@ -458,6 +524,8 @@ async def delete_version(
     await get_project_with_owner_access(
         project_id=project_id, current_user=current_user, db=db
     )
+    if await _is_all_a_branch_has(version_id, db=db):
+        raise HTTPException(status_code=409, detail="A branch with no version of its own yet starts from this version")
 
     # If this is a CAS version, decrement ref_count on each referenced blob,
     # read through the same reader create_version_from_manifest used to bump it.
@@ -466,13 +534,7 @@ async def delete_version(
     if version.manifest_json:
         referenced_shas = blob_shas(version.manifest_json)
         if referenced_shas:
-            blob_result = await db.execute(
-                select(Blob).where(
-                    Blob.project_id == project_id,
-                    Blob.sha256.in_(referenced_shas),
-                )
-            )
-            for blob in blob_result.scalars().all():
+            for blob in await lock_blobs(db, project_id=project_id, shas=referenced_shas):
                 if blob.ref_count > 0:
                     blob.ref_count = blob.ref_count - 1
 

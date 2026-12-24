@@ -10,10 +10,29 @@ from ..auth import get_current_admin_user
 from ..blob_gc import sweep_orphan_blobs
 from ..database import get_db
 from ..models import Project, User
+from ..project_model.backfill import BackfillResult, backfill_project_models
 from ..schemas import UserResponse, DailySignup, AdminStats, UserWithProjects, RecentUser
 from ..storage import StorageService, get_storage_service
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+@router.post("/project-models/backfill", response_model=BackfillResult)
+async def backfill(
+    _: User = Depends(get_current_admin_user),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+    limit: int = Query(25, ge=1, le=100),
+    after_version_id: UUID | None = None,
+    project_id: UUID | None = None,
+):
+    """Read the project files of one batch of versions; those already read are reused.
+
+    Pass next_after_version_id back as after_version_id until it is null.
+    """
+    return await backfill_project_models(
+        db=db, storage=storage, limit=limit, after_version_id=after_version_id, project_id=project_id
+    )
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -157,6 +176,7 @@ async def run_blob_gc(
         "scanned": result.scanned,
         "deleted": result.deleted,
         "failed": result.failed,
+        "repaired": result.repaired,
         "grace_hours": grace_hours,
         "batch_size": batch_size,
     }

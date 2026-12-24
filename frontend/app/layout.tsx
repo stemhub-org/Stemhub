@@ -26,9 +26,9 @@ const jakarta = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "StemHub — Your music's memory",
+  title: "StemHub — La mémoire de ta musique",
   description:
-    "Every version of your music, saved. Made for producers in FL Studio.",
+    "Chaque version de ta musique, enregistrée. Fait pour les producteurs sur FL Studio.",
 };
 
 export default function RootLayout({
@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="fr" suppressHydrationWarning>
       <body
         className={`${syne.variable} ${jakarta.variable} antialiased`}
         style={{ fontFamily: "var(--font-jakarta)" }}

@@ -2,17 +2,17 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { CONTAINER, EASE_OUT, LABEL, RevealHeading, SECTION_TITLE } from "./landing";
+import { CONTAINER, EASE_OUT, RevealHeading, SECTION_TITLE } from "./landing";
 
 const steps = [
   { number: "01", title: "Installe le plugin", description: "Ajoute StemHub à FL Studio ou Ableton Live en un clic." },
   { number: "02", title: "Enregistre tes versions", description: "Chaque version a son message\u00a0: tu la retrouves sans chercher." },
   {
     number: "03",
-    title: "Ouvre une branche",
-    description: "Tente un truc fou sans toucher à l’original. Compare, restaure, garde le meilleur.",
+    title: "Ouvre une variante",
+    description: "Tente un truc fou sans toucher au mix original. Compare, rouvre, garde le meilleur.",
   },
-  { number: "04", title: "Fais tourner", description: "Invite tes collaborateurs. Chacun bosse sur sa propre branche." },
+  { number: "04", title: "Fais tourner", description: "Invite tes collaborateurs. Chacun bosse sur sa propre variante." },
 ];
 
 // Step 03 is the one element of the composition allowed to collide: it swings in

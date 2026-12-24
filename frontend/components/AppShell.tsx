@@ -1,37 +1,67 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { NavBar } from "@/components/NavBar";
-import { shortcutTarget } from "@/lib/navigation";
-import { useFoldOnScroll } from "@/lib/useFoldOnScroll";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import "@fontsource-variable/geist";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "./studio.css";
+import "./stage.css";
+import "./motion.css";
+import "./preferences.css";
+import "./project.css";
+import { MotionConfig } from "framer-motion";
+import { Finder } from "@/components/Finder";
+import Sidebar from "@/components/Sidebar";
+import TopNav from "@/components/TopNav";
+import { X } from "lucide-react";
 
-/** The floating bar over every signed-in page, and the keys 1 to 4 that switch pages. */
+function isTyping(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname();
-    const router = useRouter();
-    const mainRef = useRef<HTMLElement>(null);
-    const folded = useFoldOnScroll(mainRef);
-
+    const drawer = useRef<HTMLDialogElement>(null);
+    const [finderOpen, setFinderOpen] = useState(false);
+    useEffect(() => {
+        drawer.current?.close?.();
+    }, [pathname]);
     useEffect(() => {
         const onKeyDown = (event: globalThis.KeyboardEvent) => {
-            const href = shortcutTarget(event, pathname);
-            if (!href || href === pathname) return;
-            event.preventDefault();
-            router.push(href);
+            const commandK = event.key === "k" && (event.metaKey || event.ctrlKey);
+            const slash = event.key === "/" && !isTyping(event.target);
+            if (commandK || slash) {
+                event.preventDefault();
+                drawer.current?.close?.();
+                setFinderOpen(true);
+            }
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [pathname, router]);
-
+    }, []);
     return (
-        <div className="relative h-screen bg-background text-foreground">
-            <NavBar folded={folded} />
-            {/* the bar floats over the page, so the page starts below it. The scrollbar's room is kept on
-                both sides at all times: a short page doesn't jump sideways and stays centred under the bar */}
-            <main ref={mainRef} className="h-full overflow-y-auto pt-20 [scrollbar-gutter:stable_both-edges]">
-                {children}
-            </main>
-        </div>
+        <MotionConfig reducedMotion="user">
+            <div className="studio flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+                <TopNav onOpenMenu={() => drawer.current?.showModal()} onOpenFinder={() => setFinderOpen(true)} />
+                <main className="relative flex-1 overflow-y-auto" key={pathname}>
+                    {children}
+                </main>
+                <dialog
+                    ref={drawer}
+                    className="studio-drawer"
+                    aria-label="Menu"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) drawer.current?.close();
+                    }}
+                >
+                    <button className="close-drawer" aria-label="Fermer le menu" onClick={() => drawer.current?.close()}>
+                        <X size={17} />
+                    </button>
+                    <Sidebar onNavigate={() => drawer.current?.close()} />
+                </dialog>
+                <Finder open={finderOpen} onClose={() => setFinderOpen(false)} />
+            </div>
+        </MotionConfig>
     );
 }

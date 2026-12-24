@@ -1,9 +1,9 @@
 "use client";
 
+import { SectionHeading } from "@/components/SectionHeading";
 import { useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FinderIcon, LogIcon, PeopleIcon } from "@/components/StudioIcons";
-import { Corners } from "@/components/ui/Corners";
 import { RollingLabel } from "@/components/ui/RollingLabel";
 import { cn } from "@/lib/utils";
 import { CommunityTab } from "./components/CommunityTab";
@@ -11,9 +11,9 @@ import { DiscoverTab } from "./components/DiscoverTab";
 import { FeedTab } from "./components/FeedTab";
 
 const TABS = [
-    { id: "feed", label: "Activity feed", short: "Feed", icon: LogIcon },
-    { id: "discover", label: "Discover", short: "Discover", icon: FinderIcon },
-    { id: "community", label: "Community", short: "Community", icon: PeopleIcon },
+    { id: "feed", label: "Fil d’activité", short: "Fil", icon: LogIcon },
+    { id: "discover", label: "Découvrir", short: "Découvrir", icon: FinderIcon },
+    { id: "community", label: "Communauté", short: "Communauté", icon: PeopleIcon },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -38,31 +38,26 @@ export default function ExplorePage() {
         document.getElementById(`explore-tab-${next}`)?.focus();
     };
 
-    const offset = reduceMotion ? 0 : 48;
+    const offset = reduceMotion ? 0 : 12;
 
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-12">
-            <header className="flex flex-col items-center gap-3 pt-4 text-center">
-                <p className="caps-label text-foreground-muted">Open stems / Open minds</p>
-                <h1 className="font-display text-hero font-extrabold lining-nums uppercase">
-                    E<span className="inline-block -rotate-3 bg-primary px-[0.08em] text-primary-foreground">x</span>plore
-                </h1>
+        <div className="mx-auto flex max-w-7xl flex-col gap-6">
+            <header>
+                <SectionHeading lead="Quoi de" accent={"neuf\u00a0?"} />
             </header>
 
-            {/* a three-way switch: corner marks slide to the page you pick, its name rolls in bright */}
+            {/* a three-way switch: the pill slides to the page you pick, its name rolls in bright */}
             <div
                 role="tablist"
-                aria-label="Explore"
+                aria-label="Explorer"
                 onKeyDown={onKeyDown}
-                className="relative mx-auto grid w-full max-w-xl grid-cols-3 border border-line p-1"
+                className="explore-tabs relative grid w-full max-w-xl grid-cols-3 border border-line p-1"
             >
                 <span
                     aria-hidden="true"
-                    className="absolute inset-y-2 left-1 w-[calc((100%-0.5rem)/3)] transition-transform duration-500 ease-snap motion-reduce:transition-none"
+                    className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] transition-transform duration-500 ease-snap motion-reduce:transition-none"
                     style={{ transform: `translateX(${index * 100}%)` }}
-                >
-                    <Corners className="border-foreground dark:border-primary" />
-                </span>
+                />
                 {TABS.map(({ id, label, short, icon: Icon }) => (
                     <button
                         key={id}

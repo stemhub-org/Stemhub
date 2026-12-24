@@ -57,7 +57,7 @@ function DialogPanel({ onClose, title, children, footer, className }: Omit<Dialo
                         <h2 id={titleId} className="font-display text-2xl font-extrabold uppercase lining-nums">
                             {title}
                         </h2>
-                        <Button variant="icon" size="sm" aria-label="Close" onClick={onClose}>
+                        <Button variant="icon" size="sm" className="dialog-close" aria-label="Fermer" onClick={onClose}>
                             <X size={18} aria-hidden="true" />
                         </Button>
                     </div>

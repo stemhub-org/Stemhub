@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
+from fl_mixer_probe import parse_fl_mixer
 from stemhub.dependency_guard import ensure_pyflp_available
-from stemhub.fl_mixer import parse_fl_mixer
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -40,10 +40,10 @@ def _assert_mixer_expectations(mixer: Any, mixer_expectations: dict[str, Any]) -
     if "effect_slot_count" in mixer_expectations:
         loaded_slots = sum(len(insert.slots) for insert in mixer.inserts)
         assert loaded_slots == mixer_expectations["effect_slot_count"]
-    if "flp_size_bytes" in mixer_expectations:
-        assert mixer.flp_size_bytes == mixer_expectations["flp_size_bytes"]
-    if "flp_sha256" in mixer_expectations:
-        assert mixer.flp_sha256 == mixer_expectations["flp_sha256"]
+    if "file_size_bytes" in mixer_expectations:
+        assert mixer.file_size_bytes == mixer_expectations["file_size_bytes"]
+    if "file_sha256" in mixer_expectations:
+        assert mixer.file_sha256 == mixer_expectations["file_sha256"]
     if "named_inserts_prefix" in mixer_expectations:
         named_inserts = [insert.name for insert in mixer.inserts if insert.name]
         prefix = mixer_expectations["named_inserts_prefix"]

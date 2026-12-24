@@ -1,3 +1,4 @@
+import { plural } from "@/lib/format";
 import { weeklyTotals } from "@/lib/activity";
 import { useProjectsActivity } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -7,13 +8,6 @@ export const METER_WEEKS = 20;
 // one request per project, so only the most recent ones
 const MAX_PROJECTS = 12;
 const MIN_BAR = 8;
-// shown while there is no save yet, so the title keeps its look; real saves replace it
-const SAMPLE = [1, 2, 4, 6, 3, 2, 1, 5, 7, 8, 6, 3, 2, 4, 6, 7, 5, 3, 2, 4];
-
-/**
- * A level meter of the producer's saves, one bar per week, oldest on the left. It underlines the
- * name on the profile, so the title moves with the work. With no save yet it shows a fixed shape.
- */
 export function ActivityMeter({ projects }: { projects: Project[] }) {
     const recent = [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, MAX_PROJECTS);
     const queries = useProjectsActivity(recent.map((project) => project.id));
@@ -23,7 +17,7 @@ export function ActivityMeter({ projects }: { projects: Project[] }) {
         METER_WEEKS,
     );
     const total = weeks.reduce((sum, count) => sum + count, 0);
-    const shown = total > 0 ? weeks : SAMPLE;
+    const shown = weeks;
     const busiest = Math.max(0, ...shown);
 
     return (
@@ -31,17 +25,17 @@ export function ActivityMeter({ projects }: { projects: Project[] }) {
             role="img"
             aria-label={
                 loading
-                    ? "Loading activity"
+                    ? "Chargement de l’activité"
                     : total > 0
-                      ? `${total} ${total === 1 ? "version" : "versions"} saved in the last ${METER_WEEKS} weeks`
-                      : "No version saved yet"
+                      ? `${plural(total, "version enregistrée", "versions enregistrées")} en ${METER_WEEKS} semaines`
+                      : "Pas encore de version"
             }
             className="flex h-8 w-3/4 items-end gap-1"
         >
             {shown.map((count, week) => (
                 <span
                     key={week}
-                    className={cn("flex-1 transition-[height] duration-300", count && !loading ? "bg-primary" : "bg-foreground/10")}
+                    className={cn("flex-1 transition-[height] duration-300", count && !loading ? "bg-accent" : "bg-foreground/10")}
                     // an empty week keeps a short stub, so the meter reads as a meter
                     style={{ height: count && busiest ? `${Math.max(MIN_BAR, (count / busiest) * 100)}%` : "3px" }}
                 />

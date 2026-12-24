@@ -45,12 +45,21 @@ The floating bar, the account menu and the day/night fader are in `components/` 
 
 ## Words
 
-We talk to producers, not developers. No Git words on screen.
+We talk to producers, not developers. No Git words on screen. The code and the API keep their names; only the screen changes.
 
-- Project, version, branch, main.
-- A pull request is a **Proposal** on screen (the API and code still say `pull_request`).
-- Save, restore, bring it into main. Not commit, merge, push.
-- Short sentences that say what happens: "V14 is safe. Restore it anytime from FL Studio."
+| In code | On screen (app) | Landing page (FR) |
+|---|---|---|
+| branch | Variation | variante |
+| `main` | Original Mix (`branchDisplayName` in `lib/branchName.ts`) | mix original |
+| pull request | Proposal | proposition |
+| merge, `MERGED` | Accept, Accepted | accepter |
+| close, `CLOSED` | Decline, Declined | refuser |
+| diff | Changes | changements |
+| restore | Reopen | rouvrir |
+
+- Project, version, history: same word in code and on screen.
+- Save, reopen, bring it into the Original Mix. Not commit, merge, push, checkout.
+- Short sentences that say what happens: "V14 is safe. Reopen it anytime from FL Studio."
 - Empty states say what to do: "No projects yet. Save in FL Studio and it shows up here."
 
 The full glossary is in [SPECIFICATION.md §19](./SPECIFICATION.md#19--glossary).

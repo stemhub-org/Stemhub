@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return (
         <ToastContext.Provider value={value}>
             {children}
-            <div className="pointer-events-none fixed right-6 bottom-6 z-[100] flex w-full max-w-sm flex-col gap-2">
+            <div className="toasts pointer-events-none fixed right-6 bottom-6 z-[100] flex w-full max-w-sm flex-col gap-2">
                 <AnimatePresence>
                     {toasts.map((t) => (
                         <motion.div
@@ -65,13 +65,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                         >
                             <span
                                 aria-hidden="true"
-                                className={cn("mt-1.5 size-2 shrink-0", t.variant === "success" ? "lime-marker" : "bg-signal")}
+                                className={cn("mt-1.5 size-2 shrink-0 rounded-full", t.variant === "success" ? "bg-lime" : "bg-signal")}
                             />
                             <p className="flex-1 text-sm text-foreground">{t.message}</p>
                             <button
                                 type="button"
                                 onClick={() => dismiss(t.id)}
-                                aria-label="Dismiss"
+                                aria-label="Fermer"
                                 className="text-foreground-muted transition-colors hover:text-foreground"
                             >
                                 <X size={16} aria-hidden="true" />

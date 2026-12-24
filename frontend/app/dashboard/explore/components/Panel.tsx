@@ -24,7 +24,7 @@ export function Panel({ title, aside, actions, status, empty, isEmpty = false, e
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
                 <div className="flex items-center gap-3">
                     <h2 className="text-lg font-bold">{title}</h2>
-                    {example && <Badge title="Example content until the real data arrives">Example</Badge>}
+                    {example && <Badge title="Contenu d’exemple, en attendant les vraies données">Exemple</Badge>}
                 </div>
                 {aside && <p className="text-sm text-foreground-muted">{aside}</p>}
                 {actions && <div className="basis-full pt-2">{actions}</div>}
@@ -32,7 +32,7 @@ export function Panel({ title, aside, actions, status, empty, isEmpty = false, e
             {status.isPending && <div aria-hidden="true" className="m-5 h-24 bg-foreground/[0.04]" />}
             {status.isError && (
                 <div className="p-5">
-                    <ErrorState title={`Couldn't load ${title.toLowerCase()}`} error={status.error} onRetry={() => void status.refetch()} />
+                    <ErrorState title={`Impossible de charger «\u00a0${title}\u00a0»`} error={status.error} onRetry={() => void status.refetch()} />
                 </div>
             )}
             {!status.isPending && !status.isError && (isEmpty ? <div className="px-5 py-6 text-sm text-foreground-muted">{empty}</div> : children)}

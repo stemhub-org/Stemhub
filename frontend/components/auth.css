@@ -1,0 +1,164 @@
+/* Sign-in, sign-up, beta and terms: the artwork fills the screen, the form floats over it on frosted glass. */
+.auth {
+    --field: #fbfbfa;
+    --field-line: #747972;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    background: #fff;
+    color: var(--foreground);
+}
+.dark .auth {
+    --field: #0b0b0d;
+    background: #050506;
+}
+.auth:before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--art-light) center / cover no-repeat;
+}
+.dark .auth:before {
+    background-image: var(--art-dark);
+}
+.auth[data-art="braid"] {
+    --art-light: url(/auth/braid-light.webp);
+    --art-dark: url(/auth/braid-dark.webp);
+}
+.auth[data-art="ribbons"] {
+    --art-light: url(/auth/ribbons-light.webp);
+    --art-dark: url(/auth/ribbons-dark.webp);
+}
+.auth-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    align-self: flex-start;
+    margin: 24px 24px 0;
+    font-size: 15px;
+}
+.auth-logo svg {
+    height: 24px;
+    width: auto;
+}
+.auth main {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding: 24px 16px;
+}
+.auth-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 480px;
+    padding: 28px 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 24px 80px #0000001f;
+}
+.studio.auth .auth-panel h1 {
+    font-size: clamp(36px, 10vw, 44px);
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.06em;
+}
+.studio.auth :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+    min-height: 48px;
+    padding-inline: 16px;
+    border: 1px solid var(--field-line);
+    border-radius: 11px;
+    background: var(--field);
+    font-size: 16px;
+}
+.studio.auth :is(input:not([type="checkbox"], [type="radio"]), textarea):is(:hover, :focus) {
+    border-color: var(--foreground);
+}
+.studio.auth [aria-invalid="true"] {
+    border-color: var(--signal-text);
+}
+.studio.auth input[type="password"],
+.studio.auth div:has(> button[aria-pressed]) input {
+    padding-right: 44px;
+}
+.studio.auth input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--field-line);
+    border-radius: 5px;
+    background: var(--field);
+}
+.studio.auth input[type="checkbox"]:checked {
+    border-color: var(--foreground);
+    background: var(--foreground);
+}
+.studio.auth :is(label, legend).caps-label {
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 500;
+}
+.studio.auth fieldset label span {
+    border: 1px solid var(--field-line);
+    border-radius: 30px;
+    background: var(--field);
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 500;
+}
+.studio.auth fieldset input:checked + span {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    box-shadow: none;
+    color: var(--background);
+}
+.auth-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    border: 1px solid var(--foreground);
+    border-radius: 7px;
+    background: var(--field);
+    font-size: 13px;
+    font-weight: 500;
+}
+.auth-google:hover {
+    background: var(--background-tertiary);
+}
+.auth-link {
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (min-width: 640px) {
+    .auth-logo {
+        margin: 40px 40px 0;
+    }
+    .auth-panel {
+        padding: 40px;
+    }
+    .studio.auth :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+        font-size: 14px;
+    }
+}
+/* tall enough for the logo to sit in the corner without pushing the form down */
+@media (min-width: 900px) {
+    .auth-logo {
+        position: absolute;
+        z-index: 1;
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .auth-panel {
+        background: var(--surface);
+        backdrop-filter: none;
+    }
+}

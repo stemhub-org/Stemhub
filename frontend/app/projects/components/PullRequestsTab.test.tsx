@@ -46,28 +46,28 @@ describe("PullRequestsTab (proposals on screen)", () => {
     it("shows the proposals waiting for review first, with a count for each status", async () => {
         renderTab("u3", [], [pr("1", "OPEN"), pr("2", "OPEN"), pr("3", "MERGED"), pr("4", "CLOSED")]);
 
-        expect(await screen.findByRole("radio", { name: "Waiting 2" })).toBeTruthy();
-        expect(screen.getByRole("radio", { name: "Accepted 1" })).toBeTruthy();
-        expect(screen.getByRole("radio", { name: "Declined 1" })).toBeTruthy();
+        expect(await screen.findByRole("radio", { name: "Ouvertes 2" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Acceptées 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Refusées 1" })).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(2);
 
-        fireEvent.click(screen.getByRole("radio", { name: "All 4" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Toutes 4" }));
         expect(screen.getAllByRole("link")).toHaveLength(4);
     });
 
     it("lets an Editor propose a branch in a dialog", async () => {
         renderTab("u2", [{ project_id: "p1", user_id: "u2", role: "Editor", created_at: "", user: null }]);
 
-        fireEvent.click(await screen.findByRole("button", { name: "Propose a branch" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Proposer une variante" }));
 
-        expect(screen.getByRole("dialog", { name: "Propose a branch" })).toBeTruthy();
-        expect(screen.getByLabelText("Title")).toBeTruthy();
+        expect(screen.getByRole("dialog", { name: "Proposer une variante" })).toBeTruthy();
+        expect(screen.getByLabelText("Titre")).toBeTruthy();
     });
 
     it("only lists proposals for a Viewer, and says what to do when there is none", async () => {
         renderTab("u3", [{ project_id: "p1", user_id: "u3", role: "Viewer", created_at: "", user: null }]);
 
-        expect(await screen.findByText("No proposals yet.")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "Propose a branch" })).toBeNull();
+        expect(await screen.findByText("Pas encore de proposition.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Proposer une variante" })).toBeNull();
     });
 });

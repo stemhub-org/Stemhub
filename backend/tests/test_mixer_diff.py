@@ -1,83 +1,81 @@
-from types import SimpleNamespace
-
-from stemhub.fl_mixer import (
-    FlEffectSlot,
-    FlMixer,
-    FlMixerInsert,
-    diff_fl_mixers,
-    parse_fl_mixer,
+from stemhub.mixer_diff import (
+    EffectSlot,
+    Mixer,
+    MixerInsert,
+    diff_mixers,
+    mixer_from_project_model,
 )
 
 
-def test_diff_fl_mixers_reports_expected_change_types() -> None:
-    base_mixer = FlMixer(
+def test_diff_mixers_reports_expected_change_types() -> None:
+    base_mixer = Mixer(
         inserts=(
-            FlMixerInsert(
+            MixerInsert(
                 index=2,
                 name="Old Bus",
                 enabled=True,
-                volume=12800,
-                pan=-120,
+                volume=1.0,
+                pan=-0.3,
                 slots=(
-                    FlEffectSlot(
+                    EffectSlot(
                         index=0,
                         name="Balance",
                         internal_name="Fruity Balance",
                         enabled=True,
-                        dry_wet=3200,
+                        dry_wet=0.25,
                         plugin_name="Fruity Balance",
                     ),
                 ),
             ),
-            FlMixerInsert(
+            MixerInsert(
                 index=7,
                 name="Remove Me",
                 enabled=True,
-                volume=10000,
-                pan=0,
+                volume=0.8,
+                pan=0.0,
                 slots=(),
             ),
         )
     )
-    target_mixer = FlMixer(
+    target_mixer = Mixer(
         inserts=(
-            FlMixerInsert(
+            MixerInsert(
                 index=2,
                 name="Drum Bus",
                 enabled=False,
-                volume=14000,
-                pan=120,
+                volume=1.1,
+                pan=0.3,
                 slots=(
-                    FlEffectSlot(
+                    EffectSlot(
                         index=0,
                         name="Soft Clipper",
                         internal_name="Fruity Soft Clipper",
                         enabled=False,
-                        dry_wet=6400,
+                        dry_wet=0.5,
                         plugin_name="Fruity Soft Clipper",
                     ),
-                    FlEffectSlot(
+                    EffectSlot(
                         index=1,
                         name="Stereo Enhancer",
                         internal_name="Fruity Stereo Enhancer",
                         enabled=True,
-                        dry_wet=1600,
+                        dry_wet=0.125,
                         plugin_name="Fruity Stereo Enhancer",
                     ),
                 ),
             ),
-            FlMixerInsert(
+            MixerInsert(
                 index=9,
                 name="Added",
                 enabled=True,
-                volume=12800,
-                pan=0,
+                volume=1.0,
+                pan=0.0,
                 slots=(),
             ),
         )
     )
 
-    diff_result = diff_fl_mixers(base_mixer, target_mixer)
+    diff_result = diff_mixers(base_mixer, target_mixer)
 
     assert [change.type for change in diff_result.changes] == [
         "insert_renamed",
@@ -97,10 +95,10 @@ def test_diff_fl_mixers_reports_expected_change_types() -> None:
     assert diff_result.summary.parameter_changes == 5
 
 
-def test_diff_fl_mixers_numbers_effect_slots_as_fl_studio_displays_them() -> None:
-    # Slot indexes are 0-based; FL Studio shows the first effect slot as 1.
-    def mixer_with_slot(dry_wet: int) -> FlMixer:
-        slot = FlEffectSlot(
+def test_diff_mixers_numbers_effect_slots_as_daws_display_them() -> None:
+    # Slot indexes are 0-based; DAWs show the first effect slot as 1.
+    def mixer_with_slot(dry_wet: float) -> Mixer:
+        slot = EffectSlot(
             index=0,
             name="Balance",
             internal_name="Fruity Balance",
@@ -108,11 +106,11 @@ def test_diff_fl_mixers_numbers_effect_slots_as_fl_studio_displays_them() -> Non
             dry_wet=dry_wet,
             plugin_name="Fruity Balance",
         )
-        return FlMixer(
-            inserts=(FlMixerInsert(index=2, name="Drum Bus", enabled=True, volume=12800, pan=0, slots=(slot,)),)
+        return Mixer(
+            inserts=(MixerInsert(index=2, name="Drum Bus", enabled=True, volume=1.0, pan=0.0, slots=(slot,)),)
         )
 
-    diff_result = diff_fl_mixers(mixer_with_slot(3200), mixer_with_slot(6400))
+    diff_result = diff_mixers(mixer_with_slot(0.25), mixer_with_slot(0.5))
 
     assert [
         (change.type, change.insert_index, change.slot_index, change.before, change.after, change.message)
@@ -122,25 +120,25 @@ def test_diff_fl_mixers_numbers_effect_slots_as_fl_studio_displays_them() -> Non
             "slot_dry_wet_changed",
             2,
             0,
-            3200,
-            6400,
-            'Insert 2 "Drum Bus" effect slot 1 dry/wet changed: 3200 -> 6400',
+            0.25,
+            0.5,
+            'Insert 2 "Drum Bus" effect slot 1 dry/wet changed: 25% -> 50%',
         ),
     ]
 
 
-def test_diff_fl_mixers_serializes_added_inserts_with_the_new_field_names() -> None:
-    slot = FlEffectSlot(
+def test_diff_mixers_serializes_added_inserts_with_the_new_field_names() -> None:
+    slot = EffectSlot(
         index=3,
         name="Limiter",
         internal_name="Fruity Limiter",
         enabled=True,
-        dry_wet=12800,
+        dry_wet=1.0,
         plugin_name="Fruity Limiter",
     )
-    added = FlMixerInsert(index=4, name="Vocals", enabled=True, volume=12800, pan=0, slots=(slot,))
+    added = MixerInsert(index=4, name="Vocals", enabled=True, volume=1.0, pan=0.0, slots=(slot,))
 
-    diff_result = diff_fl_mixers(FlMixer(inserts=()), FlMixer(inserts=(added,)))
+    diff_result = diff_mixers(Mixer(inserts=()), Mixer(inserts=(added,)))
 
     assert len(diff_result.changes) == 1
     change = diff_result.changes[0]
@@ -150,36 +148,36 @@ def test_diff_fl_mixers_serializes_added_inserts_with_the_new_field_names() -> N
         "index": 4,
         "name": "Vocals",
         "enabled": True,
-        "volume": 12800,
-        "pan": 0,
+        "volume": 1.0,
+        "pan": 0.0,
         "slots": [
             {
                 "index": 3,
                 "name": "Limiter",
                 "internal_name": "Fruity Limiter",
                 "enabled": True,
-                "dry_wet": 12800,
+                "dry_wet": 1.0,
                 "plugin_name": "Fruity Limiter",
             }
         ],
     }
 
 
-def test_diff_fl_mixers_reports_a_project_file_change_when_the_mixer_is_unreadable() -> None:
-    base_mixer = FlMixer(
+def test_diff_mixers_reports_a_project_file_change_when_the_mixer_is_unreadable() -> None:
+    base_mixer = Mixer(
         inserts=(),
-        flp_sha256="old-hash",
-        flp_size_bytes=100,
+        file_sha256="old-hash",
+        file_size_bytes=100,
         mixer_supported=False,
     )
-    target_mixer = FlMixer(
+    target_mixer = Mixer(
         inserts=(),
-        flp_sha256="new-hash",
-        flp_size_bytes=120,
+        file_sha256="new-hash",
+        file_size_bytes=120,
         mixer_supported=False,
     )
 
-    diff_result = diff_fl_mixers(base_mixer, target_mixer)
+    diff_result = diff_mixers(base_mixer, target_mixer)
 
     assert diff_result.summary.total_changes == 1
     assert diff_result.summary.inserts_changed == 0
@@ -196,22 +194,32 @@ def test_diff_fl_mixers_reports_a_project_file_change_when_the_mixer_is_unreadab
     assert "snapshot" not in change.message
 
 
-def test_diff_fl_mixers_reports_master_volume_change() -> None:
-    # PyFLP yields the Master insert with iid -1.
-    def pyflp_project(master_volume: int) -> SimpleNamespace:
-        master = SimpleNamespace(iid=-1, name="Master", enabled=True, volume=master_volume, pan=0)
-        return SimpleNamespace(mixer=[master])
+def _mixer(*, volume: float = 1.0, pan: float = 0.0) -> Mixer:
+    return Mixer(inserts=(MixerInsert(index=0, name="Master", enabled=True, volume=volume, pan=pan, slots=()),))
 
-    base_mixer = parse_fl_mixer(pyflp_project(12800))
-    target_mixer = parse_fl_mixer(pyflp_project(10000))
 
-    diff_result = diff_fl_mixers(base_mixer, target_mixer)
+def test_diff_mixers_shows_levels_as_a_daw_does() -> None:
+    result = diff_mixers(_mixer(volume=11000 / 12800, pan=-0.3), _mixer(volume=1.25, pan=0.0))
 
-    assert [
-        (change.type, change.insert_index, change.before, change.after, change.message)
-        for change in diff_result.changes
-    ] == [
-        ("insert_volume_changed", 0, 12800, 10000, "Master volume changed: 12800 -> 10000"),
+    assert [(change.type, change.before, change.after, change.message) for change in result.changes] == [
+        ("insert_volume_changed", 0.859375, 1.25, "Master volume changed: 85.94% -> 125%"),
+        ("insert_pan_changed", -0.3, 0.0, "Master pan changed: 30% left -> center"),
     ]
-    assert diff_result.summary.inserts_changed == 1
-    assert diff_result.summary.parameter_changes == 1
+    assert result.summary.inserts_changed == 1
+    assert result.summary.parameter_changes == 2
+    [_, pan] = diff_mixers(_mixer(), _mixer(volume=0.5, pan=1.0)).changes
+    assert pan.message == "Master pan changed: center -> 100% right"
+
+
+def test_a_slot_keeps_the_names_its_daw_gives_it() -> None:
+    def document(extensions: dict) -> dict:
+        slot = {"index": 0, "enabled": True, "dry_wet": 1.0, "plugin": {"name": "OTT"}, "extensions": extensions}
+        insert = {"number": 1, "name": "", "enabled": True, "volume": {"fader": 1.0}, "pan": 0.0, "effect_slots": [slot]}
+        return {"mixer": {"inserts": [insert]}, "unsupported": []}
+
+    def slot_names(extensions: dict) -> tuple:
+        [insert] = mixer_from_project_model(document(extensions)).inserts
+        return insert.slots[0].name, insert.slots[0].internal_name, insert.slots[0].plugin_name
+
+    assert slot_names({"some_daw": {"name": "Squash", "internal_name": "Wrapper"}}) == ("Squash", "Wrapper", "OTT")
+    assert slot_names({}) == (None, None, "OTT")

@@ -1,105 +1,79 @@
 "use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 import { BrandFigure, Wordmark } from "./BrandMark";
-import { CONTAINER, EASE_OUT, EASE_SNAP, LABEL, WipeLink } from "./landing";
-
-const navLinks = [
-  { label: "Le principe", href: "#how" },
-  { label: "Le diff", href: "#product" },
-  { label: "Fonctions", href: "#features" },
-  { label: "Tarifs", href: "#pricing" },
-  { label: "Bêta", href: "/beta" },
-];
-
 export default function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const { scrollY } = useScroll();
-
-  // Gets out of the way while reading down, comes back as soon as you scroll up.
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const previous = scrollY.getPrevious() ?? 0;
-    setHidden(latest > previous && latest > 160 && !mobileOpen);
-  });
-
-  return (
-    <motion.header
-      initial={{ y: "-100%" }}
-      animate={{ y: hidden ? "-100%" : "0%" }}
-      transition={{ duration: 0.5, ease: hidden ? EASE_SNAP : EASE_OUT }}
-      className="fixed inset-x-0 top-0 z-50 bg-paper/95 text-ink backdrop-blur-sm"
-    >
-      <nav className={`${CONTAINER} flex items-center justify-between gap-6 border-b-2 border-ink py-4`}>
-        <Link href="/" className="flex items-center gap-2.5" aria-label="StemHub, accueil">
-          <BrandFigure className="h-8 w-auto" />
-          <Wordmark className="text-xl" />
-        </Link>
-
-        <div className={`hidden items-center gap-7 lg:flex ${LABEL}`}>
-          {navLinks.map((link) => (
-            <a key={link.href} href={link.href} className="group relative py-2">
-              {link.label}
-              <span className="absolute inset-x-0 bottom-1 h-0.5 origin-left scale-x-0 bg-ink transition-transform duration-300 ease-snap group-hover:scale-x-100" />
-            </a>
-          ))}
-        </div>
-
-        <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/login" className="px-3 py-3 text-sm font-medium hover:underline">
-            Connexion
-          </Link>
-          <WipeLink href="/register" variant="lime" size="sm">
-            Pose un stem +
-          </WipeLink>
-        </div>
-
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center lg:hidden"
-          onClick={() => setMobileOpen((open) => !open)}
-          aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-expanded={mobileOpen}
+    const [open, setOpen] = useState(false);
+    const [section, setSection] = useState("");
+    useEffect(() => {
+        const sections = ["how", "features", "pricing", "faq"].map((id) => document.getElementById(id)).filter(Boolean);
+        let frame = 0;
+        function update() {
+            frame = 0;
+            const current = sections.findLast((node) => node!.getBoundingClientRect().top <= innerHeight * 0.36);
+            setSection(current?.id ?? "");
+        }
+        function schedule() {
+            if (!frame) frame = requestAnimationFrame(update);
+        }
+        update();
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener("scroll", schedule);
+            window.removeEventListener("resize", schedule);
+        };
+    }, []);
+    const toggle = useRef<HTMLButtonElement>(null);
+    return (
+        <header
+            data-scrolled={Boolean(section)}
+            className="masthead"
+            onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                    setOpen(false);
+                    toggle.current?.focus();
+                }
+            }}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+            }}
         >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-      </nav>
-
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.4, ease: EASE_SNAP }}
-            className="overflow-hidden border-b-2 border-ink bg-paper lg:hidden"
-          >
-            <div className={`${CONTAINER} flex flex-col gap-1 py-4`}>
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="font-display py-2 text-3xl font-extrabold uppercase tracking-[-0.03em]"
-                >
-                  {link.label}
+            <div className="frame menu-bar">
+                <a href="#top" aria-label="StemHub, accueil" className="signature" onClick={() => setOpen(false)}>
+                    <BrandFigure />
+                    <Wordmark />
                 </a>
-              ))}
-              <div className="mt-4 flex gap-2">
-                <WipeLink href="/login" variant="outline" className="flex-1">
-                  Connexion
-                </WipeLink>
-                <WipeLink href="/register" variant="ink" className="flex-1">
-                  Pose un stem +
-                </WipeLink>
-              </div>
+                <button
+                    className="toggle-menu"
+                    ref={toggle}
+                    aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+                    aria-expanded={open}
+                    aria-controls="lp-links"
+                    onClick={() => setOpen(!open)}
+                >
+                    {open ? <X /> : <Menu />}
+                </button>
+                <nav id="lp-links" aria-label="Navigation principale" data-open={open} onClick={() => setOpen(false)}>
+                    <a href="#how" aria-current={section === "how" ? "location" : undefined}>
+                        Écouter
+                    </a>
+                    <a href="#features" aria-current={section === "features" ? "location" : undefined}>
+                        Production
+                    </a>
+                    <a href="#pricing" aria-current={section === "pricing" ? "location" : undefined}>
+                        Tarifs
+                    </a>
+                    <a href="#faq" aria-current={section === "faq" ? "location" : undefined}>
+                        FAQ
+                    </a>
+                </nav>
+                <Link className="enter" href="/login">
+                    Connexion <ArrowUpRight size={15} />
+                </Link>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
-  );
+        </header>
+    );
 }

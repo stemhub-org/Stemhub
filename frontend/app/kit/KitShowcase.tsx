@@ -106,7 +106,7 @@ export function KitShowcase() {
                         Everything in components/ui, live. Switch the theme to check both. The rules are in docs/FRONTEND_KIT.md.
                     </p>
                 </div>
-                <ThemeSwitch compact className="gap-1" />
+                <ThemeSwitch />
             </header>
 
             <nav aria-label="Components" className="flex flex-wrap gap-x-4 gap-y-2 pb-8">
@@ -195,7 +195,7 @@ export function KitShowcase() {
                     <StatusLed status="active" label="Active" />
                     <StatusLed status="syncing" label="Syncing" />
                     <StatusLed status="failed" label="Failed" />
-                    <StatusLed status="idle" label="Merged" />
+                    <StatusLed status="idle" label="Accepted" />
                 </Row>
             </Section>
 
@@ -312,8 +312,8 @@ export function KitShowcase() {
             </Section>
 
             <Section name="ThemeSwitch" use="Night and day on a fader. Drag the knob or use the arrow keys. Compact keeps the two ends only.">
-                <ThemeSwitch className="max-w-xs" />
-                <ThemeSwitch compact className="gap-1" />
+                <ThemeSwitch />
+                <ThemeSwitch />
             </Section>
         </main>
     );

@@ -2,6 +2,8 @@
 // dictionary words, keyboard patterns, dates and l33t speak. Its dictionaries
 // weigh about 1.5 MB, so they are only loaded by the forms that need them.
 
+import { passwordAdvice } from "./passwordAdvice";
+
 export type StrengthScore = 0 | 1 | 2 | 3 | 4;
 
 export interface PasswordStrength {
@@ -24,7 +26,7 @@ export function loadPasswordStrength(): Promise<PasswordStrengthChecker> {
         const zxcvbn = new ZxcvbnFactory({
             dictionary: { ...common.dictionary, ...en.dictionary },
             graphs: common.adjacencyGraphs,
-            translations: en.translations,
+            translations: { ...en.translations, ...passwordAdvice },
         });
         return (password, userInputs = []) => {
             const result = zxcvbn.check(password, userInputs.filter(Boolean));

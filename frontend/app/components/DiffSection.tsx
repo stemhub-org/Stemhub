@@ -79,7 +79,7 @@ export default function DiffSection({ figure }: { figure?: ReactNode }) {
     <section id="product" className="scroll-mt-16 bg-ink text-paper">
       <div className={`${CONTAINER} flex flex-wrap items-center gap-14 py-24 md:py-32`}>
         <div className="flex flex-[1_1_380px] flex-col gap-5">
-          <span className={`${LABEL} text-lime`}>Le diff</span>
+          <span className={`${LABEL} text-lime`}>Les changements</span>
           <RevealHeading text="Vois ce qui a bougé." className={SECTION_TITLE} />
           <motion.p
             className="max-w-[420px] text-[17px] leading-relaxed text-paper-soft"

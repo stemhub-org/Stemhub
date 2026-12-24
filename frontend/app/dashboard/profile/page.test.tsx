@@ -69,8 +69,8 @@ describe("ProfilePage", () => {
         expect(screen.getByRole("link", { name: "jb.example" }).getAttribute("href")).toBe("https://jb.example");
         expect(await screen.findByText("Night Drive")).toBeTruthy();
         expect(screen.queryByText("Trashed")).toBeNull();
-        expect(screen.getByText("Projects").nextElementSibling?.textContent).toBe("1");
-        expect(screen.getByText("Shared with you").nextElementSibling?.textContent).toBe("1");
+        expect(screen.getByText("Projets").nextElementSibling?.textContent).toBe("1");
+        expect(screen.getByText("Collaborations").nextElementSibling?.textContent).toBe("1");
     });
 
     it("shows the error with a retry instead of sending the user to /login", async () => {
@@ -87,7 +87,7 @@ describe("ProfilePage", () => {
         expect((await screen.findByRole("alert")).textContent).toContain("Database unavailable");
         expect(push).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
         expect(await screen.findByRole("heading", { name: "jb" })).toBeTruthy();
     });
@@ -99,8 +99,8 @@ describe("ProfilePage, a showcase edited in Settings", () => {
 
         renderPage();
 
-        expect((await screen.findByRole("link", { name: "Edit profile" })).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
-        expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
+        expect((await screen.findByRole("link", { name: "Modifier le profil" })).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
+        expect(screen.getByRole("link", { name: "Modifier" }).getAttribute("href")).toBe("/dashboard/settings?tab=profile");
         expect(screen.queryByRole("textbox")).toBeNull();
     });
 
@@ -109,7 +109,7 @@ describe("ProfilePage, a showcase edited in Settings", () => {
 
         renderPage();
 
-        expect(await screen.findByRole("img", { name: "3 versions saved in the last 20 weeks" })).toBeTruthy();
+        expect(await screen.findByRole("img", { name: "3 versions enregistrées en 20 semaines" })).toBeTruthy();
     });
 
     it("never shows the producer's email", async () => {

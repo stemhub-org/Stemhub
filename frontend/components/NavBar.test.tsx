@@ -67,10 +67,10 @@ describe("NavBar", () => {
 
         fireEvent.click(avatar);
         expect(avatar.getAttribute("aria-expanded")).toBe("true");
-        expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Se déconnecter" })).toBeTruthy();
 
         fireEvent.keyDown(document, { key: "Escape" });
-        expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Se déconnecter" })).toBeNull();
         expect(document.activeElement).toBe(avatar);
     });
 
@@ -80,8 +80,8 @@ describe("NavBar", () => {
 
         expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(2);
         expect(screen.getByRole("link", { name: /jb/ }).getAttribute("href")).toBe("/dashboard/profile");
-        expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
-        expect(screen.queryByText("Storage")).toBeNull();
+        expect(screen.getByRole("button", { name: "Se déconnecter" })).toBeTruthy();
+        expect(screen.queryByText("Stockage")).toBeNull();
     });
 
     it("hides the pages while folded, until asked for them", () => {

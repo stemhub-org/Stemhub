@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { DevicePanel } from "@/components/ui/DevicePanel";
-import { DeviceScreen } from "@/components/ui/DeviceScreen";
+import { usePlaybackPaint } from "@/lib/usePlaybackPaint";
 import { formatPlayTime, usePreview } from "@/lib/usePreview";
-import { cn } from "@/lib/utils";
+import { AudioUploadButton } from "./AudioUploadButton";
 import { PreviewDownload } from "./PreviewDownload";
+import { VolumeControl } from "./VolumeControl";
+import { Waveform } from "./Waveform";
 
-const BARS = 140;
-const SEEK_STEP = 5;
+const BARS = 180;
 
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -19,147 +18,110 @@ function isTyping(target: EventTarget | null): boolean {
     return target.isContentEditable || controls.includes(target.tagName) || target.getAttribute("role") === "slider";
 }
 
-interface ProjectAudioPlayerProps {
-    projectId?: string | null;
-    projectName?: string;
-    hasPreview?: boolean;
-}
-
-export function ProjectAudioPlayer({ projectId, projectName, hasPreview }: ProjectAudioPlayerProps) {
-    // remount per project and preview, so playback never leaks between them
-    const previewProjectId = projectId && hasPreview ? projectId : null;
-    return <PreviewPlayer key={previewProjectId ?? "none"} projectId={previewProjectId} projectName={projectName} />;
-}
-
-function PreviewPlayer({ projectId, projectName }: { projectId: string | null; projectName?: string }) {
-    const audioRef = useRef<HTMLAudioElement>(null);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [currentTime, setCurrentTime] = useState(0);
-    const [duration, setDuration] = useState(0);
-    const { url, peaks } = usePreview(projectId, BARS);
-    const ready = projectId !== null && url !== null;
-    const progress = duration > 0 ? currentTime / duration : 0;
-
-    const togglePlay = () => {
-        const audio = audioRef.current;
-        if (!audio || !ready) return;
-        if (audio.paused) audio.play().catch(console.error);
-        else audio.pause();
-    };
-
-    const seek = (time: number) => {
-        if (!audioRef.current || !ready) return;
-        audioRef.current.currentTime = Math.min(Math.max(time, 0), duration);
-    };
-
-    const toggle = useRef(togglePlay);
-    useEffect(() => {
-        toggle.current = togglePlay;
+/** Runs the action when Space is pressed outside a control. */
+function useSpaceKey(action: () => void) {
+    const latest = useRef(action);
+    // before the next key can arrive, so a press right after the audio loads isn't lost
+    useLayoutEffect(() => {
+        latest.current = action;
     });
     useEffect(() => {
         const onKeyDown = (event: globalThis.KeyboardEvent) => {
             if (event.key !== " " || isTyping(event.target)) return;
             event.preventDefault();
-            toggle.current();
+            latest.current();
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
+}
 
-    const onSeekKey = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === "ArrowRight") seek(currentTime + SEEK_STEP);
-        else if (event.key === "ArrowLeft") seek(currentTime - SEEK_STEP);
-        else return;
-        event.preventDefault();
-    };
+interface ProjectAudioPlayerProps {
+    projectId: string;
+    projectName: string;
+    hasPreview: boolean;
+    /** called after new audio is uploaded; without it, the audio can't be added or replaced */
+    onUploaded?: () => void;
+}
 
-    // until the real waveform is decoded, a flat line
-    const bars = peaks ?? new Array<number>(BARS).fill(0);
-    // where the pointer hovers over the waveform, from 0 to 1, to read the time before seeking
-    const [hoverAt, setHoverAt] = useState<number | null>(null);
-    const pointerAt = (event: { clientX: number; currentTarget: HTMLElement }) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+export function ProjectAudioPlayer({ projectId, projectName, hasPreview, onUploaded }: ProjectAudioPlayerProps) {
+    // new audio has the same address: a fresh key loads it instead of keeping the old one
+    const [upload, setUpload] = useState(0);
+    const onSuccess = onUploaded && (() => (setUpload((count) => count + 1), onUploaded()));
+
+    if (!hasPreview) {
+        return (
+            <section aria-label="Lecteur" className="player player-empty">
+                <div>
+                    <h2 className="player-title">Pas encore d’audio</h2>
+                    <p>{onSuccess ? "Ajoute un export de ton morceau pour l’écouter ici." : "Personne n’a encore ajouté d’export de ce morceau."}</p>
+                </div>
+                {onSuccess && <AudioUploadButton projectId={projectId} onSuccess={onSuccess} />}
+            </section>
+        );
+    }
+    return <Player key={`${projectId}-${upload}`} projectId={projectId} projectName={projectName} onUploaded={onSuccess} />;
+}
+
+function Player({ projectId, projectName, onUploaded }: { projectId: string; projectName: string; onUploaded?: () => void }) {
+    const audioRef = useRef<HTMLAudioElement>(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [playError, setPlayError] = useState(false);
+    const { url, peaks, failed } = usePreview(projectId, BARS);
+    const ready = url !== null;
+    const waveform = usePlaybackPaint<HTMLDivElement>(audioRef, isPlaying, ready);
+
+    const togglePlay = () => {
+        const audio = audioRef.current;
+        if (!audio || !ready) return;
+        if (audio.paused) audio.play().catch(() => setPlayError(true));
+        else audio.pause();
     };
-    const hovering = ready && hoverAt !== null;
+    const seek = (time: number) => {
+        if (!audioRef.current || !ready) return;
+        audioRef.current.currentTime = Math.min(Math.max(time, 0), duration);
+    };
+    useSpaceKey(togglePlay);
 
     return (
-        <DevicePanel label="Project preview" serial={projectId ? "Mixdown" : "No preview"}>
+        <section aria-label="Lecteur" className="player">
             {ready && (
                 <audio
                     ref={audioRef}
                     src={url}
                     onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
                     onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
-                    onPlay={() => setIsPlaying(true)}
+                    onError={() => setPlayError(true)}
+                    onPlay={() => {
+                        setPlayError(false);
+                        setIsPlaying(true);
+                    }}
                     onPause={() => setIsPlaying(false)}
                     onEnded={() => setIsPlaying(false)}
                 />
             )}
-            <DeviceScreen
-                status={projectId ? projectName || "Mixdown" : "No preview yet"}
-                meta={projectId ? `${formatPlayTime(currentTime)} / ${formatPlayTime(duration)}` : undefined}
-            >
-                {projectId ? (
-                    <div
-                        role="slider"
-                        tabIndex={ready ? 0 : -1}
-                        aria-label="Seek"
-                        aria-valuemin={0}
-                        aria-valuemax={Math.round(duration)}
-                        aria-valuenow={Math.round(currentTime)}
-                        aria-valuetext={`${formatPlayTime(currentTime)} of ${formatPlayTime(duration)}`}
-                        onKeyDown={onSeekKey}
-                        onClick={(event) => seek(pointerAt(event) * duration)}
-                        onPointerMove={(event) => setHoverAt(pointerAt(event))}
-                        onPointerLeave={() => setHoverAt(null)}
-                        className={cn(
-                            "relative flex h-20 items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                            ready && "cursor-pointer"
-                        )}
-                    >
-                        {bars.map((peak, index) => (
-                            <span
-                                key={index}
-                                aria-hidden="true"
-                                className={cn(
-                                    "w-[2px]",
-                                    index / BARS < progress
-                                        ? "bg-foreground"
-                                        : hovering && index / BARS < hoverAt
-                                          ? "bg-foreground/55"
-                                          : "bg-foreground/25"
-                                )}
-                                style={{ height: `${Math.max(4, peak * 100)}%` }}
-                            />
-                        ))}
-                        {/* the playhead */}
-                        <span aria-hidden="true" className="absolute inset-y-0 w-[2px] bg-accent" style={{ left: `${progress * 100}%` }} />
-                        {/* under the pointer: a thin line and the time it points at, like scrubbing in a DAW */}
-                        {hovering && (
-                            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${hoverAt * 100}%` }}>
-                                <span className="absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full bg-well px-1.5 py-0.5 text-[0.625rem] font-extrabold tracking-[0.1em] text-accent tabular-nums shadow-[inset_0_0_0_1px_var(--line)]">
-                                    {formatPlayTime(hoverAt * duration)}
-                                </span>
-                            </span>
-                        )}
-                    </div>
-                ) : (
-                    <p className="text-sm text-foreground-muted">Upload a mixdown to hear it here.</p>
-                )}
-            </DeviceScreen>
-            <div className="flex flex-wrap items-center gap-4">
-                <Button size="lg" square aria-label={isPlaying ? "Pause" : "Play"} disabled={!ready} onClick={togglePlay}>
-                    {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-                </Button>
-                {ready && <span className="hidden caps-label text-foreground-muted sm:inline">Space to play · arrows to seek</span>}
-                <PreviewDownload
-                    projectId={projectId}
-                    projectName={projectName}
-                    hasPreview={projectId !== null}
-                    className="ml-auto"
-                />
+            <div className="player-head">
+                <button type="button" className="player-play" aria-label={isPlaying ? "Pause" : "Lecture"} disabled={!ready} onClick={togglePlay}>
+                    {isPlaying ? <Pause size={18} fill="currentColor" aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
+                </button>
+                <div className="min-w-0 flex-1">
+                    <h2 className="player-title">{projectName}</h2>
+                    <p className="player-time">
+                        {formatPlayTime(currentTime)} / {formatPlayTime(duration)}
+                    </p>
+                </div>
+                {ready && <VolumeControl audioRef={audioRef} />}
+                {onUploaded && <AudioUploadButton projectId={projectId} replace onSuccess={onUploaded} />}
+                <PreviewDownload projectId={projectId} projectName={projectName} />
             </div>
-        </DevicePanel>
+            <Waveform ref={waveform} peaks={peaks} bars={BARS} currentTime={currentTime} duration={duration} ready={ready} onSeek={seek} />
+            {(failed || playError) && (
+                <p role="alert" className="text-sm text-signal-text">
+                    Impossible de lire cet audio. Recharge la page ou télécharge-le.
+                </p>
+            )}
+        </section>
     );
 }

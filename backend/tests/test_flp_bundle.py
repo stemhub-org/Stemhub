@@ -1,4 +1,4 @@
-"""FL Studio zipped projects (stemhub.project_model.flp_bundle).
+"""FL Studio zipped projects (stemhub.daws.fl_studio.flp_bundle).
 
 FL's "Zipped loop package" is a ZIP holding one .flp and one file per sample, all
 at the root under each sample's file name. The .flp is not rewritten: its sample
@@ -29,13 +29,13 @@ from flp_helpers import (
     utf16_text,
     var_event,
 )
-from stemhub.project_model.flp_bundle import (
+from stemhub.daws.fl_studio.flp_bundle import (
     BundleLimits,
     FlBundleError,
     read_bundle,
     sample_file_name,
 )
-from stemhub.project_model.flp_events import fl_version
+from stemhub.daws.fl_studio.flp_events import fl_version
 
 # Sample paths as FL stores them in a bundle's .flp: a folder on another drive, a factory
 # sample, and the temporary folder FL extracted an earlier bundle to (then saved again).

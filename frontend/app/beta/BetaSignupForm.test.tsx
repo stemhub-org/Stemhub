@@ -10,7 +10,7 @@ function json(body: unknown, status = 200) {
 function fill({ email = "mabe@stemhub.io", consent = true }: { email?: string; consent?: boolean } = {}) {
     render(<BetaSignupForm />);
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
-    if (consent) fireEvent.click(screen.getByRole("checkbox", { name: /J'accepte d'être contacté/ }));
+    if (consent) fireEvent.click(screen.getByRole("checkbox", { name: /J’accepte d’être contacté/ }));
 }
 
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Rejoindre la bêta" }));
@@ -84,7 +84,7 @@ describe("BetaSignupForm", () => {
         fill();
         submit();
 
-        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Too many pre-registrations"));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Réessaie dans 12\u00a0min"));
         expect((screen.getByRole("button", { name: "Rejoindre la bêta" }) as HTMLButtonElement).disabled).toBe(false);
         expect(screen.queryByRole("status")).toBeNull();
     });

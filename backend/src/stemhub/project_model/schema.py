@@ -292,7 +292,7 @@ def _field_keys(model: type[BaseModel]) -> frozenset[str]:
 
 
 def _tagged(key: str, tags: tuple[str, ...]) -> Discriminator:
-    """The Discriminator/Tag pattern of schemas.VersionManifest, with an error that never echoes the tag."""
+    """The Discriminator/Tag pattern of manifest_schemas.VersionManifest, with an error that never echoes the tag."""
 
     def tag_of(value: Any) -> Optional[str]:
         tag = value.get(key) if isinstance(value, dict) else getattr(value, key, None)

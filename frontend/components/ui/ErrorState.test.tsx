@@ -15,14 +15,14 @@ describe("ErrorState", () => {
     it("falls back to a generic message for unknown errors", () => {
         render(<ErrorState error={null} />);
 
-        expect(screen.getByRole("alert").textContent).toContain("Something went wrong. Try again.");
+        expect(screen.getByRole("alert").textContent).toContain("Un problème est survenu. Réessaie.");
     });
 
     it("calls onRetry from the retry button", () => {
         const onRetry = vi.fn();
         render(<ErrorState error={new Error("offline")} onRetry={onRetry} />);
 
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
         expect(onRetry).toHaveBeenCalledOnce();
     });

@@ -5,7 +5,7 @@ import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 
 async function meterText(password: string, userInputs?: string[]) {
     render(<PasswordStrengthMeter password={password} userInputs={userInputs} />);
-    return (await screen.findByText(/Password strength:/)).textContent;
+    return (await screen.findByText(/Mot de passe\s:/)).textContent;
 }
 
 describe("PasswordStrengthMeter", () => {
@@ -17,19 +17,19 @@ describe("PasswordStrengthMeter", () => {
 
     it("calls a common password very weak and says why", async () => {
         const text = await meterText("password");
-        expect(text).toContain("Very weak");
-        expect(text).toContain("This is a heavily used password.");
+        expect(text).toContain("Très faible");
+        expect(text).toMatch(/C’est l’un des mots de passe/);
         expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("bg-signal"))).toHaveLength(1);
     });
 
     it("sees through a common password dressed up with capitals and symbols", async () => {
-        expect(await meterText("Password123!")).not.toMatch(/Good|Strong/);
+        expect(await meterText("Password123!")).not.toMatch(/Bon|Très bon/);
     });
 
     it("calls a long passphrase strong", async () => {
         const text = await meterText("correct horse battery staple violin");
-        expect(text).toContain("Strong");
-        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("lime-marker"))).toHaveLength(4);
+        expect(text).toContain("Très bon");
+        expect(screen.getAllByTestId("strength-segment").filter((s) => s.className.includes("bg-lime"))).toHaveLength(4);
     });
 
     it("penalizes a password built from the username", async () => {

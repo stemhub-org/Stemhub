@@ -33,7 +33,7 @@ describe("AccountMenu logout", () => {
         client.setQueryData(queryKeys.currentUser, { id: "u1", username: "jb" });
 
         renderMenu(client);
-        fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+        fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/auth/logout`, expect.objectContaining({ method: "POST" }));
@@ -46,7 +46,7 @@ describe("AccountMenu logout", () => {
         localStorage.setItem("access_token", "tok");
 
         renderMenu(new QueryClient());
-        fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+        fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(localStorage.getItem("access_token")).toBeNull();
@@ -64,15 +64,15 @@ describe("AccountMenu", () => {
 
         renderMenu(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 
-        expect(await screen.findByText("1.5 GB used")).toBeTruthy();
-        expect(screen.getByText("Free during the beta")).toBeTruthy();
+        expect(await screen.findByText("1,5 Go utilisés")).toBeTruthy();
+        expect(screen.getByText("Gratuit pendant la bêta")).toBeTruthy();
         expect(screen.queryByText(/Pro Plan/)).toBeNull();
     });
 
     it("links to the admin pages for admins only, and not from inside them", () => {
         const { unmount } = renderMenu(signedIn(true));
         expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/admin");
-        expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/dashboard/profile");
+        expect(screen.getByRole("link", { name: "Profil" }).getAttribute("href")).toBe("/dashboard/profile");
         unmount();
 
         const second = renderMenu(signedIn(false));
@@ -84,10 +84,8 @@ describe("AccountMenu", () => {
         expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
     });
 
-    it("keeps the theme switch with its Night and Day ends", () => {
+    it("keeps the theme switch", () => {
         renderMenu(signedIn(false));
-        expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Night" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Day" })).toBeTruthy();
+        expect(screen.getByRole("switch", { name: "Mode sombre" })).toBeTruthy();
     });
 });

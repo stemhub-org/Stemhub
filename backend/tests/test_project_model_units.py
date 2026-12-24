@@ -13,8 +13,9 @@ from typing import Any, Iterator
 
 import pytest
 
-from stemhub.project_model import generate_json_schema, units
-from stemhub.project_model.units import LinearUnit
+from stemhub.daws.fl_studio import units
+from stemhub.daws.fl_studio.units import LinearUnit
+from stemhub.project_model import generate_json_schema
 
 ALL_LINEAR_UNITS = [
     pytest.param(units.CHANNEL_VOLUME, id="channel volume"),

@@ -12,7 +12,7 @@ import {
   useVelocity,
 } from "framer-motion";
 
-const items = ["FL Studio", "Ableton Live", "Versions", "Branches", "Pull requests", "Diff du mixer"];
+const items = ["FL Studio", "Versions", "Collaboration", "Stockage cloud", "Backup"];
 const COPIES = 4;
 const BASE_SPEED = 2.4; // % of the track per second
 

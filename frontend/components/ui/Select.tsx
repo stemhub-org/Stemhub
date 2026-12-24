@@ -35,7 +35,7 @@ export function Select<T extends string>({
     options,
     value,
     onChange,
-    placeholder = "Choose…",
+    placeholder = "Choisir…",
     disabled = false,
     className,
 }: SelectProps<T>) {

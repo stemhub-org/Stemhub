@@ -9,7 +9,7 @@ export interface StatusLedProps {
 }
 
 const ledClasses: Record<LedStatus, string> = {
-    active: "lime-marker",
+    active: "bg-lime",
     syncing: "bg-slate motion-safe:animate-pulse",
     failed: "bg-signal",
     idle: "bg-foreground-muted/40",
@@ -17,8 +17,8 @@ const ledClasses: Record<LedStatus, string> = {
 
 export function StatusLed({ status, label, className }: StatusLedProps) {
     return (
-        <span className={cn("inline-flex min-w-0 items-center gap-2 caps-label text-foreground-muted", className)}>
-            <span aria-hidden="true" data-status={status} className={cn("h-2 w-2 shrink-0", ledClasses[status])} />
+        <span className={cn("status-led inline-flex min-w-0 items-center gap-2 caps-label text-foreground-muted", className)}>
+            <span aria-hidden="true" data-status={status} className={cn("size-1.5 shrink-0 rounded-full", ledClasses[status])} />
             <span className="truncate">{label}</span>
         </span>
     );

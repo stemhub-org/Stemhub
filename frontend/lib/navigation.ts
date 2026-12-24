@@ -4,15 +4,15 @@ import { ClipsIcon, FadersIcon, PadsIcon, PeopleIcon, SignalIcon } from "@/compo
 export type NavItem = { name: string; href: string; icon: ComponentType<{ size?: number; className?: string }> };
 
 export const APP_PAGES: NavItem[] = [
-    { name: "Overview", href: "/dashboard", icon: PadsIcon },
-    { name: "Projects", href: "/dashboard/projects", icon: ClipsIcon },
-    { name: "Explore", href: "/dashboard/explore", icon: SignalIcon },
-    { name: "Settings", href: "/dashboard/settings", icon: FadersIcon },
+    { name: "Accueil", href: "/dashboard", icon: PadsIcon },
+    { name: "Projets", href: "/dashboard/projects", icon: ClipsIcon },
+    { name: "Explorer", href: "/dashboard/explore", icon: SignalIcon },
+    { name: "Réglages", href: "/dashboard/settings", icon: FadersIcon },
 ];
 
 export const ADMIN_PAGES: NavItem[] = [
-    { name: "Platform", href: "/admin", icon: PadsIcon },
-    { name: "Users", href: "/admin/users", icon: PeopleIcon },
+    { name: "Plateforme", href: "/admin", icon: PadsIcon },
+    { name: "Utilisateurs", href: "/admin/users", icon: PeopleIcon },
 ];
 
 export function pagesFor(pathname: string): NavItem[] {
@@ -28,7 +28,7 @@ export function isActive(href: string, pathname: string): boolean {
 
 /** The page the bar's screen shows; the profile has no tab of its own. */
 export function currentPageName(pathname: string): string {
-    if (pathname.startsWith("/dashboard/profile")) return "Profile";
+    if (pathname.startsWith("/dashboard/profile")) return "Profil";
     return pagesFor(pathname).find((page) => isActive(page.href, pathname))?.name ?? "StemHub";
 }
 

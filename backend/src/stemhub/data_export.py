@@ -85,7 +85,7 @@ async def export_user_data(db: AsyncSession, user: User) -> dict[str, Any]:
     collaborations = await _all(db, select(Collaborator).where(Collaborator.user_id == user.id))
     other_versions = await _all(
         db,
-        select(Version).join(Branch).join(Project)
+        select(Version).join(Branch, Version.branch_id == Branch.id).join(Project)
         .where(Version.created_by == user.id, Project.owner_id != user.id)
         .order_by(Version.created_at),
     )
@@ -151,10 +151,10 @@ async def export_user_data(db: AsyncSession, user: User) -> dict[str, Any]:
                    "created_at", "is_deleted", "deleted_at"),
             "branches": [
                 {
-                    **_row(branch, "id", "name", "created_at", "is_deleted", "deleted_at"),
+                    **_row(branch, "id", "name", "start_version_id", "created_at", "is_deleted", "deleted_at"),
                     "versions": [
                         {
-                            **_row(version, "id", "message", "created_at", "parent_version_id", "source_daw",
+                            **_row(version, "id", "message", "created_at", "parent_version_id", "merged_version_id", "source_daw",
                                    "source_project_filename", "is_deleted", "deleted_at", "manifest_json"),
                             "author": names.get(version.created_by),
                         }

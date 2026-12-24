@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/Badge";
+import { branchDisplayName } from "@/lib/branchName";
+import { plural } from "@/lib/format";
 import { formatDateTime, formatTimeAgo } from "@/lib/time";
-import type { MixerDiffChange } from "@/types/project";
+import { ChangeRows } from "../../components/ChangeRows";
 import { changeCountOf, type HistoryVersion } from "./ArrangementView";
 
 interface VersionDetailProps {
@@ -9,13 +11,6 @@ interface VersionDetailProps {
     /** label of the version it was compared with, e.g. "V3" */
     comparedToLabel?: string;
 }
-
-// FL Studio numbers the mixer from the Master (0)
-const placeOf = (change: MixerDiffChange) => {
-    if (change.insert_index === null) return "Project";
-    if (change.insert_index === 0) return "Master";
-    return change.insert_name || `Insert ${change.insert_index}`;
-};
 
 export function VersionDetail({ version, branchName, comparedToLabel }: VersionDetailProps) {
     const { entry, label } = version;
@@ -26,17 +21,17 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
         <section aria-labelledby="version-detail" className="flex min-w-0 flex-col gap-6 border border-line p-5 sm:p-6 lg:p-8">
             <div className="flex min-w-0 flex-col gap-3">
                 <Badge tone="inverse" className="w-fit">
-                    {label} · {branchName}
+                    {label} · {branchDisplayName(branchName)}
                 </Badge>
                 <h2 id="version-detail" className="text-2xl font-extrabold break-words">
-                    {message || "No message"}
+                    {message || "Sans message"}
                 </h2>
-                <p className="text-sm text-foreground-muted">
-                    {author?.username ?? "Someone"} · saved{" "}
+                <p className="version-saved text-sm text-foreground-muted">
+                    {author?.username ?? "Quelqu’un"} · enregistrée{" "}
                     <time dateTime={savedAt} title={formatDateTime(savedAt)}>
                         {formatTimeAgo(savedAt)}
                     </time>
-                    {daw && ` from ${daw}`}
+                    {daw && ` depuis ${daw}`}
                     {file && <span className="break-all"> · {file}</span>}
                 </p>
             </div>
@@ -44,39 +39,27 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
             <div className="flex flex-col gap-2">
                 <h3 className="caps-label text-foreground-muted">
                     {changes === null
-                        ? "Mixer"
-                        : `Mixer · ${changes} ${changes === 1 ? "change" : "changes"}${comparedToLabel ? ` since ${comparedToLabel}` : ""}`}
+                        ? "Mixeur"
+                        : `Mixeur · ${plural(changes, "changement")}${comparedToLabel ? ` depuis ${comparedToLabel}` : ""}`}
                 </h3>
                 {entry.status === "initial" && (
-                    <p className="text-foreground-muted">First version on this branch, nothing to compare it with yet.</p>
+                    <p className="text-foreground-muted">Première version de cette variante : rien à comparer pour l’instant.</p>
                 )}
                 {entry.status === "unsupported" && (
-                    <p className="text-foreground-muted">{entry.status_message || "No mixer comparison for this version."}</p>
+                    <p className="text-foreground-muted">Impossible de comparer le mixeur de cette version.</p>
                 )}
                 {changes === 0 && (
                     <p className="text-foreground-muted">
-                        Same mixer as {comparedToLabel ?? "the version before"}. The changes are elsewhere in the project.
+                        Même mixeur que {comparedToLabel ?? "la version d’avant"}. Les changements sont ailleurs dans le projet.
                     </p>
                 )}
                 {entry.status === "compared" && entry.changes.length > 0 && (
-                    <ul className="border-t border-line">
-                        {entry.changes.map((change, index) => (
-                            <li
-                                key={`${change.type}-${change.insert_index}-${change.slot_index}-${index}`}
-                                className="grid gap-x-4 gap-y-1 border-b border-line py-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]"
-                            >
-                                <span title={placeOf(change)} className="truncate font-bold uppercase">
-                                    {placeOf(change)}
-                                </span>
-                                <span className="text-foreground-muted">{change.message}</span>
-                            </li>
-                        ))}
-                    </ul>
+                    <ChangeRows changes={entry.changes} />
                 )}
             </div>
 
-            <p className="border-t border-line pt-4 text-sm text-foreground-muted">
-                {label} is safe on StemHub. To work from it again, restore it from the StemHub plugin in FL Studio.
+            <p className="text-sm text-foreground-muted">
+                {label} est en sécurité sur StemHub. Pour repartir de cette version, rouvre-la depuis le plugin StemHub dans FL Studio.
             </p>
         </section>
     );

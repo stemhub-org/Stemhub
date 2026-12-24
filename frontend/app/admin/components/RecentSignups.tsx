@@ -11,27 +11,27 @@ export function RecentSignups({ users, now }: { users: RecentUser[]; now: number
         <section aria-labelledby="recent-signups" className="border border-line">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 id="recent-signups" className="text-lg font-bold">
-                    Recent sign-ups
+                    Inscriptions récentes
                 </h2>
-                <DirectionLink href="/admin/users">All users</DirectionLink>
+                <DirectionLink href="/admin/users">Tous les utilisateurs</DirectionLink>
             </div>
             {users.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-foreground-muted">No account yet.</p>
+                <p className="px-5 py-6 text-sm text-foreground-muted">Pas encore de compte.</p>
             ) : (
                 <ul>
                     {users.map((user) => (
                         <li key={user.id} className="flex items-center gap-4 border-b border-line px-5 py-3.5 last:border-b-0">
-                            <Avatar src={user.avatar_url} alt={user.username} name={user.username} className="size-10 shrink-0 object-cover" />
+                            <Avatar src={user.avatar_url} alt={user.username} name={user.username} className="size-10 shrink-0 rounded-full object-cover" />
                             <div className="min-w-0 flex-1">
                                 <p title={user.username} className="truncate font-bold">
-                                    {user.username || <span className="font-normal text-foreground-muted">Unnamed account</span>}
+                                    {user.username || <span className="font-normal text-foreground-muted">Compte sans nom</span>}
                                 </p>
                                 <p title={formatDateTime(user.created_at)} className="text-sm text-foreground-muted">
                                     {formatTimeAgo(user.created_at, new Date(now))}
                                 </p>
                             </div>
                             {user.is_admin && <Badge tone="inverse">Admin</Badge>}
-                            {now - new Date(user.created_at).getTime() < DAY_MS && <Badge tone="accent">New</Badge>}
+                            {now - new Date(user.created_at).getTime() < DAY_MS && <Badge tone="accent">Nouveau</Badge>}
                         </li>
                     ))}
                 </ul>

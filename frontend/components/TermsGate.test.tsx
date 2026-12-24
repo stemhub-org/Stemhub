@@ -38,12 +38,12 @@ describe("TermsGate", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderGate();
 
-        expect(await screen.findByRole("heading", { name: "Before you continue" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: /^Avant de\s*continuer/ })).toBeTruthy();
         expect(screen.queryByText("Dashboard")).toBeNull();
-        const continueButton = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+        const continueButton = screen.getByRole("button", { name: "Continuer" }) as HTMLButtonElement;
         expect(continueButton.disabled).toBe(true);
 
-        fireEvent.click(screen.getByRole("checkbox", { name: /I accept the Terms of Service/ }));
+        fireEvent.click(screen.getByRole("checkbox", { name: /J’accepte les conditions/ }));
         fireEvent.click(continueButton);
 
         expect(await screen.findByText("Dashboard")).toBeTruthy();
@@ -59,8 +59,8 @@ describe("TermsGate", () => {
         ));
         renderGate();
 
-        fireEvent.click(await screen.findByRole("checkbox", { name: /I accept the Terms of Service/ }));
-        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+        fireEvent.click(await screen.findByRole("checkbox", { name: /J’accepte les conditions/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
 
         expect((await screen.findByRole("alert")).textContent).toBe("Server error");
         expect(screen.queryByText("Dashboard")).toBeNull();
@@ -73,7 +73,7 @@ describe("TermsGate", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderGate();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Log out instead" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Se déconnecter" }));
 
         await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
         expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/auth/logout`, expect.objectContaining({ method: "POST" }));

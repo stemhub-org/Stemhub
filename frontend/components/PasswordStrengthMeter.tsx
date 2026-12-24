@@ -10,11 +10,11 @@ import {
 
 // the kit's colours: Signal for a weak one, Slate in between, Lime once it's good; the word always says it too
 const LEVELS: Record<StrengthScore, { label: string; color: string }> = {
-    0: { label: "Very weak", color: "bg-signal" },
-    1: { label: "Weak", color: "bg-signal" },
-    2: { label: "Fair", color: "bg-slate" },
-    3: { label: "Good", color: "lime-marker" },
-    4: { label: "Strong", color: "lime-marker" },
+    0: { label: "Très faible", color: "bg-signal" },
+    1: { label: "Faible", color: "bg-signal" },
+    2: { label: "Moyen", color: "bg-slate" },
+    3: { label: "Bon", color: "bg-lime" },
+    4: { label: "Très bon", color: "bg-lime" },
 };
 
 interface Props {
@@ -64,7 +64,7 @@ export function PasswordStrengthMeter({ password, userInputs = [], id }: Props) 
                 ))}
             </div>
             <p className="text-xs text-foreground-muted">
-                Password strength: <span className="font-bold text-foreground">{level.label}</span>
+                Mot de passe&nbsp;: <span className="font-bold text-foreground">{level.label}</span>
                 {advice && <span> · {advice}</span>}
             </p>
         </div>

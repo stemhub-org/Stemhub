@@ -48,7 +48,7 @@ function Clip({ item }: { item: ActivityItem }) {
 
 const legend = [
     { label: "Version saved", swatch: "h-2.5 w-3.5 bg-primary" },
-    { label: "New branch", swatch: "h-3 w-0.5 bg-foreground-muted" },
+    { label: "New variation", swatch: "h-3 w-0.5 bg-foreground-muted" },
     { label: "Proposal", swatch: "size-3 border-[1.5px] border-foreground dark:border-primary" },
     { label: "Accepted", swatch: "h-2.5 w-3.5 bg-foreground-muted/40" },
 ];

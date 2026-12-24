@@ -63,6 +63,7 @@ erDiagram
         uuid id PK
         uuid project_id FK
         string name "e.g. main, feature-fast-tempo"
+        uuid start_version_id FK "the version it was created from, may be null"
         uuid created_by FK "who created it, may be null"
         datetime created_at
         boolean is_deleted
@@ -75,11 +76,12 @@ erDiagram
         uuid branch_id FK
         uuid created_by FK "author"
         uuid parent_version_id FK "the version it was saved from"
+        uuid merged_version_id FK "the version an accepted pull request brought in, may be null"
         string message "the version text, may be null"
-        string source_daw "FL Studio or Ableton Live"
+        string source_daw "e.g. FL Studio, Ableton Live"
         string source_project_filename "e.g. Song.flp"
         jsonb manifest_json "project file + assets by sha256"
-        int manifest_version "2 for new versions, 1 for older ones"
+        int manifest_version "3 from the desktop app, 2 from the plugin, 1 for older versions"
         datetime created_at
         boolean is_deleted
         uuid deleted_by FK "who deleted it, may be null"
@@ -91,7 +93,7 @@ erDiagram
         string sha256 PK "hex SHA-256 of the bytes"
         bigint size_bytes
         string mime_type "best effort"
-        text storage_uri "localfs path or GCS object"
+        text storage_uri "store and key of the file"
         int ref_count "live manifests referencing it"
         datetime created_at
     }
@@ -141,6 +143,10 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | `/auth/swagger-login` | `POST` | OAuth2 password form, for the `/docs` "Authorize" button. |
 | `/auth/login/google` | `GET` | Start the Google OAuth2 flow. |
 | `/auth/callback/google` | `GET` | Google OAuth2 callback. |
+| `/auth/app/code` | `POST` | A two-minute code to sign in the desktop app that made `challenge`, as the signed-in user. |
+| `/auth/app/token` | `POST` | The desktop app exchanges that code, with its secret `verifier`, for a 30-day token. |
+| `/auth/password/forgot` | `POST` | Email a link to choose a new password. The answer never says whether the email has an account. |
+| `/auth/password/reset` | `POST` | Change the password with the link's token (once, within 30 minutes) and sign out everywhere. |
 | `/auth/logout` | `POST` | Clear the cookie. |
 | `/auth/me` | `GET` | The signed-in user's profile. |
 | `/auth/me` | `PUT` | Update the profile (username, bio, avatar, …). |
@@ -212,11 +218,17 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 
 ---
 
+### Desktop app version
+
+The desktop app sends its version in the `X-StemHub-App-Version` header. Below `STEMHUB_MIN_APP_VERSION`, every request is refused with `426` and `{"detail": {"error": "app_update_required", "minimum_version": "1.2.0"}}`. Clients that don't send the header (the website, the StemHub plugin) are never refused.
+
+---
+
 ### C. Branches
 
 | Endpoint | Method | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `/projects/{id}/branches/` | `POST` | write | Create a branch. |
+| `/projects/{id}/branches/` | `POST` | write | Create a branch: `{"name": "…", "start_version_id": "…"}`. `start_version_id` is optional: any live version of the project (`400` otherwise), else the branch starts empty. |
 | `/projects/{id}/branches/` | `GET` | read | List the project's branches (e.g. `main`, `feature-fast-tempo`). |
 | `/branches/{id}` | `GET` | read | Get a branch. |
 | `/branches/{id}` | `PUT` | owner | Rename a branch. |
@@ -228,13 +240,17 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 
 | Endpoint | Method | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `/branches/{id}/versions/` | `GET` | read | The branch's live versions: its history (clients show it newest first). |
+| `/branches/{id}/versions/` | `GET` | read | The branch's live versions, newest first, all or [page by page](#history-pages). |
 | `/branches/{id}/versions/from-manifest` | `POST` | write | **Save**: create a version from a manifest whose blobs are all uploaded. |
-| `/branches/{id}/versions/compare` | `GET` | read | Mixer diff of two FL Studio versions of the branch: `?base_version_id=…&target_version_id=…`. |
-| `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). |
+| `/branches/{id}/versions/compare` | `GET` | read | Mixer diff of two versions of the branch: `?base_version_id=…&target_version_id=…`. |
+| `/branches/{id}/versions/diff-history` | `GET` | read | The branch's history, newest first, each version with its mixer diff against the version it was saved from (else the one before it). All or [page by page](#history-pages). |
 | `/versions/{id}` | `GET` | read | A version, with its `manifest_json`. |
 | `/versions/{id}/assets` | `GET` | read | The version's **assets** (UI: "Audio & MIDI files"), read from its manifest. |
-| `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. |
+| `/versions/{id}` | `PATCH` | author, owner or Admin | Edit the message: `{"message": "…"}` (blank or `null`: none). |
+| `/versions/{id}` | `DELETE` | owner | Soft-delete a version; each blob its manifest references loses one reference. `409` if a branch starts from it and has no version of its own yet. |
+
+<a id="history-pages"></a>
+**History pages.** Both lists above take `limit` (1 to 100) and `before`, the id of the last version already received: `?limit=30`, then `?limit=30&before={last id}`, until a page has fewer than `limit` versions. A save or a deletion in between never shifts the pages. Without `limit`, the whole history is returned, as the website and the plugin ask. `404` if `before` isn't a version of the branch.
 
 **Save flow** (details and failure handling in [content-addressed-storage.md](./content-addressed-storage.md)):
 1. The StemHub plugin hashes the project file and its assets and sends the hashes to `POST /projects/{pid}/blobs/check-missing`.
@@ -259,8 +275,10 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 ```
 
 - `message` is optional (up to 500 characters). `commit_message` is still accepted in its place, so older StemHub plugins keep working.
-- `parent_version_id` is the version the saved file was based on, when known; it must be a live version of this branch (`400` otherwise).
-- The manifest is v2 (v1 is still accepted, see [content-addressed-storage.md](./content-addressed-storage.md)). `source_daw` must be `"FL Studio"` or `"Ableton Live"` (case and extra spaces are ignored; blank means unknown).
+- `parent_version_id` is the version the saved file was based on, when known; it must be a live version of this branch, or the one the branch started from (`400` otherwise).
+- `expected_head_version_id` is the branch's latest version as the client knows it: its `start_version_id`, or `null`, while the branch has none of its own. If someone saved since, the save is refused with `409` and `{"detail": {"error": "outdated_save", "head_version_id": "…"}}`. Leave the field out for no such check (the StemHub plugin). Saves to one branch run one at a time, so of two sent at once only the first passes.
+- `version_id` is an optional UUID the client picks for the new version. Sending the same save again, after a lost answer, returns the version already created. `409` with `version_id_taken` if it belongs to another branch or user, or was deleted.
+- The manifest is v3 from the desktop app and v2 from the StemHub plugin (v1 is still accepted, see [content-addressed-storage.md](./content-addressed-storage.md)). In v1 and v2, `source_daw` must be `"FL Studio"` or `"Ableton Live"` (case and extra spaces are ignored; blank means unknown).
 - Every referenced blob must already exist in the project, else `409` with `{"detail": {"error": "missing_blobs", "missing": ["def…"]}}`. On success each referenced blob gains one reference, in the same transaction as the version row.
 
 **Example Response (`201`, `VersionResponse`):**
@@ -271,6 +289,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
   "created_by": "550e8400-…",
   "message": "Added lead synth",
   "parent_version_id": "9b2f…",
+  "merged_version_id": null,
   "source_daw": "FL Studio",
   "source_project_filename": "Summer Anthem.flp",
   "manifest_json": { "manifest_version": 2, "…": "…" },
@@ -296,7 +315,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 
 `id` is `{sha256}:{index}` (two assets may hold the same bytes); `name` is the file name without its extension, taken from `path` (v1 manifests keep their stored `name`), and `file_type` comes from `path`. A version without a manifest returns `[]`. The project file itself is not listed.
 
-**Mixer diff (`compare` and `diff-history`).** Only FL Studio versions are compared: the backend reads each version's project file with PyFLP (`fl_mixer.py`) and diffs the mixers. `compare` answers `400` when both ids are the same and `422` when a version isn't FL Studio or its project file can't be read; `diff-history` marks such entries `"unsupported"` with a `status_message` instead, and the first version of the branch `"initial"`.
+**Mixer diff (`compare` and `diff-history`).** Only versions of one DAW that StemHub can read are compared (FL Studio for now, see [project-model.md](project-model.md#daw-adapters)). Mixers come from the project model of each version, read once per project file and shared with the pull request diffs. `compare` answers `400` when both ids are the same and `422` when they can't be compared or a project file can't be read; `diff-history` marks such entries `"unsupported"` with a `status_message` instead, and the first version of the branch `"initial"`.
 
 ```json
 {
@@ -307,8 +326,8 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
       "insert_index": 3,
       "insert_name": "Bass",
       "slot_index": null,
-      "before": 12800,
-      "after": 10240,
+      "before": 1.0,
+      "after": 0.8,
       "message": "…"
     },
     {
@@ -327,7 +346,9 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 - `insert_index` uses FL Studio's numbering: the Master insert is `0`. It is `null` for a project-level change.
 - `slot_index` is the effect slot's 0-based index; messages show it as FL Studio does (index + 1).
 - Change types: `insert_added`, `insert_removed`, `insert_renamed`, `insert_enabled_changed`, `insert_volume_changed`, `insert_pan_changed`, `slot_added`, `slot_removed`, `slot_plugin_changed`, `slot_enabled_changed`, `slot_dry_wet_changed`, and `project_file_changed` (the project file changed but a mixer couldn't be read; `before`/`after` are `{sha256, size_bytes}`).
-- Values are FL Studio's raw ones (volume, pan, dry/wet); normalizing units is part of the project model (#170).
+- **Contract change (#270):** volume, pan and dry/wet now use project-model units instead of raw FL integers: insert volume is a fader position `0…1.25` (`1.0` = 100%), pan is `−1…1`, and slot dry/wet is `0…1`. This applies to scalar changes and nested insert/slot payloads, including pull-request diffs. A raw volume change `12800 → 10240` is now `1.0 → 0.8`. No calibrated dB values are claimed. Sparse default inserts do not appear as deletions, and an unreadable mixer never appears as a mass removal.
+
+**Project models:** `GET /versions/{id}/project-model` (read access) returns schema 0.1.0 musical content. `POST /api/admin/project-models/backfill` (admin only) warms existing live versions in bounded, resumable batches. See [project-model.md](project-model.md#extracted-models-and-cache-270) for cache lifetime, error responses and extraction limitations.
 
 ---
 
@@ -337,7 +358,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | :--- | :--- | :--- | :--- |
 | `/projects/{pid}/blobs/check-missing` | `POST` | write | `{"sha256s": [...]}` (at most 1000) → `{"missing": [...]}`: the hashes the project doesn't store yet. |
 | `/projects/{pid}/blobs/{sha256}` | `PUT` | write | Upload one file (multipart field `file`). The server hashes the bytes and refuses a mismatch (`400`). Idempotent. |
-| `/projects/{pid}/blobs/{sha256}` | `GET` | read | Download one file: the bytes (header `X-Blob-SHA256`), or a `307` to a short-lived signed URL on GCS. |
+| `/projects/{pid}/blobs/{sha256}` | `GET` | read | Download one file: the bytes (header `X-Blob-SHA256`), or a `307` to a short-lived signed URL (GCS, S3/R2). |
 | `/api/admin/blobs/gc` | `POST` | admin | One pass of the sweep that deletes unreferenced blobs past the grace window. |
 
 ---
@@ -351,7 +372,7 @@ Sign-in uses OAuth2 / JWT with an **HttpOnly cookie**; the StemHub plugin sends 
 | `/pull-requests/{id}` | `GET` | `id` | Get a pull request. |
 | `/pull-requests/{id}/diff` | `GET` | `id` | Mixer changes accepting would apply: the target branch's latest version compared with the source branch's latest version. `409` if the PR isn't open. |
 | `/pull-requests/{id}/close` | `POST` | `id` | Close without accepting (`OPEN` → `CLOSED`; `409` if not open). `CLOSED` is terminal — users open a new PR instead of reopening. |
-| `/pull-requests/{id}/accept` | `POST` | `id` | Accept (`OPEN` → `MERGED`) by promoting the source branch: a new version on the target reuses the source head's manifest (parent: the target head; message `Accept PR: <title>`). Owner or Admin collaborator only (`403` for Editors, `404` for Viewers and non-members). `409` if the PR isn't open, a branch was deleted, the source has no version, or the target got a new version since the PR was opened. Optional body `{expected_source_head_version_id}`: the source version the reviewer saw (the diff's `head_version_id`); `409` if the source branch has a newer one. |
+| `/pull-requests/{id}/accept` | `POST` | `id` | Accept (`OPEN` → `MERGED`) by promoting the source branch: a new version on the target reuses the source head's manifest (`parent_version_id`: the target head; `merged_version_id`: the source head; message `Accept PR: <title>`). Owner or Admin collaborator only (`403` for Editors, `404` for Viewers and non-members). `409` if the PR isn't open, a branch was deleted, the source has no version, or the target got a new version since the PR was opened. Optional body `{expected_source_head_version_id}`: the source version the reviewer saw (the diff's `head_version_id`); `409` if the source branch has a newer one. |
 
 **Pull requests — state machine and invariants:**
 
@@ -385,8 +406,18 @@ OPEN ──/close───▶ CLOSED
 | `/explore/projects` | `GET` | | Public projects (`sort_by`, `tags`, `limit`, `offset`); each has `tempo_bpm` (number or `null`) and `key`. |
 | `/explore/feed`, `/explore/producers`, `/explore/changelog` | `GET` | | Activity feed (signed in), producers, platform updates. |
 | `/community/challenges`, `/community/events` | `GET` | | Challenges and events; signed-in users join with `POST /community/challenges/{id}/join` and `POST /community/events/{id}/register`. |
+| `/users/{username}` | `GET` | signed in | A producer's public profile: `bio`, `location`, `website`, `genres`, `follower_count`, `following_count`, `public_project_count`, `new_followers_24h` and `is_following` (whether you follow them). Never the email. |
+| `/users/{username}/projects` | `GET` | signed in | Their public projects, newest first, shaped like `/explore/projects` (`limit`, `offset`). |
+| `/users/{username}/followers`, `/users/{username}/following` | `GET` | signed in | Who follows them, who they follow: `id`, `username`, `avatar_url`, `followed_at`, most recent follow first (`limit`, `offset`). |
+| `/users/{username}/follow` | `PUT`, `DELETE` | signed in | Follow or unfollow; `204`. |
 | `/api/admin/*` | | admin | Users, stats, admin/active toggles. |
 | `/health`, `/ready` | `GET` | | Liveness and readiness probes. |
+
+**Profiles and following (`/users`).**
+
+- The username is matched without regard to case. A deleted or inactive account answers `404`, and is never listed or counted among anyone's followers or following.
+- Each count is counted over the same rows as its list, so `follower_count` is always the length of the whole followers list. `new_followers_24h` counts the followers gained over the last 24 hours.
+- Following twice, or unfollowing someone you don't follow, is not an error: both answer `204` and leave the same state, so a client can safely retry. Following yourself answers `400`.
 
 **Project activity (`GET /projects/{id}/activity`).** The feed is read from the project's versions, branches and pull requests; there is no event table. Each item has a `type` and the time it `occurred_at`:
 

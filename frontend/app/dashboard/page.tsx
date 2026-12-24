@@ -1,127 +1,173 @@
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
-import { Download } from "lucide-react";
-import { useProjectsActivitySince } from "@/lib/activityFeed";
-import { useCurrentUser, useProjects, useProjectsActivity } from "@/lib/queries";
+import Link from "next/link";
+import { useState } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { ArrowRight, ArrowUpRight, GitBranch, Globe2, LockKeyhole, History } from "lucide-react";
+import { useCurrentUser, useProjects } from "@/lib/queries";
+import { apiFetch } from "@/lib/api";
 import { recentProjectIds } from "@/lib/recentProjects";
-import { lastSessionAt, rememberSession, sessionStart, startOfWeek, timelineLanes, weekRecap } from "@/lib/session";
-import { sessionOf } from "@/lib/time";
+import { branchDisplayName } from "@/lib/branchName";
+import { categoryLabel } from "@/lib/categories";
+import { plural } from "@/lib/format";
+import { formatTimeAgo } from "@/lib/time";
 import { useHydrated } from "@/lib/useHydrated";
-import { Button } from "@/components/ui/Button";
+import { ProjectPrint } from "@/components/ProjectPrint";
+import { StudioStage } from "./components/StudioStage";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { ContinueCard } from "./components/ContinueCard";
-import { FirstSteps } from "./components/FirstSteps";
-import { ProposalTickets } from "./components/ProposalTickets";
-import { SessionTimeline } from "./components/SessionTimeline";
+import NewProjectModal from "@/components/NewProjectModal";
+import type { Project, ProjectSummaryResponse } from "@/types/project";
+import { PluginCard } from "./components/PluginCard";
 import { StudioActivity } from "./components/StudioActivity";
-import { WeekRecap } from "./components/WeekRecap";
-
-// one request chain per project, so only the most recent ones
-const MAX_PROJECTS = 12;
-const MAX_LANES = 6;
-
-/** "yesterday at 18:30", "today at 09:10", or "Dec 3" further back. */
-function whenOf(date: Date, now: Date): string {
-    const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    if (date.toDateString() === now.toDateString()) return `today at ${time}`;
-    if (date.toDateString() === yesterday.toDateString()) return `yesterday at ${time}`;
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 export default function DashboardPage() {
-    const userQuery = useCurrentUser();
-    const projectsQuery = useProjects();
-    // the last visit and the last opened project live in this browser only, so they're read after hydration
+    const { data: user } = useCurrentUser();
+    const { data, error, refetch } = useProjects();
+    const [creating, setCreating] = useState(false);
     const hydrated = useHydrated();
-    const [now] = useState(() => new Date());
-    const previousSession = useMemo(() => (hydrated ? lastSessionAt() : null), [hydrated]);
-
-    useEffect(() => {
-        if (hydrated) rememberSession(new Date());
-    }, [hydrated]);
-
-    const user = userQuery.data;
-    const projects = projectsQuery.data;
-    const recent = [...(projects ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, MAX_PROJECTS);
-    const owned = projects?.filter((project) => project.owner_id === user?.id) ?? [];
-    const since = sessionStart(previousSession, now);
-    const weekStart = startOfWeek(now);
-    const readFrom = since < weekStart ? since : weekStart;
-
-    const feedQueries = useProjectsActivitySince(hydrated ? recent.map((project) => project.id) : [], readFrom);
-    const statsQueries = useProjectsActivity(recent.map((project) => project.id));
-    const feedsReady = hydrated && projects !== undefined && feedQueries.every((query) => query.isSuccess);
-    const feeds = feedsReady ? recent.map((project, index) => ({ projectId: project.id, items: feedQueries[index].data ?? [] })) : undefined;
-    const lanes = feeds && timelineLanes(feeds, since, MAX_LANES);
-    const recap = feeds && weekRecap(feeds, weekStart);
-    const statsReady = projects !== undefined && statsQueries.every((query) => query.isSuccess);
-    const everSaved = statsQueries.some((query) => query.data?.daily_activity.some((day) => day.count > 0));
-    const lastOpenedId = hydrated ? recentProjectIds().find((id) => projects?.some((project) => project.id === id)) : undefined;
-    const lastOpened = projects?.find((project) => project.id === lastOpenedId);
-    const projectNames = useMemo(() => new Map((projects ?? []).map((project) => [project.id, project.name])), [projects]);
-
-    if (projectsQuery.isError) {
-        return (
-            <ErrorState
-                title="Couldn't load your dashboard"
-                error={projectsQuery.error}
-                onRetry={() => projectsQuery.refetch()}
-                className="mx-auto max-w-xl"
-            />
-        );
-    }
-
-    let intro = "Your studio, since your last session.";
-    if (lanes && lanes.length === 0) intro = `Nothing new since ${whenOf(since, now)}.`;
-    else if (lanes) {
-        const saved = lanes.flatMap((lane) => lane.items).filter((item) => item.type === "version_saved").length;
-        intro = `Since ${whenOf(since, now)}: ${saved} ${saved === 1 ? "version" : "versions"} saved on ${lanes.length} ${lanes.length === 1 ? "project" : "projects"}.`;
-    }
-
+    const ids = hydrated ? recentProjectIds() : [];
+    const projects = [...(data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const recent = [...new Set([...ids.map((id) => projects.find((p) => p.id === id)).filter((p): p is Project => !!p), ...projects])].slice(
+        0,
+        4,
+    );
+    const summaries = useQueries({
+        queries: recent.map((p) => ({
+            queryKey: ["projects", p.id, "summary", "all-branches"],
+            queryFn: () => apiFetch<ProjectSummaryResponse>("/projects/" + p.id + "/summary"),
+            staleTime: 30000,
+        })),
+    });
+    const owned = projects.filter((p) => p.owner_id === user?.id);
+    const visible = owned.filter((p) => p.is_public).length;
+    if (error) return <ErrorState title="Impossible de charger ton accueil" error={error} onRetry={() => refetch()} />;
     return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-12">
-            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0">
-                    <p className="caps-label text-foreground-muted">
-                        {user ? user.username : <span aria-label="Loading" className="inline-block w-24 bg-foreground/10">{"\u00a0"}</span>}
-                    </p>
-                    {/* the user's clock, so it's only known after hydration */}
-                    <h1 className="mt-3 font-display text-title font-extrabold lining-nums uppercase">
-                        {hydrated ? sessionOf(now.getHours()) : <span className="inline-block w-[5em]" />}{" "}
-                        <span className="inline-block -rotate-2 bg-primary px-[0.12em] text-primary-foreground">Session</span>
-                    </h1>
-                    <p className="mt-3 text-foreground-muted">{intro}</p>
+        <div className="mx-auto max-w-7xl desk">
+            <StudioStage preview={recent.find((_, i) => summaries[i]?.data?.has_preview)} onCreate={() => setCreating(true)}>
+                {data && user && (
+                    <dl>
+                        <dt className="sr-only">
+                            Projets de <span>{user.username}</span>
+                        </dt>
+                        <dd>{owned.length}</dd>
+                        <dt className="sr-only">Visibilité</dt>
+                        <dd className="breakdown">
+                            {plural(visible, "public")} · {plural(owned.length - visible, "privé")}
+                        </dd>
+                        <dt>Partagés avec toi</dt>
+                        <dd>{projects.length - owned.length}</dd>
+                    </dl>
+                )}
+            </StudioStage>
+            {!data ? (
+                <div className="h-96 bg-foreground/[0.04]" aria-label="Chargement" />
+            ) : !data.length ? (
+                <div className="blank">
+                    <h2>Pas encore de projet.</h2>
+                    <p>Enregistre dans FL Studio, ou crée ton premier projet ici.</p>
+                    <PluginCard />
                 </div>
-                {/* wired in its own issue: importing a project from the browser. New project lives in the bar */}
-                <Button
-                    variant="secondary"
-                    icon={<Download size={16} aria-hidden="true" />}
-                    disabled
-                    title="Coming soon"
-                    className="self-start lg:self-auto bg-background-secondary shadow-[4px_4px_0_var(--panel-shadow)]"
-                >
-                    Import
-                </Button>
-            </header>
-
-            <WeekRecap recap={recap} weekStart={weekStart} />
-
-            {!projects && <div aria-hidden="true" className="h-96 bg-foreground/[0.04]" />}
-            {projects?.length === 0 && <FirstSteps />}
-            {projects && projects.length > 0 && (
+            ) : (
                 <>
-                    <div className={lastOpened ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]" : "grid"}>
-                        <ProposalTickets projects={owned} />
-                        {lastOpened && <ContinueCard project={lastOpened} />}
+                    <section>
+                        <div className="section-title">
+                            <h2>{ids.includes(recent[0]?.id) ? "Reprendre" : "Projets récents"}</h2>
+                            <Link href="/dashboard/projects">
+                                Tout voir <ArrowRight size={15} />
+                            </Link>
+                        </div>
+                        <div
+                            className="sleeves"
+                            role="group"
+                            aria-label={ids.includes(recent[0]?.id) ? "Reprendre là où tu t’es arrêté" : "Projets récents"}
+                        >
+                            {recent.map((p) => (
+                                <Link key={p.id} href={"/projects?id=" + p.id}>
+                                    <div
+                                        className="jacket"
+                                        onPointerMove={(e) => {
+                                            const el = e.currentTarget;
+                                            if (e.pointerType !== "mouse") return;
+                                            const rect = el.getBoundingClientRect();
+                                            el.style.setProperty("--rx", 4 - (8 * (e.clientY - rect.top)) / rect.height + "deg");
+                                            el.style.setProperty("--ry", (8 * (e.clientX - rect.left)) / rect.width - 4 + "deg");
+                                            el.style.setProperty("--light-x", (100 * (e.clientX - rect.left)) / rect.width + "%");
+                                            el.style.setProperty("--light-y", (100 * (e.clientY - rect.top)) / rect.height + "%");
+                                        }}
+                                    >
+                                        <ProjectPrint id={p.id} />
+                                        <span className="open-arrow">
+                                            <ArrowUpRight size={17} />
+                                        </span>
+                                    </div>
+                                    <strong>{p.name}</strong>
+                                    <small>
+                                        {p.is_public ? <Globe2 aria-label="Public" size={13} /> : <LockKeyhole aria-label="Privé" size={13} />}
+                                        {categoryLabel(p.category)}
+                                        {" · "}
+                                        <span>{p.owner_id === user?.id ? "À toi" : "Partagé"}</span>
+                                    </small>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                    <div className="desk-bottom">
+                        <Latest summaries={summaries} />
+                        <aside>
+                            <StudioActivity projects={projects} />
+                            <PluginCard />
+                        </aside>
                     </div>
-                    {statsReady && !everSaved && <FirstSteps />}
-                    <SessionTimeline lanes={lanes} projectNames={projectNames} since={since} now={now} />
-                    <StudioActivity projects={projects} />
                 </>
             )}
+            <NewProjectModal open={creating} onClose={() => setCreating(false)} />
         </div>
+    );
+}
+
+// All-branch summaries, restricted to the projects shown above.
+function Latest({
+    summaries,
+}: {
+    summaries: { data?: ProjectSummaryResponse; isError: boolean; isPending: boolean; refetch: () => unknown }[];
+}) {
+    const rows = summaries
+        .flatMap(({ data }) =>
+            data?.recent_versions
+                ? data.recent_versions.map((v) => ({ v, p: data.project, branch: data.branches.find((b) => b.name === v.branch_name) }))
+                : [],
+        )
+        .sort((a, b) => b.v.created_at.localeCompare(a.v.created_at))
+        .slice(0, 6);
+    return (
+        <section className="latest">
+            <div className="section-title">
+                <h2>Dernières versions</h2>
+                <History aria-hidden="true" size={17} />
+            </div>
+            {summaries.some((q) => q.isError) && (
+                <p role="status">
+                    Certaines versions n’ont pas pu charger.{" "}
+                    <button onClick={() => summaries.filter((q) => q.isError).forEach((q) => void q.refetch())}>Réessayer</button>
+                </p>
+            )}
+            {!rows.length && <p>{summaries.some((q) => q.isPending) ? "Chargement des versions…" : "Pas encore de version."}</p>}
+            {rows.map(({ v, p, branch }) => (
+                <Link key={v.id} href={"/projects/history?id=" + p.id + (branch ? "&branch_id=" + branch.id : "") + "&version_id=" + v.id}>
+                    <ProjectPrint id={p.id} />
+                    <span className="min-w-0 flex-1">
+                        <strong>{v.message || "Sans message"}</strong>
+                        <small>
+                            {p.name}
+                            {v.author && " · " + v.author.username}
+                        </small>
+                    </span>
+                    <span className="branch">
+                        <GitBranch size={13} />
+                        {branchDisplayName(v.branch_name)}
+                    </span>
+                    <time dateTime={v.created_at}>{formatTimeAgo(v.created_at)}</time>
+                </Link>
+            ))}
+        </section>
     );
 }
