@@ -35,9 +35,10 @@ from flp_helpers import (
     utf16_text,
     var_event,
 )
+from fl_mixer_probe import parse_fl_mixer
 from stemhub.dependency_guard import ensure_pyflp_available
-from stemhub.fl_mixer import FlMixer, FlMixerInsert, parse_fl_mixer
-from stemhub.project_model.flp_events import FL_STUDIO_TEXT_ID, decode_text, parse
+from stemhub.mixer_diff import Mixer, MixerInsert
+from stemhub.daws.fl_studio.flp_events import FL_STUDIO_TEXT_ID, decode_text, parse
 
 SLOTS_PER_INSERT = 10
 DEFAULT_DRY_WET = 12800
@@ -60,14 +61,14 @@ def _parse_project(path: Path) -> Any:
     return importlib.import_module("pyflp").parse(path)
 
 
-def _insert_named(mixer: FlMixer, name: str) -> FlMixerInsert:
+def _insert_named(mixer: Mixer, name: str) -> MixerInsert:
     matches = [insert for insert in mixer.inserts if insert.name == name]
     assert len(matches) == 1, f"expected one insert named {name!r}, found {len(matches)}"
     return matches[0]
 
 
 @pytest.fixture(scope="module")
-def reference_mixer() -> FlMixer:
+def reference_mixer() -> Mixer:
     return parse_fl_mixer(_parse_project(REFERENCE))
 
 
@@ -102,7 +103,7 @@ def _raw_slots_of_insert(name: str) -> list[tuple[int, Optional[str], Optional[s
     return slots
 
 
-def test_each_effect_slot_holds_its_own_plugin(reference_mixer: FlMixer) -> None:
+def test_each_effect_slot_holds_its_own_plugin(reference_mixer: Mixer) -> None:
     # Before the fix a slot reported the next slot's plugin: slot 1 read "Fruity Send"
     # and the last loaded slot was lost.
     assert _raw_slots_of_insert("Plugin Test") == PLUGIN_TEST_SLOTS  # the file itself says so
@@ -120,7 +121,7 @@ def test_each_effect_slot_holds_its_own_plugin(reference_mixer: FlMixer) -> None
     ]
 
 
-def test_the_last_loaded_effect_slot_of_an_insert_is_not_lost(reference_mixer: FlMixer) -> None:
+def test_the_last_loaded_effect_slot_of_an_insert_is_not_lost(reference_mixer: Mixer) -> None:
     insert = _insert_named(reference_mixer, "Effect slots")
 
     assert _raw_slots_of_insert("Effect slots") == [
@@ -130,7 +131,7 @@ def test_the_last_loaded_effect_slot_of_an_insert_is_not_lost(reference_mixer: F
     assert [(slot.index, slot.name) for slot in insert.slots] == [(0, "Colored"), (1, "Iconified")]
 
 
-def test_every_effect_slot_has_enabled_and_dry_wet(reference_mixer: FlMixer) -> None:
+def test_every_effect_slot_has_enabled_and_dry_wet(reference_mixer: Mixer) -> None:
     # Before the fix both were None on every slot, so the mixer diff never saw them change.
     slots = [slot for insert in reference_mixer.inserts for slot in insert.slots]
 
@@ -250,13 +251,13 @@ def _fl_24_2_project() -> bytes:
 
 
 @pytest.fixture()
-def fl_24_2_mixer(tmp_path: Path) -> FlMixer:
+def fl_24_2_mixer(tmp_path: Path) -> Mixer:
     path = tmp_path / "fl-24-2.flp"
     path.write_bytes(_fl_24_2_project())
     return parse_fl_mixer(_parse_project(path))
 
 
-def test_fl_24_2_insert_volume_and_pan_are_read(fl_24_2_mixer: FlMixer) -> None:
+def test_fl_24_2_insert_volume_and_pan_are_read(fl_24_2_mixer: Mixer) -> None:
     # Before the fix the insert of an item was key & 0x7F, which is wrong from key 448 on:
     # the inserts were found, with no volume and no pan.
     assert fl_24_2_mixer.mixer_supported is True
@@ -270,7 +271,7 @@ def test_fl_24_2_insert_volume_and_pan_are_read(fl_24_2_mixer: FlMixer) -> None:
     ]
 
 
-def test_fl_24_2_effect_slot_enabled_and_dry_wet_are_read(fl_24_2_mixer: FlMixer) -> None:
+def test_fl_24_2_effect_slot_enabled_and_dry_wet_are_read(fl_24_2_mixer: Mixer) -> None:
     drums = _insert_named(fl_24_2_mixer, "Drums")
 
     assert [

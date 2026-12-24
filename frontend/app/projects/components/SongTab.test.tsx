@@ -17,7 +17,7 @@ const summary: ProjectSummaryResponse = {
     has_preview: false,
 };
 
-const volume: MixerDiffChange = { type: "insert_volume_changed", insert_index: 1, insert_name: "Kick", slot_index: null, before: 9984, after: 10752, message: "" };
+const volume: MixerDiffChange = { type: "insert_volume_changed", insert_index: 1, insert_name: "Kick", slot_index: null, before: 0.78, after: 0.84, message: "" };
 
 function entry(id: string, message: string, previous: string | null, changes: MixerDiffChange[] = []): VersionDiffHistoryEntry {
     return {

@@ -22,7 +22,7 @@ describe("SessionTimeline", () => {
         render(<SessionTimeline lanes={[{ projectId: "p1", items: [saved] }]} projectNames={names} since={since} now={now} />);
 
         const lane = screen.getByRole("list", { name: "Night Drive" });
-        expect(lane.textContent).toContain("14:32 · mika.wav saved a version on Mix original");
+        expect(lane.textContent).toContain("14:32 · mika.wav a enregistré une version sur le mix original");
         expect(screen.getByRole("link", { name: /Night Drive/ }).getAttribute("href")).toBe("/projects?id=p1");
         expect(screen.getByText("Left · 18:30")).toBeTruthy();
         expect(screen.getByText("MW")).toBeTruthy();

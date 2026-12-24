@@ -23,13 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from stemhub.auth import get_current_user
+from stemhub.blob_usage import lock_blobs
+from stemhub.branch_heads import branch_head, branch_head_id, latest_version
 from stemhub.database import get_db
-from stemhub.fl_mixer import diff_fl_mixers
+from stemhub.mixer_diff import diff_mixers
 from stemhub.mixer_compare import (
-    is_fl_studio_version,
     load_mixer_for_compare,
     mixer_diff_changes,
     mixer_diff_summary,
+    why_not_comparable,
 )
 from stemhub.manifests import blob_shas
 from stemhub.models import Blob, Branch, PullRequest, User, Version
@@ -49,27 +51,6 @@ from stemhub.schemas import (
 from stemhub.storage import StorageService, get_storage_service
 
 router = APIRouter(tags=["pull-requests"])
-
-
-async def _branch_head(*, branch_id: UUID, db: AsyncSession) -> Version | None:
-    """Latest live version on a branch, or None if it has none.
-
-    Branch carries no head pointer; "head" is defined by created_at, the same
-    rule the version-history endpoint uses.
-    """
-    result = await db.execute(
-        select(Version)
-        .where(Version.branch_id == branch_id, Version.is_deleted == False)
-        .order_by(Version.created_at.desc())
-        .limit(1)
-    )
-    return result.scalars().first()
-
-
-async def _branch_head_id(*, branch_id: UUID, db: AsyncSession) -> UUID | None:
-    """Id of the latest live version on a branch, or None if it has none."""
-    head = await _branch_head(branch_id=branch_id, db=db)
-    return head.id if head else None
 
 
 async def _ensure_no_other_open_pull_request(
@@ -202,14 +183,15 @@ async def create_pull_request(
             Branch.is_deleted == False,
         )
     )
-    found_ids = {branch.id for branch in result.scalars().all()}
-    if found_ids != {pr_in.source_branch_id, pr_in.target_branch_id}:
+    branches = {branch.id: branch for branch in result.scalars().all()}
+    if branches.keys() != {pr_in.source_branch_id, pr_in.target_branch_id}:
         raise HTTPException(status_code=404, detail="Branch not found")
 
     await _ensure_no_other_open_pull_request(
         source_branch_id=pr_in.source_branch_id, target_branch_id=pr_in.target_branch_id, db=db
     )
 
+    source_head = await latest_version(db, pr_in.source_branch_id)
     pull_request = PullRequest(
         project_id=project.id,
         source_branch_id=pr_in.source_branch_id,
@@ -217,8 +199,8 @@ async def create_pull_request(
         title=pr_in.title,
         description=pr_in.description,
         status="OPEN",
-        source_head_version_id=await _branch_head_id(branch_id=pr_in.source_branch_id, db=db),
-        target_head_version_id=await _branch_head_id(branch_id=pr_in.target_branch_id, db=db),
+        source_head_version_id=source_head.id if source_head else None,
+        target_head_version_id=await branch_head_id(db, branches[pr_in.target_branch_id]),
         created_by=current_user.id,
     )
     db.add(pull_request)
@@ -262,10 +244,11 @@ async def get_pull_request_diff(
     if pull_request.status != "OPEN":
         raise HTTPException(status_code=409, detail="Only an open pull request has a diff")
 
-    source_head = await _branch_head(branch_id=pull_request.source_branch_id, db=db)
+    source_head = await latest_version(db, pull_request.source_branch_id)
     if source_head is None:
         return PullRequestDiffResponse(status="no_source_version")
-    target_head = await _branch_head(branch_id=pull_request.target_branch_id, db=db)
+    target_branch = await db.execute(select(Branch).where(Branch.id == pull_request.target_branch_id))
+    target_head = await branch_head(db, target_branch.scalar_one())
     target_head_id = target_head.id if target_head else None
     # Same check as accept: it would refuse, so there is no pending change to show.
     if target_head_id != pull_request.target_head_version_id:
@@ -281,8 +264,8 @@ async def get_pull_request_diff(
             head_version_id=source_head.id,
         )
 
-    if not is_fl_studio_version(target_head) or not is_fl_studio_version(source_head):
-        return unsupported("Only FL Studio projects can be compared")
+    if obstacle := why_not_comparable(target_head, source_head):
+        return unsupported(obstacle)
     try:
         base_mixer = await load_mixer_for_compare(
             version=target_head, project_id=pull_request.project_id, db=db, storage=storage
@@ -298,9 +281,9 @@ async def get_pull_request_diff(
     # added or removed, which is false.
     for side, mixer in (("target", base_mixer), ("source", head_mixer)):
         if not mixer.mixer_supported:
-            return unsupported(f"The mixer of the {side} branch's FL Studio project could not be read")
+            return unsupported(f"The mixer of the {side} branch's project could not be read")
 
-    diff_result = diff_fl_mixers(base_mixer, head_mixer)
+    diff_result = diff_mixers(base_mixer, head_mixer)
     return PullRequestDiffResponse(
         status="compared",
         base_version_id=target_head.id,
@@ -366,13 +349,18 @@ async def accept_pull_request(
         raise HTTPException(status_code=409, detail=f"Pull request is already {pull_request.status}")
 
     branch_ids = [pull_request.source_branch_id, pull_request.target_branch_id]
+    # Locked, so that nobody saves to either while it is being promoted.
     live_branches = await db.execute(
-        select(Branch).where(Branch.id.in_(branch_ids), Branch.is_deleted == False)
+        select(Branch)
+        .where(Branch.id.in_(branch_ids), Branch.is_deleted == False)
+        .order_by(Branch.id)
+        .with_for_update(key_share=True)
     )
-    if len(live_branches.scalars().all()) != len(branch_ids):
+    branches = {branch.id: branch for branch in live_branches.scalars().all()}
+    if len(branches) != len(branch_ids):
         raise HTTPException(status_code=409, detail="The source or target branch was deleted")
 
-    source_head = await _branch_head(branch_id=pull_request.source_branch_id, db=db)
+    source_head = await latest_version(db, pull_request.source_branch_id)
     if source_head is None:
         raise HTTPException(status_code=409, detail="The source branch has no version to promote")
     # The diff is computed when the page loads, the promotion when the reviewer
@@ -383,7 +371,7 @@ async def accept_pull_request(
             status_code=409,
             detail="The source branch has new versions since you reviewed the changes: review them before accepting",
         )
-    target_head_id = await _branch_head_id(branch_id=pull_request.target_branch_id, db=db)
+    target_head_id = await branch_head_id(db, branches[pull_request.target_branch_id])
     # The reviewer saw the target as it was when the PR was opened. Promoting
     # over newer versions would bury them without anyone having reviewed them.
     if target_head_id != pull_request.target_head_version_id:
@@ -400,6 +388,10 @@ async def accept_pull_request(
     # Increment in SQL so simultaneous promotions cannot lose an increment.
     referenced_shas = blob_shas(source_head.manifest_json)
     if referenced_shas:
+        locked = await lock_blobs(db, project_id=project.id, shas=referenced_shas)
+        if len(locked) != len(referenced_shas):
+            # The version was deleted, and its files erased, since it was read above.
+            raise HTTPException(status_code=409, detail="Some files of the source version are no longer available")
         await db.execute(
             update(Blob)
             .where(Blob.project_id == project.id, Blob.sha256.in_(referenced_shas))
@@ -411,6 +403,7 @@ async def accept_pull_request(
             branch_id=pull_request.target_branch_id,
             created_by=current_user.id,
             parent_version_id=target_head_id,
+            merged_version_id=source_head.id,
             message=f"Accept PR: {pull_request.title}",
             source_daw=source_head.source_daw,
             source_project_filename=source_head.source_project_filename,

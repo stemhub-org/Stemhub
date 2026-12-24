@@ -30,7 +30,7 @@ from flp_helpers import (
     utf16_text,
     var_event,
 )
-from stemhub.project_model.flp_events import NOTE_NAME_NOT_SEARCHED, Event, parse, scrub, serialize
+from stemhub.daws.fl_studio.flp_events import NOTE_NAME_NOT_SEARCHED, Event, parse, scrub, serialize
 
 cli_main = cli_module.main
 

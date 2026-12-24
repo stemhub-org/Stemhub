@@ -4,44 +4,41 @@ import Link from "next/link";
 import { ExitIcon, KeyIcon } from "@/components/StudioIcons";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
-import { StepGrid } from "@/components/ui/StepGrid";
 import { formatBytes } from "@/lib/format";
 import { useCurrentUser, useStorageUsage } from "@/lib/queries";
 import { useLogout } from "@/lib/useLogout";
 import { cn } from "@/lib/utils";
 
 const rowClasses = cn(
-    "flex h-11 w-full items-center gap-3 border-t border-line px-3 text-nav font-bold uppercase text-foreground-muted",
+    "flex h-10 w-full items-center gap-2.5 px-2 text-nav rounded-[9px]! text-foreground-muted",
     "transition-colors duration-150 hover:bg-foreground/5 hover:text-foreground",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
 );
-// leaving the page lights up Lime at night, like the arrow links
-const exitClasses = `${rowClasses} dark:hover:text-accent`;
-const iconClasses = "flex size-7 shrink-0 items-center justify-center text-foreground dark:text-primary";
+const iconClasses = "flex size-7 shrink-0 items-center justify-center text-foreground";
 
 /** Profile, admin, storage, theme and log out, behind the avatar. */
 export function AccountMenu({ inAdmin, onNavigate }: { inAdmin: boolean; onNavigate?: () => void }) {
     const { data: user } = useCurrentUser();
-    const username = user?.username || "Producer";
+    const username = user?.username || "Producteur";
 
     return (
-        <div className="flex flex-col">
-            <div className="flex items-center gap-3 p-4">
+        <div className="flex flex-col p-2">
+            <div className="mb-2 flex items-center gap-3 border-b border-line p-2 pb-4">
                 {user ? (
-                    <Avatar src={user.avatar_url} alt="" name={username} className="size-9 object-cover" />
+                    <Avatar src={user.avatar_url} alt="" name={username} className="size-9 rounded-full object-cover" />
                 ) : (
-                    <span aria-hidden="true" className="size-9 bg-foreground/10" />
+                    <span aria-hidden="true" className="size-9 rounded-full bg-foreground/10" />
                 )}
                 <div className="min-w-0">
                     <p className="truncate font-bold text-foreground">{username}</p>
-                    <p className="caps-label text-foreground-muted">Beta</p>
+                    <p className="caps-label text-foreground-muted">Bêta</p>
                 </div>
             </div>
             <Link href="/dashboard/profile" onClick={onNavigate} className={rowClasses}>
                 <span className={iconClasses}>
                     <ProfileIcon />
                 </span>
-                Profile
+                Profil
             </Link>
             {/* in admin, the bar's mode switch leads back to the studio */}
             {!inAdmin && user?.is_admin && (
@@ -52,9 +49,12 @@ export function AccountMenu({ inAdmin, onNavigate }: { inAdmin: boolean; onNavig
                     Admin
                 </Link>
             )}
-            <Storage />
-            <ThemeSwitch />
+            <div className="flex h-10 items-center justify-between pr-1 pl-2">
+                <span className="text-nav text-foreground-muted">Thème</span>
+                <ThemeSwitch />
+            </div>
             <LogOut />
+            <Storage />
         </div>
     );
 }
@@ -62,19 +62,14 @@ export function AccountMenu({ inAdmin, onNavigate }: { inAdmin: boolean; onNavig
 /** The real space the user's projects take (no plan or quota exists yet). */
 function Storage() {
     const { data: usage } = useStorageUsage();
-    // no quota yet: the meter only shows that something is stored, a step per started gigabyte
-    const steps = Array.from({ length: 16 }, (_, index) => (usage && index < Math.ceil(usage.total_bytes / 1024 ** 3) ? 3 : 0));
 
     return (
-        <div className="flex flex-col gap-2 border-t border-line px-4 py-3.5">
+        <div className="mt-2 flex flex-col gap-1 border-t border-line px-2 pt-3.5 pb-1.5">
             <div className="flex items-center justify-between gap-3">
-                <p className="caps-label text-foreground-muted">Storage</p>
-                {usage && <p className="text-xs text-foreground-muted tabular-nums">{formatBytes(usage.total_bytes)} used</p>}
+                <p className="caps-label text-foreground-muted">Stockage</p>
+                {usage && <p className="text-xs text-foreground-muted tabular-nums">{formatBytes(usage.total_bytes)} utilisés</p>}
             </div>
-            <div aria-hidden="true">
-                <StepGrid steps={steps} shape="bar" label="" />
-            </div>
-            <p className="text-xs text-foreground-muted">Free during the beta</p>
+            <p className="text-xs text-foreground-muted">Gratuit pendant la bêta</p>
         </div>
     );
 }
@@ -82,11 +77,11 @@ function Storage() {
 function LogOut() {
     const handleLogout = useLogout();
     return (
-        <button type="button" onClick={handleLogout} className={exitClasses}>
+        <button type="button" onClick={handleLogout} className={rowClasses}>
             <span className={iconClasses}>
                 <ExitIcon />
             </span>
-            Log out
+            Se déconnecter
         </button>
     );
 }
@@ -104,7 +99,7 @@ function ProfileIcon() {
 /** The account in one line, for the phone menu: profile, theme and log out. */
 export function AccountStrip({ onNavigate }: { onNavigate?: () => void }) {
     const { data: user } = useCurrentUser();
-    const username = user?.username || "Producer";
+    const username = user?.username || "Producteur";
     const handleLogout = useLogout();
 
     return (
@@ -121,15 +116,15 @@ export function AccountStrip({ onNavigate }: { onNavigate?: () => void }) {
                 )}
                 <span className="min-w-0">
                     <span className="block truncate text-sm font-bold text-foreground">{username}</span>
-                    <span className="block caps-label text-foreground-muted">Profile</span>
+                    <span className="block caps-label text-foreground-muted">Profil</span>
                 </span>
             </Link>
             <ThemeSwitch />
             <button
                 type="button"
                 onClick={handleLogout}
-                aria-label="Log out"
-                title="Log out"
+                aria-label="Se déconnecter"
+                title="Se déconnecter"
                 className="flex size-11 shrink-0 items-center justify-center text-foreground-muted transition-colors hover:text-foreground dark:hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
             >
                 <ExitIcon />

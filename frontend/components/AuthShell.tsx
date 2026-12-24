@@ -8,7 +8,7 @@ import "./auth.css";
 import { BrandFigure, Wordmark } from "@/app/components/BrandMark";
 
 interface AuthShellProps {
-    /** the title's first words */
+    /** the title's first words; a hyphen at the end joins them to the accent */
     title: string;
     /** its last words, in the serif italic of the other pages' titles */
     accent: string;
@@ -28,7 +28,8 @@ export function AuthShell({ title, accent, art = "braid", children }: AuthShellP
             <main>
                 <div className="auth-panel">
                     <h1>
-                        {title} <em>{accent}</em>
+                        {title.endsWith("-") ? title : `${title} `}
+                        <em>{accent}</em>
                     </h1>
                     {children}
                 </div>

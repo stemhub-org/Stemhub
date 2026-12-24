@@ -20,7 +20,11 @@ AUTH_REVISION = "2a23991f61e9"
 MERGE_REVISION = "d6e7f8a9b0c1"
 PROJECT_VIEW_REVISION = "e4c7a2f9b315"
 BETA_SIGNUP_REVISION = "a3b8c5d1e2f4"
-CURRENT_HEAD = BETA_SIGNUP_REVISION
+BLOB_ERASING_REVISION = "b7d4e9a1c3f6"
+HISTORY_LINKS_REVISION = "c5e8f0a2b4d7"
+MODEL_CACHE_REVISION = "d8f1a3c5e7b9"
+HISTORY_INDEX_REVISION = "e1a4c7f0b3d6"
+CURRENT_HEAD = HISTORY_INDEX_REVISION
 
 
 def _script_directory() -> ScriptDirectory:
@@ -140,7 +144,11 @@ def test_alembic_history_joins_auth_and_actor_migrations_under_a_single_head():
     script = _script_directory()
 
     assert script.get_heads() == [CURRENT_HEAD]
-    assert script.get_revision(CURRENT_HEAD).down_revision == PROJECT_VIEW_REVISION
+    assert script.get_revision(CURRENT_HEAD).down_revision == MODEL_CACHE_REVISION
+    assert script.get_revision(MODEL_CACHE_REVISION).down_revision == HISTORY_LINKS_REVISION
+    assert script.get_revision(HISTORY_LINKS_REVISION).down_revision == BLOB_ERASING_REVISION
+    assert script.get_revision(BLOB_ERASING_REVISION).down_revision == BETA_SIGNUP_REVISION
+    assert script.get_revision(BETA_SIGNUP_REVISION).down_revision == PROJECT_VIEW_REVISION
     assert script.get_revision(PROJECT_VIEW_REVISION).down_revision == MERGE_REVISION
     assert set(script.get_revision(MERGE_REVISION).down_revision) == {AUTH_REVISION, ACTORS_REVISION}
     assert script.get_revision(ACTORS_REVISION).down_revision == MESSAGE_RENAME_REVISION
@@ -358,3 +366,17 @@ def test_beta_signup_migration_keeps_one_signup_per_email_whatever_its_case():
 
         _run(connection, migration.downgrade)
         assert "beta_signup" not in sa.inspect(connection).get_table_names()
+
+
+def test_blob_erasing_migration_keeps_existing_blobs_usable():
+    migration = _script_directory().get_revision(BLOB_ERASING_REVISION).module
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE blob (sha256 VARCHAR(64) PRIMARY KEY)"))
+        connection.execute(sa.text("INSERT INTO blob (sha256) VALUES ('a')"))
+
+        _run(connection, migration.upgrade)
+        assert connection.execute(sa.text("SELECT sha256, erasing_since FROM blob")).all() == [("a", None)]
+
+        _run(connection, migration.downgrade)
+        assert _columns(connection, "blob") == {"sha256"}

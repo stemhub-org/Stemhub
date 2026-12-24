@@ -30,7 +30,7 @@ describe("describeActivity", () => {
         );
 
         expect(text).toEqual({
-            title: "jb saved a version on Mix original",
+            title: "jb a enregistré une version sur le mix original",
             detail: "Faster hi-hats",
             meta: "FL Studio · beat.flp",
         });
@@ -38,7 +38,7 @@ describe("describeActivity", () => {
 
     it("says someone when the author isn't recorded", () => {
         expect(describeActivity(activity({ branch: main, version: { id: "v1", message: null, source_daw: null, source_project_filename: null } }))).toEqual({
-            title: "Someone saved a version on Mix original",
+            title: "Quelqu’un a enregistré une version sur le mix original",
             detail: null,
             meta: null,
         });
@@ -46,37 +46,37 @@ describe("describeActivity", () => {
 
     it("describes deleted versions and branch events", () => {
         expect(describeActivity(activity({ type: "version_deleted", branch: feat, version: { id: "v1", message: "Old take", source_daw: null, source_project_filename: null } })).title).toBe(
-            "A version was deleted on feature-fast-tempo",
+            "Version supprimée dans feature-fast-tempo",
         );
-        expect(describeActivity(activity({ type: "branch_created", branch: feat })).title).toBe("Variation feature-fast-tempo was created");
-        expect(describeActivity(activity({ type: "branch_deleted", branch: feat })).title).toBe("Variation feature-fast-tempo was deleted");
+        expect(describeActivity(activity({ type: "branch_created", branch: feat })).title).toBe("Variante feature-fast-tempo créée");
+        expect(describeActivity(activity({ type: "branch_deleted", branch: feat })).title).toBe("Variante feature-fast-tempo supprimée");
     });
 
     it("names who created or deleted a branch, or deleted a version, when it is known", () => {
         const take = { id: "v1", message: "Old take", source_daw: null, source_project_filename: null };
 
         expect(describeActivity(activity({ type: "version_deleted", actor: jb, branch: feat, version: take })).title).toBe(
-            "jb deleted a version on feature-fast-tempo",
+            "jb a supprimé une version de feature-fast-tempo",
         );
-        expect(describeActivity(activity({ type: "branch_created", actor: jb, branch: feat })).title).toBe("jb created variation feature-fast-tempo");
-        expect(describeActivity(activity({ type: "branch_deleted", actor: jb, branch: feat })).title).toBe("jb deleted variation feature-fast-tempo");
+        expect(describeActivity(activity({ type: "branch_created", actor: jb, branch: feat })).title).toBe("jb a créé la variante feature-fast-tempo");
+        expect(describeActivity(activity({ type: "branch_deleted", actor: jb, branch: feat })).title).toBe("jb a supprimé la variante feature-fast-tempo");
     });
 
     it("describes proposals (pull requests) with their branches", () => {
         const pullRequest = { id: "pr1", title: "Faster tempo", status: "MERGED", source_branch: feat, target_branch: main };
 
         expect(describeActivity(activity({ type: "pull_request_opened", actor: jb, pull_request: pullRequest }))).toEqual({
-            title: "jb proposed a variation",
+            title: "jb a proposé une variante",
             detail: "Faster tempo",
             meta: "feature-fast-tempo → Mix original",
         });
-        expect(describeActivity(activity({ type: "pull_request_merged", actor: jb, pull_request: pullRequest })).title).toBe("jb accepted a proposal");
-        expect(describeActivity(activity({ type: "pull_request_closed", actor: jb, pull_request: pullRequest })).title).toBe("jb declined a proposal");
+        expect(describeActivity(activity({ type: "pull_request_merged", actor: jb, pull_request: pullRequest })).title).toBe("jb a accepté une proposition");
+        expect(describeActivity(activity({ type: "pull_request_closed", actor: jb, pull_request: pullRequest })).title).toBe("jb a refusé une proposition");
     });
 });
 
 describe("groupActivityByDay", () => {
-    it("groups items under Today, Yesterday and their date, keeping the order", () => {
+    it("groups items under Aujourd’hui, Hier and their date, keeping the order", () => {
         const now = new Date("2026-11-08T18:00:00");
         const items = [
             activity({ id: "a", occurred_at: new Date("2026-11-08T09:00:00").toISOString() }),
@@ -88,9 +88,9 @@ describe("groupActivityByDay", () => {
         const groups = groupActivityByDay(items, now);
 
         expect(groups.map((group) => group.label)).toEqual([
-            "Today",
-            "Yesterday",
-            new Date("2026-11-02T12:00:00").toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }),
+            "Aujourd’hui",
+            "Hier",
+            new Date("2026-11-02T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
         ]);
         expect(groups.map((group) => group.items.map((item) => item.id))).toEqual([["a"], ["b"], ["c", "d"]]);
     });

@@ -13,8 +13,11 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { homeAfterSignIn } from "@/lib/appSignIn";
 import { IS_DESKTOP } from "@/lib/platform";
 import { saveAccessToken } from "@/lib/authToken";
+
+const TITLE = IS_DESKTOP ? { title: "Connecte-", accent: "toi." } : { title: "Bon", accent: "retour." };
 
 export default function LoginPage() {
     const router = useRouter();
@@ -23,7 +26,8 @@ export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
+    // the app saves versions by itself, which stops when the session ends
+    const [rememberMe, setRememberMe] = useState(IS_DESKTOP);
     const [error, setError] = useState("");
     const [pending, setPending] = useState(false);
 
@@ -41,7 +45,7 @@ export default function LoginPage() {
             if (data?.account_restored) toast.success("Bon retour\u00a0! La suppression de ton compte est annulée.");
             // Start the new session without data cached for a previous user.
             queryClient.clear();
-            router.push("/dashboard");
+            router.push(homeAfterSignIn());
         } catch (err) {
             setError(errorMessage(err, "Email ou mot de passe incorrect."));
             setPending(false);
@@ -49,15 +53,11 @@ export default function LoginPage() {
     };
 
     return (
-        <AuthShell title="Bon" accent="retour.">
+        <AuthShell {...TITLE}>
             <div className="flex flex-col gap-4">
-                {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
-                {!IS_DESKTOP && (
-                    <>
-                        <GoogleSignIn label="Continuer avec Google" />
-                        <AuthDivider />
-                    </>
-                )}
+                {/* the desktop app has its own: it signs in through the browser */}
+                <GoogleSignIn label="Continuer avec Google" />
+                <AuthDivider />
 
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
                     <Field label="Email" htmlFor="login-email">
@@ -95,10 +95,9 @@ export default function LoginPage() {
                             checked={rememberMe}
                             onChange={(event) => setRememberMe(event.target.checked)}
                         />
-                        {/* the backend will wire password reset; the link is ready for it */}
-                        <a href="#" className="text-sm text-foreground-muted underline underline-offset-4 hover:text-foreground">
+                        <Link href="/forgot-password" className="text-sm text-foreground-muted underline underline-offset-4 hover:text-foreground">
                             Mot de passe oublié&nbsp;?
-                        </a>
+                        </Link>
                     </div>
                     <Button type="submit" size="lg" loading={pending} className="w-full">
                         Se connecter

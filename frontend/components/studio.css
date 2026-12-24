@@ -83,6 +83,14 @@
 .studio :is(input, textarea, select, .search-launch):hover {
     border-color: var(--border-hover);
 }
+.studio input[type="checkbox"] {
+    border-color: var(--foreground-muted);
+    border-radius: 5px;
+}
+.studio input[type="checkbox"]:checked {
+    border-color: var(--foreground);
+    background: var(--foreground);
+}
 .studio :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;

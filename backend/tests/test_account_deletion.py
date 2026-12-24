@@ -161,7 +161,8 @@ def _erase_db(project_ids: list[uuid.UUID], storage_uris: list[str]) -> MagicMoc
         result.scalars.return_value.all.return_value = rows
         return result
 
-    answers = [answer(project_ids), answer(storage_uris)] if project_ids else [answer(project_ids)]
+    # The projects, their locked pull requests and branches, then the files.
+    answers = [answer(project_ids), answer([]), answer([]), answer(storage_uris)] if project_ids else [answer(project_ids)]
     db = MagicMock()
     db.execute = AsyncMock(side_effect=answers + [MagicMock()] * 20)
     db.commit = AsyncMock()

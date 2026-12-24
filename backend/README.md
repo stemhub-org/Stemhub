@@ -10,6 +10,16 @@ This backend depends on `PyFLP_v2` through a Git submodule, so StemHub does not 
 
 > **Note:** The backend no longer creates database tables automatically on startup. You must ensure all Alembic migrations are applied before starting the server. `bootstrap-backend.sh` handles this for local development.
 
+## Emails
+
+The password reset emails go through an SMTP server, which every email provider
+has: set `SMTP_HOST`, `SMTP_PORT` (587 by default), `SMTP_USERNAME`,
+`SMTP_PASSWORD` and `EMAIL_FROM` (`StemHub <no-reply@stemhub.fr>`). The sending
+domain needs the SPF and DKIM records the provider gives. Without these
+settings, asking for a new password answers 503. The links lead to
+`FRONTEND_URL`. The connection is always encrypted, except to a test server on
+your own computer (such as Mailpit) with `ENVIRONMENT=local`.
+
 ## Storage configuration
 
 Uploaded files (the content-addressed blobs of each version's project file and
@@ -20,6 +30,8 @@ assets, and each project's preview) go where `STEMHUB_STORAGE_PROVIDER` says:
   are still found). The former name `STEMHUB_ARTIFACTS_ROOT` is still read when
   `STEMHUB_STORAGE_ROOT` is unset, with a deprecation warning in the logs.
 - `gcs`: stored in Google Cloud Storage.
+- `s3`: stored with any provider that speaks the S3 protocol, such as
+  Cloudflare R2.
 
 Example settings:
 
@@ -39,6 +51,29 @@ STEMHUB_GCS_PROJECT=your-gcp-project-id
 # Option B:
 # STEMHUB_GCS_CREDENTIALS_JSON='{"type":"service_account",...}'
 ```
+
+For Cloudflare R2 (or another S3-compatible provider):
+
+```bash
+STEMHUB_STORAGE_PROVIDER=s3
+STEMHUB_S3_BUCKET=your-bucket-name
+STEMHUB_S3_ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
+STEMHUB_S3_ACCESS_KEY_ID=...
+STEMHUB_S3_SECRET_ACCESS_KEY=...
+# STEMHUB_S3_REGION=auto
+```
+
+### Changing provider
+
+1. Set `STEMHUB_STORAGE_PROVIDER` to the new provider and add its settings.
+   Keep the former provider's settings: new files go to the new one, and the
+   others are still read where they are.
+2. Copy the existing files while the site runs, for example from Google to R2:
+   `python -m stemhub.storage.migrate --from gcs --to s3`. It can be stopped and
+   run again. A project's preview shows again once this has copied it.
+3. Nothing is deleted from the former provider, so going back stays possible.
+   Once the command reports no file left there, remove its settings and empty
+   its bucket: it still holds the files of accounts erased in the meantime.
 
 Equivalent commands:
 

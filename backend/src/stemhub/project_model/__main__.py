@@ -37,8 +37,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import FrozenSet, List, Optional, Sequence, Tuple
 
-from . import flp_events
-from .flp_events import Event, FlpFile, FlpFormatError, Version
+from stemhub.daws.fl_studio import flp_events
+from stemhub.daws.fl_studio.flp_events import Event, FlpFile, FlpFormatError, Version
+
 from .schema import JSON_SCHEMA_PATH, SCHEMA_VERSION, render_json_schema
 from .validation import validate_json
 

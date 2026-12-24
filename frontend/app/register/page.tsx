@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { homeAfterSignIn } from "@/lib/appSignIn";
 import { IS_DESKTOP } from "@/lib/platform";
 import { saveAccessToken } from "@/lib/authToken";
 import { PASSWORD_MIN_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, newPasswordError, usernameError } from "@/lib/validation";
@@ -79,13 +80,13 @@ export default function RegisterPage() {
         try {
             const data = await apiFetch<{ access_token?: string }>("/auth/login", {
                 method: "POST",
-                body: JSON.stringify({ email, password, remember_me: false }),
+                body: JSON.stringify({ email, password, remember_me: IS_DESKTOP }),
                 redirectOnUnauthorized: false,
             });
-            if (data?.access_token) saveAccessToken(data.access_token, { remember: false });
+            if (data?.access_token) saveAccessToken(data.access_token, { remember: IS_DESKTOP });
             queryClient.clear();
             toast.success("Bienvenue sur StemHub. Ton studio est prêt.");
-            router.push("/dashboard");
+            router.push(homeAfterSignIn());
         } catch {
             toast.success("Ton compte est prêt. Connecte-toi pour ouvrir ton studio.");
             router.push("/login");
@@ -95,13 +96,9 @@ export default function RegisterPage() {
     return (
         <AuthShell title="Crée ton" accent="compte." art="ribbons">
             <div className="flex flex-col gap-4">
-                {/* Google sign-in goes through the browser, which the desktop app does not do yet */}
-                {!IS_DESKTOP && (
-                    <>
-                        <GoogleSignIn label="S’inscrire avec Google" />
-                        <AuthDivider />
-                    </>
-                )}
+                {/* the desktop app has its own: it signs in through the browser */}
+                <GoogleSignIn label="S’inscrire avec Google" />
+                <AuthDivider />
 
                 <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
                     <Field label="Nom d’utilisateur" htmlFor="register-username" error={errorOf("username")}>

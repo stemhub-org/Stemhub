@@ -1,19 +1,7 @@
 from __future__ import annotations
 
-import sys
-import types
-from pathlib import Path
-
-import pytest
-
-from stemhub.fl_mixer import (
-    FlEffectSlot,
-    FlMixer,
-    FlMixerInsert,
-    MixerReadError,
-    load_fl_mixer,
-    parse_fl_mixer,
-)
+from fl_mixer_probe import parse_fl_mixer
+from stemhub.mixer_diff import EffectSlot, Mixer, MixerInsert
 
 
 class FakePlugin:
@@ -60,6 +48,7 @@ class FakeInsert:
         self.volume = volume
         self.pan = pan
         self._slots = slots or []
+        self.routes = ()
 
     def __iter__(self):
         return iter(self._slots)
@@ -91,17 +80,6 @@ class FakeProject:
         self.mixer = mixer
 
 
-class FakeStorage:
-    """Fake CAS storage that hands back a pre-written .flp path for any storage_uri."""
-
-    def __init__(self, blob_file: Path) -> None:
-        self.blob_file = blob_file
-
-    def resolve_blob_path(self, storage_uri: str) -> Path:
-        del storage_uri
-        return self.blob_file
-
-
 def test_parse_fl_mixer_normalizes_inserts_and_effect_slots() -> None:
     project = FakeProject(
         mixer=[
@@ -131,16 +109,16 @@ def test_parse_fl_mixer_normalizes_inserts_and_effect_slots() -> None:
 
     mixer = parse_fl_mixer(project)
 
-    assert mixer == FlMixer(
+    assert mixer == Mixer(
         inserts=(
-            FlMixerInsert(
+            MixerInsert(
                 index=2,
                 name=None,
                 enabled=False,
                 volume=10000,
                 pan=0,
                 slots=(
-                    FlEffectSlot(
+                    EffectSlot(
                         index=2,
                         name="Valhalla",
                         internal_name="Fruity Wrapper",
@@ -150,14 +128,14 @@ def test_parse_fl_mixer_normalizes_inserts_and_effect_slots() -> None:
                     ),
                 ),
             ),
-            FlMixerInsert(
+            MixerInsert(
                 index=4,
                 name="Drums",
                 enabled=True,
                 volume=12800,
                 pan=-120,
                 slots=(
-                    FlEffectSlot(
+                    EffectSlot(
                         index=1,
                         name="Soft Clipper",
                         internal_name="Fruity Soft Clipper",
@@ -193,14 +171,14 @@ def test_parse_fl_mixer_keeps_master_insert_and_uses_fl_numbering() -> None:
     mixer = parse_fl_mixer(project)
 
     assert mixer.inserts == (
-        FlMixerInsert(
+        MixerInsert(
             index=0,
             name="Master",
             enabled=True,
             volume=12800,
             pan=0,
             slots=(
-                FlEffectSlot(
+                EffectSlot(
                     index=0,
                     name="Limiter",
                     internal_name="Fruity Limiter",
@@ -210,71 +188,8 @@ def test_parse_fl_mixer_keeps_master_insert_and_uses_fl_numbering() -> None:
                 ),
             ),
         ),
-        FlMixerInsert(index=1, name="Audio track", enabled=None, volume=None, pan=None, slots=()),
+        MixerInsert(index=1, name="Audio track", enabled=None, volume=None, pan=None, slots=()),
     )
-
-
-def test_load_fl_mixer_reads_project_file_and_records_hash(tmp_path, monkeypatch) -> None:
-    flp_bytes = b"fake flp bytes"
-    flp_blob = tmp_path / "project.flp"
-    flp_blob.write_bytes(flp_bytes)
-
-    parsed_paths: list[Path] = []
-
-    def fake_parse(path: Path):
-        parsed_paths.append(Path(path))
-        return FakeProject(mixer=[FakeInsert(iid=-1, name="Master")])
-
-    monkeypatch.setattr("stemhub.fl_mixer.ensure_pyflp_available", lambda: None)
-    monkeypatch.setitem(sys.modules, "pyflp", types.SimpleNamespace(parse=fake_parse))
-
-    storage = FakeStorage(flp_blob)
-    mixer = load_fl_mixer(
-        storage_uri="projects/demo/blobs/00/deadbeef",
-        storage=storage,
-    )
-
-    assert mixer.inserts == (
-        FlMixerInsert(index=0, name="Master", enabled=None, volume=None, pan=None, slots=()),
-    )
-    assert mixer.flp_size_bytes == len(flp_bytes)
-    assert mixer.flp_sha256 is not None
-    assert mixer.mixer_supported is True
-    assert parsed_paths == [flp_blob]
-
-
-def test_load_fl_mixer_keeps_the_project_file_hash_when_the_parser_fails(tmp_path, monkeypatch) -> None:
-    flp_bytes = b"fake flp bytes"
-    flp_blob = tmp_path / "project.flp"
-    flp_blob.write_bytes(flp_bytes)
-
-    def fake_parse(path: Path):
-        del path
-        raise RuntimeError("low-level parser crash")
-
-    monkeypatch.setattr("stemhub.fl_mixer.ensure_pyflp_available", lambda: None)
-    monkeypatch.setitem(sys.modules, "pyflp", types.SimpleNamespace(parse=fake_parse))
-
-    mixer = load_fl_mixer(
-        storage_uri="projects/demo/blobs/00/deadbeef",
-        storage=FakeStorage(flp_blob),
-    )
-
-    assert mixer.inserts == ()
-    assert mixer.flp_size_bytes == len(flp_bytes)
-    assert mixer.flp_sha256 is not None
-    assert mixer.mixer_supported is False
-    assert mixer.parse_error == "low-level parser crash"
-
-
-def test_load_fl_mixer_error_for_a_missing_project_file_does_not_mention_blobs() -> None:
-    with pytest.raises(MixerReadError) as excinfo:
-        load_fl_mixer(storage_uri="", storage=FakeStorage(Path("unused")))
-
-    message = str(excinfo.value).lower()
-    assert "project file" in message
-    assert "blob" not in message
-    assert "snapshot" not in message
 
 
 def test_parse_fl_mixer_survives_insert_missing_params(caplog) -> None:
@@ -289,7 +204,7 @@ def test_parse_fl_mixer_survives_insert_missing_params(caplog) -> None:
         mixer = parse_fl_mixer(project)
 
     assert mixer.inserts == (
-        FlMixerInsert(
+        MixerInsert(
             index=62,
             name="Insert 61 (VST, unknown marker)",
             enabled=None,
