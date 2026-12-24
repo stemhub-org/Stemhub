@@ -244,7 +244,7 @@
     border-radius: 18px;
     animation: studio-pop 0.23s var(--movement);
 }
-.studio [role="dialog"] :is(input, textarea):not(.sr-only) {
+.studio [role="dialog"] :is(input:not([type="checkbox"]), textarea):not(.sr-only) {
     border-radius: 10px;
 }
 .studio .dialog-close svg,
