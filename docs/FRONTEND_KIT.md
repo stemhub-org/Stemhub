@@ -30,7 +30,7 @@ To see them all, run the app and open http://localhost:3000/kit (it only works l
 | The state of something (syncing, failed...) | `StatusLed`, always with its word |
 | Key numbers | `StatGrid`: `flat` on busy pages, `display` for the big ones, `console` in admin |
 | Activity over time | `StepGrid` |
-| The "hardware" look (player, plugin card) | `DevicePanel` + `DeviceScreen`, max one or two per page |
+| The "hardware" look (player) | `DevicePanel` + `DeviceScreen`, max one or two per page |
 | A confirmation or a small form on top of the page | `Dialog` |
 | "View all →" or "← Back" | `DirectionLink` |
 | Waiting | `LoadingSteps` |

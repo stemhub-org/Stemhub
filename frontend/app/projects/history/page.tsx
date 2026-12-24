@@ -96,7 +96,7 @@ function ProjectHistory({
                 <section className="flex flex-col items-start gap-3 border border-line p-8">
                     <p className="text-lg font-bold">Pas encore de version.</p>
                     <p className="max-w-md text-foreground-muted">
-                        Enregistre depuis le plugin StemHub dans FL Studio : chaque version apparaît ici, dans sa variante.
+                        Enregistre dans FL Studio avec l’app StemHub ouverte : chaque version apparaît ici, dans sa variante.
                     </p>
                 </section>
             ) : (

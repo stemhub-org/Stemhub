@@ -1,10 +1,12 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
+import { DirectionLink } from "@/components/ui/DirectionLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatGrid } from "@/components/ui/StatGrid";
 import { StatusLed } from "@/components/ui/StatusLed";
 import { formatBytes, plural } from "@/lib/format";
+import { IS_DESKTOP } from "@/lib/platform";
 import { useStorageUsage } from "@/lib/queries";
 import type { UserProfile } from "@/types/user";
 import { Block } from "./Block";
@@ -14,9 +16,9 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
     const googleLinked = user.linked_providers?.includes("google") ?? false;
 
     return (
-        <Block title="Applis connectées" aside="Les comptes avec lesquels tu te connectes, et le plugin StemHub.">
+        <Block title="Applis connectées" aside={IS_DESKTOP ? "Les comptes avec lesquels tu te connectes." : "Les comptes avec lesquels tu te connectes, et l’app StemHub."}>
             <ul className="border border-line">
-                <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-4">
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                     <Badge>Connexion</Badge>
                     <span className="font-bold">Google</span>
                     <span className="ml-auto">
@@ -26,16 +28,18 @@ export function IntegrationsTab({ user }: { user: UserProfile }) {
                         {googleLinked ? "Tu peux te connecter avec Google." : `Connecte-toi avec Google, avec l’adresse ${user.email}, pour le lier.`}
                     </p>
                 </li>
-                <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                    <Badge>Plugin</Badge>
-                    <span className="font-bold">Plugin FL Studio</span>
-                    <span className="ml-auto">
-                        <StatusLed status="idle" label="Bientôt" />
-                    </span>
-                    <p className="w-full max-w-prose text-sm text-foreground-muted">
-                        L’installeur arrive. Tu pourras le télécharger ici dès qu’il sera prêt.
-                    </p>
-                </li>
+                {!IS_DESKTOP && (
+                    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-4">
+                        <Badge>App</Badge>
+                        <span className="font-bold">StemHub pour macOS et Windows</span>
+                        <span className="ml-auto">
+                            <DirectionLink href="/download">Obtenir l’app</DirectionLink>
+                        </span>
+                        <p className="w-full max-w-prose text-sm text-foreground-muted">
+                            Chaque sauvegarde dans FL Studio devient une version de ton projet.
+                        </p>
+                    </li>
+                )}
             </ul>
         </Block>
     );
