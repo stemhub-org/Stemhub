@@ -59,7 +59,7 @@ export function VersionDetail({ version, branchName, comparedToLabel }: VersionD
             </div>
 
             <p className="text-sm text-foreground-muted">
-                {label} est en sécurité sur StemHub. Pour repartir de cette version, rouvre-la depuis le plugin StemHub dans FL Studio.
+                {label} est en sécurité sur StemHub. Pour repartir de cette version, rouvre-la depuis l’app StemHub.
             </p>
         </section>
     );

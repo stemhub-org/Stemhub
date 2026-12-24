@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 
 import Link from "next/link";
-import { ArrowUpRight, ArrowDown, Play, Pause, SkipBack, SkipForward, GitBranch, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowUpRight, ArrowDown, Download, Play, Pause, SkipBack, SkipForward, GitBranch, SlidersHorizontal, Users } from "lucide-react";
 import { Stage } from "../showcase/Stage";
 import { createMix } from "../showcase/music";
 const versions = [
@@ -28,7 +28,8 @@ const chapters = [
         description: "Invite des producteurs, attribue les rôles et choisis les propositions à intégrer au morceau.",
     },
 ];
-export default function Hero() {
+/** hasApp: whether the desktop app can be downloaded yet. */
+export default function Hero({ hasApp = false }: { hasApp?: boolean }) {
     const [mode, setMode] = useState(0);
     const [version, setVersion] = useState(2);
     const [playing, setPlaying] = useState(false);
@@ -81,9 +82,16 @@ export default function Hero() {
                         au dernier mix.
                     </h1>
                     <p>StemHub garde chaque version de tes projets FL Studio. Compare, rouvre et crée à plusieurs.</p>
-                    <Link href="/beta" className="join">
-                        Rejoindre la bêta <ArrowUpRight size={18} />
-                    </Link>
+                    <div className="overture-links">
+                        <Link href="/beta" className="join">
+                            Rejoindre la bêta <ArrowUpRight size={18} />
+                        </Link>
+                        {hasApp && (
+                            <Link href="/download" className="enter">
+                                Télécharger l’app <Download size={16} />
+                            </Link>
+                        )}
+                    </div>
                 </div>
                 <div className="overture-foot frame">
                     <div className="audition">

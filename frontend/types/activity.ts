@@ -51,9 +51,3 @@ export interface ActivityItem {
     /** Set for pull request events. */
     pull_request: ActivityPullRequest | null;
 }
-
-export interface ActivityFeedPage {
-    items: ActivityItem[];
-    /** Pass it back as `cursor` for the next page; null on the last page. */
-    next_cursor: string | null;
-}

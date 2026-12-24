@@ -99,6 +99,7 @@ describe("DashboardPage", () => {
 
         expect(await screen.findByText("Pas encore de projet.")).toBeTruthy();
         expect(screen.getByText(/Enregistre dans FL Studio, ou/)).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Obtenir l’app" }).getAttribute("href")).toBe("/download");
     });
 
     it("offers to continue the project you opened last", async () => {

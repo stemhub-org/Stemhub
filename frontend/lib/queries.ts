@@ -24,8 +24,6 @@ export const queryKeys = {
     projectSummary: (projectId: string, branchId: string | null) =>
         ["projects", projectId, "summary", branchId] as const,
     projectActivity: (projectId: string) => ["projects", projectId, "activity"] as const,
-    /** Everything since a date (ISO), for the Overview. */
-    projectActivitySince: (projectId: string, since: string) => ["projects", projectId, "activity-since", since] as const,
     versionAssets: (versionId: string) => ["versions", versionId, "assets"] as const,
     branchDiffHistory: (branchId: string) => ["branches", branchId, "diff-history"] as const,
     pullRequests: (projectId: string) => ["projects", projectId, "pull-requests"] as const,
@@ -193,16 +191,6 @@ export function usePullRequests(projectId: string) {
         queryKey: queryKeys.pullRequests(projectId),
         queryFn: () => apiFetch<PullRequest[]>(`/projects/${projectId}/pull-requests`),
         enabled: Boolean(projectId),
-    });
-}
-
-/** Several projects' proposals, for the Overview; same cache as each project's tab. */
-export function useProjectsPullRequests(projectIds: string[]) {
-    return useQueries({
-        queries: projectIds.map((projectId) => ({
-            queryKey: queryKeys.pullRequests(projectId),
-            queryFn: () => apiFetch<PullRequest[]>(`/projects/${projectId}/pull-requests`),
-        })),
     });
 }
 
