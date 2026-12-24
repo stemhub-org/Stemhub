@@ -8,8 +8,8 @@ function change(overrides: Partial<MixerDiffChange> = {}): MixerDiffChange {
         insert_index: 1,
         insert_name: "Kick",
         slot_index: null,
-        before: 9984,
-        after: 10752,
+        before: 0.78,
+        after: 0.84,
         message: "",
         ...overrides,
     };
@@ -39,27 +39,27 @@ describe("changeLabel", () => {
 });
 
 describe("describeChange", () => {
-    it("reads FL Studio's volume as a percentage, with a level to draw", () => {
+    it("reads the volume as a percentage, with a level to draw", () => {
         const view = describeChange(change());
         expect([view.before, view.after]).toEqual(["78\u00a0%", "84\u00a0%"]);
         expect(view.levels).toEqual({ before: 0.78, after: 0.84 });
     });
 
     it("keeps the drawn level within the bar for a volume above 100 %", () => {
-        const view = describeChange(change({ after: 16000 }));
+        const view = describeChange(change({ after: 1.25 }));
         expect(view.after).toBe("125\u00a0%");
         expect(view.levels?.after).toBe(1);
     });
 
     it("reads the pan as a side", () => {
-        const view = describeChange(change({ type: "insert_pan_changed", before: 0, after: 768 }));
+        const view = describeChange(change({ type: "insert_pan_changed", before: 0, after: 0.12 }));
         expect([view.before, view.after]).toEqual(["Centre", "12\u00a0% à droite"]);
         expect(view.levels).toBeNull();
-        expect(describeChange(change({ type: "insert_pan_changed", after: -6400 })).after).toBe("100\u00a0% à gauche");
+        expect(describeChange(change({ type: "insert_pan_changed", after: -1 })).after).toBe("100\u00a0% à gauche");
     });
 
     it("reads an effect's dry/wet, name and state", () => {
-        expect(describeChange(change({ type: "slot_dry_wet_changed", slot_index: 1, before: 2560, after: 1408 }))).toMatchObject({
+        expect(describeChange(change({ type: "slot_dry_wet_changed", slot_index: 1, before: 0.4, after: 0.22 }))).toMatchObject({
             before: "40\u00a0%",
             after: "22\u00a0%",
         });

@@ -21,7 +21,7 @@ function diff(overrides: Record<string, unknown> = {}) {
 
 const volume = {
     type: "insert_volume_changed", insert_index: 1, insert_name: "Kick", slot_index: null,
-    before: 9984, after: 10752, message: "",
+    before: 0.78, after: 0.84, message: "",
 };
 const plugin = {
     type: "slot_added", insert_index: 1, insert_name: "Kick", slot_index: 1,
@@ -44,7 +44,7 @@ describe("PullRequestDiff", () => {
     });
 
     it("shows a project-level change as a sentence", async () => {
-        const message = "The FL Studio project file changed, but its mixer could not be read, so no mixer diff is available.";
+        const message = "The project file changed, but its mixer could not be read, so no mixer diff is available.";
         renderDiff(
             diff({
                 summary: { total_changes: 1, inserts_changed: 0, slots_changed: 0, parameter_changes: 0 },

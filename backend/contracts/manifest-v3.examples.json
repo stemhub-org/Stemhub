@@ -1,0 +1,969 @@
+{
+  "valid": [
+    {
+      "name": "one project file and a sample in its folder",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a sample collected from elsewhere, and a missing one",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples/Collected/kick.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "3f2a9c",
+            "name": "kick.wav",
+            "path": "Samples/Collected/kick.wav"
+          },
+          {
+            "id": "77b01d",
+            "name": "snare.wav",
+            "path": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "two kicks from two folders of the disk",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples/Collected/kick.wav"
+          },
+          {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size_bytes": 1,
+            "path": "Samples/Collected/kick 2.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "kick.wav",
+            "path": "Samples/Collected/kick.wav"
+          },
+          {
+            "id": "2",
+            "name": "kick.wav",
+            "path": "Samples/Collected/kick 2.wav"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a project that is a folder",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "Logic Pro",
+          "version": null
+        },
+        "main_path": "Song.logicx",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1,
+            "path": "Song.logicx/Alternatives/000/ProjectData"
+          },
+          {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size_bytes": 1,
+            "path": "Song.logicx/Resources/ProjectInformation.plist"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Song.logicx/Media/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a DAW version that could not be read",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "accents, spaces, a leading dot and the same content twice",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "\u00c9chantillons/.cach\u00e9/caisse claire.wav"
+          },
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "\u00c9chantillons/copie.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a sample renamed because Windows refuses its name",
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/what_.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "what?.wav",
+            "path": "Samples/what_.wav"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a path going up",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "../kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a path going up in the middle",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples/../../kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "an absolute path",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "/Users/me/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a Windows path",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "D:\\Samples\\kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a drive letter",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "D:/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "an empty segment",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples//kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a segment ending with a space",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples /kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a control character",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "kick\u0000.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a path that is too long",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a character Windows refuses",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "what?.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a quote, which Windows refuses",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "kick \"hard\".wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a serial port written with a superscript",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "com\u00b9.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a name reserved by Windows",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples/nul.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "two paths that differ only by case",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "kick.wav"
+          },
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "two paths that differ only by accent encoding",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "caf\u00e9.wav"
+          },
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "cafe\u0301.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "an asset at the project file's path",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "night drive.flp"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a file that is also a folder",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples"
+          },
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "no project file",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a main path that is not a project file",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Samples/kick.wav",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a main folder that doesn't hold every project file",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Song",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1,
+            "path": "Song/a"
+          },
+          {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size_bytes": 1,
+            "path": "b"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a reference to a file that is not there",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "kick.wav",
+            "path": "kick.wav"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two references with one id",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "a.wav",
+            "path": null
+          },
+          {
+            "id": "1",
+            "name": "b.wav",
+            "path": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a reference that gives a full path away",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": [
+          {
+            "id": "1",
+            "name": "D:\\Samples\\kick.wav",
+            "path": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a hash in uppercase",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "size_bytes": 1,
+            "path": "kick.wav"
+          }
+        ],
+        "references": []
+      }
+    },
+    {
+      "name": "a field this version doesn't know",
+      "schema_refuses": true,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "FL Studio",
+          "version": "24.1.1.4285"
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": [],
+        "tracks": []
+      }
+    },
+    {
+      "name": "a blank DAW",
+      "schema_refuses": false,
+      "manifest": {
+        "manifest_version": 3,
+        "daw": {
+          "name": "  "
+        },
+        "main_path": "Night Drive.flp",
+        "project_files": [
+          {
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "size_bytes": 1843200,
+            "path": "Night Drive.flp"
+          }
+        ],
+        "assets": [
+          {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 4823040,
+            "path": "Samples/kick.wav"
+          }
+        ],
+        "references": []
+      }
+    }
+  ]
+}

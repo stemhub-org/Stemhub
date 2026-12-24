@@ -37,6 +37,9 @@ def too_many_requests(message: str, retry_after: timedelta) -> HTTPException:
 async def enforce_rate_limit(
     db: AsyncSession, *, action: str, key: str, limit: int, window: timedelta, message: str
 ) -> None:
+    # One at a time for each key: requests sent together would all count the same hits.
+    # Held until this session commits, or ends.
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"{action}:{key}", 0))))
     now = datetime.now(timezone.utc)
     hits, oldest = (
         await db.execute(

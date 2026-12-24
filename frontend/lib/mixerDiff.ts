@@ -1,12 +1,9 @@
 import { plural } from "@/lib/format";
 import type { MixerDiffChange, MixerDiffSummary } from "@/types/project";
 
-// The API sends the numbers FL Studio saves in its project file. What they mean, from PyFLP's
-// documentation of the mixer: volume 12800 is 100 %, pan goes from -6400 (left) to 6400 (right),
-// and an effect's dry/wet is fully wet at 6400.
-const FULL_VOLUME = 12800;
-const FULL_PAN = 6400;
-const FULL_WET = 6400;
+// The API sends levels as fractions, whatever the DAW: volume 1 is 100 % (and can go above),
+// pan goes from -1 (left) to 1 (right), and an effect's dry/wet from 0 to 1.
+const LEVELS = ["volume", "dry_wet"];
 
 const SETTINGS: Record<string, string> = {
     volume: "Volume",
@@ -48,7 +45,7 @@ export function changeLabel(change: MixerDiffChange): string {
 const percent = (fraction: number) => `${Math.round(fraction * 100)}\u00a0%`;
 
 function panText(value: number): string {
-    const rounded = Math.round((value / FULL_PAN) * 100);
+    const rounded = Math.round(value * 100);
     if (rounded === 0) return "Centre";
     return `${Math.abs(rounded)}\u00a0% à ${rounded < 0 ? "gauche" : "droite"}`;
 }
@@ -57,8 +54,7 @@ function valueText(property: string, value: unknown): string {
     if (value === null || value === undefined) return "—";
     if (typeof value === "boolean") return value ? "Actif" : "Coupé";
     if (typeof value === "number") {
-        if (property === "volume") return percent(value / FULL_VOLUME);
-        if (property === "dry_wet") return percent(value / FULL_WET);
+        if (LEVELS.includes(property)) return percent(value);
         if (property === "pan") return panText(value);
         return String(value);
     }
@@ -74,9 +70,8 @@ function valueText(property: string, value: unknown): string {
 
 /** From 0 to 1, for the settings that read as a level; null for the others. */
 function levelOf(property: string, value: unknown): number | null {
-    const full = property === "volume" ? FULL_VOLUME : property === "dry_wet" ? FULL_WET : null;
-    if (full === null || typeof value !== "number") return null;
-    return Math.min(1, Math.max(0, value / full));
+    if (!LEVELS.includes(property) || typeof value !== "number") return null;
+    return Math.min(1, Math.max(0, value));
 }
 
 export interface ChangeView {

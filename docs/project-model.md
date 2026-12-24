@@ -2,11 +2,42 @@
 
 The **project model** is the DAW-neutral JSON of a project's musical content: tempo, instruments, patterns and notes, the arrangement with its tracks and clips, the mixer and automation. Terms follow the glossary in [SPECIFICATION.md §19](./SPECIFICATION.md#19--glossary).
 
-This page describes **schema 0.1.0** (#170). Today the backend validates documents (`POST /api/project-models/validate`); reading them from FL Studio project files and writing them back come later (#153).
+This page describes **schema 0.1.0** (#170). The backend validates documents (`POST /api/project-models/validate`) and reads FL Studio project files into this model (#270). Writing FL files remains separate work (#271).
 
 - Models (the source of truth): `backend/src/stemhub/project_model/schema.py`
 - JSON Schema, generated from the models and committed: `backend/src/stemhub/project_model/schema/project-model-0.1.0.schema.json`
 - Example documents: `backend/tests/fixtures/project_model/examples/` (`minimal.json`, `basic-beat.json`, `fl2025-no-tempo.json`)
+
+## DAW adapters
+
+Everything specific to a DAW lives in its adapter, in `backend/src/stemhub/daws/`. The rest of the backend (routes, cache, comparisons, manifests) asks the registry and works on the project model, so it never names a DAW; `tests/test_daws.py` checks it.
+
+An adapter (`daws/base.py`) gives the DAW's name, its project file extensions and, once StemHub can read its projects, a `ProjectReader`: a version string and a function from a project file to the project model.
+
+| DAW | Saved and restored | Read and compared |
+| :--- | :--- | :--- |
+| FL Studio (`daws/fl_studio/`) | yes | yes |
+| Ableton Live (`daws/ableton_live.py`) | yes | not yet |
+| Any other | yes, with manifest v3 | no |
+
+- **To add a DAW**, write its adapter and list it in `ADAPTERS`.
+- **When a DAW changes its format**, saves still work, since a save never reads the project file. What the reader can't decode is listed in `unsupported[]`. Update the reader and its version: every file is then read again, on demand or with the backfill below.
+
+## Extracted models and cache (#270)
+
+`GET /versions/{id}/project-model` returns the model for a live version, with the same read-access checks as its assets (owner, collaborator, or authenticated reader of a public project). Deleted versions, branches and projects are excluded. Projects of a DAW without a reader, missing files and permanently invalid files return `422`; temporary storage/database failures return `503` with a retry message. Responses never include parser exception text.
+
+The `project_model` table is keyed by `(project_id, project_file_sha256, extractor_version)`. Identical project files within one project share a row, regardless of version or branch. `extractor_version` is the reader's version: for FL Studio, `READER_VERSION` in `daws/fl_studio/reader.py`, which includes the pinned PyFLP commit. Bump it whenever the reader's results change. Structurally invalid files are negatively cached too, so opening history does not repeatedly parse them. Failures that may not last are not cached: storage, memory, or a stored file whose checksum is wrong.
+
+On a cache miss, checksum verification, parsing and model validation run in a bounded worker pool (two extractions per process), away from the event loop and without holding a database connection. After a version is saved and committed, a best-effort prefetch uses a separate database session; saving never awaits extraction. At most 16 prefetch tasks are retained; lazy reads fill any skipped entries. Cache rows have a cascading foreign key to their blob, never increment its reference count, and disappear when blob GC deletes it.
+
+`POST /api/admin/project-models/backfill?limit=25&project_id=<optional UUID>&after_version_id=<optional UUID>` is admin-only. It processes a bounded batch of live versions and returns `scanned`, `ready`, `failed`, `skipped` and `next_after_version_id`. Repeat with that cursor until it is null. Duplicate project files within a batch are skipped, and individual failures do not abort the batch.
+
+The reader copies only schema fields, never licensee, project comments, URLs, absolute sample paths or plugin installation paths. External samples retain only a safe basename. A typed-event decoder failure leaves that event opaque and reports the affected section, preserving unrelated content. Layer channels, unresolved automation targets, unknown clip mute flags, and audio/automation offsets not yet decoded into ticks are explicitly reported in `unsupported[]`. Placeholder values beneath those reports must not be treated as authoritative.
+
+Committed golden models cover the FL 20 reference and multi-channel projects and **synthetic** FL 24.2/25.2 regression fixtures. These modern fixtures exercise parser layouts; they are not evidence of exhaustive real-world FL 2025 compatibility. Add privately supplied FL saves to the extended corpus before claiming broader coverage.
+
+`test_project_model_cache.py` runs against `STEMHUB_TEST_DATABASE_URL` in a temporary isolated schema. It checks the actual migration upgrade/downgrade, cache reuse and invalidation, concurrent inserts, access control, background failure isolation, GC cascade and warm API p95 below 300 ms on the committed fixture.
 
 ## Shape
 
@@ -93,7 +124,7 @@ Numbers have no leading zeros. Notes and clips have no ID: they carry their plac
 
 ## Units
 
-Every FL Studio value converts exactly both ways: `to_raw(from_raw(raw)) == raw` for every raw value FL Studio can store, which the tests check value by value. So the model never needs to keep raw values. The conversions live in `backend/src/stemhub/project_model/units.py`.
+Every FL Studio value converts exactly both ways: `to_raw(from_raw(raw)) == raw` for every raw value FL Studio can store, which the tests check value by value. So the model never needs to keep raw values. The conversions live in `backend/src/stemhub/daws/fl_studio/units.py`.
 
 | Field | Model unit | FL Studio raw value | Conversion |
 |---|---|---|---|
@@ -183,7 +214,7 @@ A test fails when the committed file differs from the generated one, and every e
 
 ## Raw FLP events
 
-`stemhub.project_model.flp_events` reads an FL Studio project file as its raw events and writes them back unchanged. The FL reader and writer (#153) build on it.
+`stemhub.daws.fl_studio.flp_events` reads an FL Studio project file as its raw events and writes them back unchanged. The FL reader and writer (#153) build on it.
 
 An FLP file is a 22-byte header (`FLhd`, format, channel count, PPQ, then `FLdt` and the data size) followed by events: an id and a payload. Ids 0–63 carry 1 byte, 64–127 2 bytes, 128–191 4 bytes, and 192–255 a LEB128 length then that many bytes (text and data). An id above 255 is written as the byte `0xAC` then the id as a u32, whose top 4 bits give the payload size the same way (`EXTENDED_PAYLOAD_SIZES`), as FL Studio's own code does ([fl-studio-format.md](./fl-studio-format.md#extended-ids-0xac-then-a-u32-confirmed-in-fls-code)). FL 25.2.3 and later write the `FL Studio <version>` text as extended event `0xC0000101`, and FL 26 adds the 1-byte extended event `0x100`. Reading `0xAC` as a plain 4-byte event, as upstream PyFLP does, loses the thread and drops the tempo event (156) of every FL 25.2.3+ file. The one-byte rules sit in one table, `PAYLOAD_SIZE_RULES`.
 

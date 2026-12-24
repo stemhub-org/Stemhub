@@ -44,7 +44,7 @@ Two extended events exist so far (confirmed on every local file):
 
 Bytes on disk: `ac 01 01 00 c0 36` + 54 bytes of text is extended id `0xC0000101`, length 54. Until this was read in FL's code, StemHub and the `stemhub-org/PyFLP_v2` fork (#269) read it as a 3-byte event 0xAC (`01 01 00`) followed by text event 192, and FL 26's `ac 00 01 00 00` + `00` as a 3-byte 0xAC then an event 0. That lands on the same byte boundaries for every extended id whose top 4 bits are 0, 4, 8 or C: the id's top byte, last of the u32, then reads as a one-byte id of the same size (the format seems built that way). It goes out of step on the other top bits, which hold no data. Both now read extended ids as FL does, and `backend/tests/test_parser_regressions.py` fails if a fork that doesn't is pinned. Upstream PyFLP and FLPEdit read 0xAC as a plain 4-byte event, which swallows the next event's id and loses the tempo of every FL ≥ 25.2.3 file.
 
-StemHub's tokenizer (`backend/src/stemhub/project_model/flp_events.py`) reads extended ids as FL does: an `Event` id is 0–255 or an extended id up to `0xFFFFFFFF`, and the tools print extended ids as 8-digit hex (`0xc0000101`). `check_structure` warns when an extended id has none of the four size classes (a stray 0xAC, a sign of a stream read out of step) or when the `FL Studio <version>` text doesn't name the version of event 199. [project-model.md](./project-model.md#scrubbing) says what scrubbing removes before a file is shared.
+StemHub's tokenizer (`backend/src/stemhub/daws/fl_studio/flp_events.py`) reads extended ids as FL does: an `Event` id is 0–255 or an extended id up to `0xFFFFFFFF`, and the tools print extended ids as 8-digit hex (`0xc0000101`). `check_structure` warns when an extended id has none of the four size classes (a stray 0xAC, a sign of a stream read out of step) or when the `FL Studio <version>` text doesn't name the version of event 199. [project-model.md](./project-model.md#scrubbing) says what scrubbing removes before a file is shared.
 
 **Obfuscated payloads (observed in the writer, not in a file).** The same writer can XOR each payload with a key starting at `0xFF − (offset & 0xFF) + 0x7A` and growing by 3 per byte (`0x4e7c50`), and every reader handler checks the same flag before using a payload. FL 26's song writer writes event 28 as 1, or as 0 and then turns the flag on. No local file has 28 = 0 (199 have 1, and 87 older ones 3). PyFLP names event 28 `ProjectID.Licensed`, so these are likely the saves of an unregistered (trial) FL, which can't reopen its own projects (likely, not checked on a trial save). A reader meeting 28 = 0 should expect unreadable payloads after it.
 
@@ -134,7 +134,7 @@ Upstream PyFLP reads the insert as `key & 0x7F` (wrong for FL ≥ 24.2), groups 
 
 ## Zipped projects ("Zipped loop package")
 
-FL's *File > Export > Zipped loop package* writes a ZIP that `backend/src/stemhub/project_model/flp_bundle.py` reads (`read_bundle`). Confirmed on six bundles saved by FL 20.6 and 20.7, 139 sample files:
+FL's *File > Export > Zipped loop package* writes a ZIP that `backend/src/stemhub/daws/fl_studio/flp_bundle.py` reads (`read_bundle`). Confirmed on six bundles saved by FL 20.6 and 20.7, 139 sample files:
 
 - **Layout.** One `.flp` and one file per distinct sample, **all at the root**, each sample under its own file name, factory samples (`%FLStudioFactoryData%`) included. No folders, no manifest, no extra field; deflated (a few entries stored), with DOS (FAT) attributes.
 - **Paths are not rewritten.** Each sample path in the `.flp` (event 196) stays as it was when saved: an absolute path on the saving machine (`D:\Musique\…\kick.wav`), a folder variable (`%FLStudioUserData%\Audio\Sliced audio\…`), or, for a project opened from a bundle and saved again, the temporary folder FL extracted it to (`C:\Users\<name>\AppData\Local\Temp\Image-Line\{GUID}\Zip\…`). These paths are personal data: scrub before sharing.
@@ -142,6 +142,29 @@ FL's *File > Export > Zipped loop package* writes a ZIP that `backend/src/stemhu
 - FLEngine's messages for a bad bundle: "Could not find any FLP project file in this zipped archive." and "An error occured while opening the zipped project." (strings in `FLEngine_x64.dylib`).
 
 `read_bundle` works in memory and never extracts. It refuses an archive with no `.flp` at the root or several, two names differing only in case (one would overwrite the other on Windows and macOS), an encrypted entry, or a name that isn't a project-model asset path (absolute, `..`, drive, backslash, control character, reserved Windows name), so a resolved sample's entry name can be a model `sample.asset_path` as is. It inflates only the `.flp`, up to `BundleLimits.max_project_bytes`, and caps the entry count and the total declared size. Errors give entry indexes, never names. Samples named inside a plugin's state (Slicex, DirectWave, FPC…) are not resolved; none of the six bundles has any left over.
+
+## How FL finds a sample that has moved
+
+Tried on 2026-12-22 in FL Studio 2026 (26.1.7, macOS), on projects made for this: one sampler channel per case, opened, saved by FL, then event 196 read back. Not tried: Windows, samples inside a plugin's state, extra search folders set in FL.
+
+FL looks in this order:
+
+1. **The path in the `.flp`**, when a file is there. It wins over a copy in the project folder, even if their contents differ. A path starting with `%FLStudioFactoryData%` works the same way.
+2. **The file name, anywhere under the `.flp`'s folder**: beside it, in `Samples/`, in `Samples/Collected/`, in any other subfolder, `Backup` included. Case is ignored, and accents match in composed or decomposed form. Folders whose name starts with a dot are not searched, nor are the parent folder and its other folders.
+3. **The file name in FL's own library**: a missing `Basic 808 Kick.wav` was replaced by the factory sample.
+
+What follows from it:
+
+- **Relative paths are not followed.** `Samples/y/snare.wav` is only searched by its last part, `snare.wav`. The same goes for a Windows path on macOS.
+- **Two samples with the same name get mixed up.** With `x/snare.wav` and `y/snare.wav`, both channels got the `x` file, with no warning. Which one is picked is not something to rely on. Only the full path of each file tells them apart, and FL follows it.
+- **Saving writes the full path** of the file that was found.
+- **Saving with a missing sample loses its path**: event 196 becomes `%FLStudioFactoryData%/`. FL lists the missing samples on opening, then goes on.
+- **Zipped packages** (`.zip` opened directly) are extracted to a temporary folder and searched the same way, so same-named files get mixed up there too. Saving writes back into the zip: samples are added at its root, one per name, and the paths now lead to the temporary folder.
+- **Plugins keep their own paths**, in their data (event 213): FPC in UTF-16; DirectWave, Slicex, Fruity Slicer, Convolver, GMS, BassDrum, Harmor, Wave Traveller and Scratcher in 8-bit text. FL's 164 bundled projects hold more sample paths there than in channels. Links (symlinks, shortcuts) in the project's folder were not tried.
+- **Most of FL's own plugins find a moved sample by its name** too, anywhere under the project's folder. Tried on 2026-12-24 with FL Studio 2026 on macOS, one sample each: BassDrum, DirectWave, FPC, Fruity Scratcher, Fruity Slicer, Harmor, Slicex and Wave Traveller open it; **GMS and Fruity Convolver didn't**. Other companies' plugins each have their own way. A plugin's name is in event 201, just before its data (213); "Fruity Wrapper" for those of other companies.
+- **FL writes `Song.flp~`** beside the project, then renames it over `Song.flp`.
+- **Paths from the other system**: `D:\…` means nothing on macOS nor `/Users/…` on Windows, so those samples are found by name only. FL's folder variables work on both, with either separator.
+- Saving over a project puts the previous file in the user's `Projects/Backup`, named `<project> (overwritten on …).flp`.
 
 ## Still to confirm with one-change test projects
 

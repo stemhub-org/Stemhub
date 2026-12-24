@@ -36,8 +36,9 @@ from typing import BinaryIO, Dict, List, Optional, Tuple, Type, Union
 
 from pydantic import TypeAdapter, ValidationError
 
+from stemhub.project_model.schema import AssetPath
+
 from .flp_events import FlpFile, FlpFormatError, decode_text, fl_version, parse
-from .schema import AssetPath
 
 try:  # absent from some minimal Python builds, which then can't read LZMA entries anyway
     import lzma

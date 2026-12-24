@@ -72,7 +72,7 @@ SESSION_LIFETIME = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 REMEMBERED_SESSION_LIFETIME = timedelta(days=30)
 
 
-async def _start_session(db: AsyncSession, user: User, *, remember: bool = False) -> str:
+async def start_session(db: AsyncSession, user: User, *, remember: bool = False) -> str:
     """Record a server-side session for `user` and return its access token.
     The token is only accepted while the session lives (see get_current_user)."""
     expires_at = datetime.now(timezone.utc) + (REMEMBERED_SESSION_LIFETIME if remember else SESSION_LIFETIME)
@@ -246,7 +246,7 @@ async def callback_google(request: Request, code: str, state: str | None = None,
             await _commit_user(db)
             await db.refresh(user)
 
-        jwt_token = await _start_session(db, user)
+        jwt_token = await start_session(db, user)
         restored_flag = "&account_restored=1" if restored else ""
         redirect = RedirectResponse(url=f"{FRONTEND_URL}/auth/callback?token={jwt_token}{restored_flag}")
         # Replaces any cookie left by an earlier sign-in, as a password login does.
@@ -288,7 +288,7 @@ async def register(user: UserCreate, request: Request, response: RedirectRespons
     await db.refresh(db_user)
     
     # Set cookie on registration too
-    access_token = await _start_session(db, db_user)
+    access_token = await start_session(db, db_user)
     _set_session_cookie(response, access_token)
     
     return db_user
@@ -331,7 +331,7 @@ async def _authenticate(db: AsyncSession, email: str, password: str, request: Re
 async def swagger_login(request: Request, response: RedirectResponse, form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
     # Swagger sends the user input in the "username" field, but we log in with email
     user, restored = await _authenticate(db, normalize_email(form_data.username), form_data.password, request)
-    access_token = await _start_session(db, user)
+    access_token = await start_session(db, user)
     
     # Also set cookie for easier testing even in Swagger
     _set_session_cookie(response, access_token)
@@ -341,7 +341,7 @@ async def swagger_login(request: Request, response: RedirectResponse, form_data:
 async def login(credentials: LoginRequest, request: Request, response: RedirectResponse, db: AsyncSession = Depends(get_db)):
     user, restored = await _authenticate(db, credentials.email, credentials.password, request)
 
-    access_token = await _start_session(db, user, remember=credentials.remember_me)
+    access_token = await start_session(db, user, remember=credentials.remember_me)
     _set_session_cookie(response, access_token, remember=credentials.remember_me)
     
     return {"access_token": access_token, "token_type": "bearer", "account_restored": restored}

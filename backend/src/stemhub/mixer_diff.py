@@ -1,60 +1,48 @@
-"""The FL Studio mixer, read from a project file (.flp) with PyFLP, and its diff.
+"""The mixer of a project model (docs/project-model.md), and what differs between two.
 
-Inserts use FL Studio's numbering (Master = 0). Effect slots keep their 0-based
-index; user-facing messages show them as FL Studio does (index + 1).
+Works for any DAW: values are in the model's units and insert 0 is the Master.
+Effect slots keep their 0-based index; messages show them from 1.
 """
 from __future__ import annotations
 
-import hashlib
-import importlib
-import logging
 from dataclasses import dataclass
 from typing import Any
 
-from stemhub.dependency_guard import ensure_pyflp_available
-from stemhub.storage import StorageService
-
-logger = logging.getLogger(__name__)
-
-
-# PyFLP numbers inserts from -1 (Master); FlMixer uses FL Studio's numbering, where Master is 0.
-PYFLP_TO_FL_INSERT_OFFSET = 1
 MASTER_INSERT_INDEX = 0
-
-
-class MixerReadError(RuntimeError):
-    """Raised when a version's project file cannot give a valid FL Studio mixer."""
+# What mixer_from_project_model needs of a project model.
+MIXER_SECTIONS = ("mixer", "unsupported")
 
 
 @dataclass(frozen=True)
-class FlEffectSlot:
+class EffectSlot:
     index: int
     name: str | None
     internal_name: str | None
     enabled: bool | None
-    # Raw PyFLP value (slot "mix"); unit normalization is #170's job.
-    dry_wet: int | None
+    dry_wet: float | None  # 0..1
     # The third-party or native plugin loaded in the slot.
     plugin_name: str | None
 
 
 @dataclass(frozen=True)
-class FlMixerInsert:
+class MixerInsert:
     index: int
     name: str | None
     enabled: bool | None
-    volume: int | None
-    pan: int | None
-    slots: tuple[FlEffectSlot, ...]
+    volume: float | None  # Fader position: 1.0 is 100%.
+    pan: float | None  # -1 (left) .. 1 (right)
+    slots: tuple[EffectSlot, ...]
 
 
 @dataclass(frozen=True)
-class FlMixer:
-    inserts: tuple[FlMixerInsert, ...]
-    flp_sha256: str | None = None
-    flp_size_bytes: int | None = None
+class Mixer:
+    inserts: tuple[MixerInsert, ...]
+    file_sha256: str | None = None
+    file_size_bytes: int | None = None
+    # False when the project file's mixer couldn't be read whole.
     mixer_supported: bool = True
-    parse_error: str | None = None
+    # Whether an insert that isn't listed has default values, instead of not existing.
+    default_inserts_implicit: bool = False
 
 
 @dataclass(frozen=True)
@@ -83,83 +71,59 @@ class MixerDiffResult:
     changes: tuple[MixerDiffChange, ...]
 
 
-def load_fl_mixer(
-    *,
-    storage_uri: str,
-    storage: StorageService,
-) -> FlMixer:
-    """Read the mixer of a stored FL Studio project file.
-
-    The manifest's project file is stored as the raw .flp, so it is parsed
-    as is. See docs/content-addressed-storage.md.
-    """
-    if not storage_uri:
-        raise MixerReadError("This version has no project file to read.")
-
-    ensure_pyflp_available()
-    pyflp = importlib.import_module("pyflp")
-
-    flp_path = storage.resolve_blob_path(storage_uri)
-    flp_bytes = flp_path.read_bytes()
-    try:
-        project = pyflp.parse(flp_path)
-    except Exception as exc:  # pragma: no cover - parser internals vary by FLP shape
-        return FlMixer(
-            inserts=(),
-            flp_sha256=hashlib.sha256(flp_bytes).hexdigest(),
-            flp_size_bytes=len(flp_bytes),
-            mixer_supported=False,
-            parse_error=str(exc),
-        )
-
-    return parse_fl_mixer(
-        project,
-        flp_sha256=hashlib.sha256(flp_bytes).hexdigest(),
-        flp_size_bytes=len(flp_bytes),
+def _slot_from_model(slot: dict) -> EffectSlot:
+    # What the DAW calls the slot, when it says more than the plugin's name.
+    labels: dict[str, Any] = {}
+    for extension in slot.get("extensions", {}).values():
+        labels = {**labels, **extension}
+    return EffectSlot(
+        index=slot["index"],
+        name=labels.get("name"),
+        internal_name=labels.get("internal_name"),
+        enabled=slot["enabled"],
+        dry_wet=slot["dry_wet"],
+        plugin_name=slot["plugin"]["name"],
     )
 
 
-def parse_fl_mixer(
-    project: Any,
-    *,
-    flp_sha256: str | None = None,
-    flp_size_bytes: int | None = None,
-) -> FlMixer:
-    inserts: list[FlMixerInsert] = []
-
-    for insert in getattr(project, "mixer", []):
-        iid = _safe_model_attr(insert, "iid")
-        if iid is None:
-            continue
-
-        slots = _parse_effect_slots(insert)
-        inserts.append(
-            FlMixerInsert(
-                index=int(iid) + PYFLP_TO_FL_INSERT_OFFSET,
-                name=_normalize_optional_text(_safe_model_attr(insert, "name")),
-                enabled=_coerce_optional_bool(_safe_model_attr(insert, "enabled")),
-                volume=_coerce_optional_int(_safe_model_attr(insert, "volume")),
-                pan=_coerce_optional_int(_safe_model_attr(insert, "pan")),
-                slots=slots,
+def mixer_from_project_model(document: dict, *, sha256: str | None = None, size_bytes: int | None = None) -> Mixer:
+    """The mixer of a project model, as JSON."""
+    unsupported_paths = [entry["path"] for entry in document["unsupported"]]
+    return Mixer(
+        inserts=tuple(
+            MixerInsert(
+                index=insert["number"],
+                name=insert["name"] or None,
+                enabled=insert["enabled"],
+                volume=insert["volume"]["fader"],
+                pan=insert["pan"],
+                slots=tuple(_slot_from_model(slot) for slot in insert["effect_slots"]),
             )
-        )
-
-    inserts.sort(key=lambda item: item.index)
-    return FlMixer(
-        inserts=tuple(inserts),
-        flp_sha256=flp_sha256,
-        flp_size_bytes=flp_size_bytes,
-        mixer_supported=len(inserts) > 0,
+            for insert in document["mixer"]["inserts"]
+        ),
+        file_sha256=sha256,
+        file_size_bytes=size_bytes,
+        mixer_supported=not any(path == "" or path.startswith("/mixer") for path in unsupported_paths),
+        default_inserts_implicit=True,
     )
 
 
-def diff_fl_mixers(
-    base_mixer: FlMixer,
-    target_mixer: FlMixer,
+def diff_mixers(
+    base_mixer: Mixer,
+    target_mixer: Mixer,
 ) -> MixerDiffResult:
     changes: list[MixerDiffChange] = []
     base_inserts = {insert.index: insert for insert in base_mixer.inserts}
     target_inserts = {insert.index: insert for insert in target_mixer.inserts}
+    # Unknown content must never look like a mass deletion/addition.
+    if not base_mixer.mixer_supported or not target_mixer.mixer_supported:
+        base_inserts = {}
+        target_inserts = {}
+    elif base_mixer.default_inserts_implicit and target_mixer.default_inserts_implicit:
+        for index in set(base_inserts) | set(target_inserts):
+            default = MixerInsert(index=index, name=None, enabled=True, volume=1.0, pan=0.0, slots=())
+            base_inserts.setdefault(index, default)
+            target_inserts.setdefault(index, default)
 
     for insert_index in sorted(set(base_inserts) | set(target_inserts)):
         base_insert = base_inserts.get(insert_index)
@@ -241,7 +205,7 @@ def diff_fl_mixers(
                     after=target_insert.volume,
                     message=(
                         f'{_format_insert_label(insert_index, insert_name)} volume changed: '
-                        f'{_format_scalar_value(base_insert.volume)} -> {_format_scalar_value(target_insert.volume)}'
+                        f'{_format_percent(base_insert.volume)} -> {_format_percent(target_insert.volume)}'
                     ),
                 )
             )
@@ -257,7 +221,7 @@ def diff_fl_mixers(
                     after=target_insert.pan,
                     message=(
                         f'{_format_insert_label(insert_index, insert_name)} pan changed: '
-                        f'{_format_scalar_value(base_insert.pan)} -> {_format_scalar_value(target_insert.pan)}'
+                        f'{_format_pan(base_insert.pan)} -> {_format_pan(target_insert.pan)}'
                     ),
                 )
             )
@@ -288,9 +252,9 @@ def diff_fl_mixers(
     if (
         summary.total_changes == 0
         and (not base_mixer.mixer_supported or not target_mixer.mixer_supported)
-        and base_mixer.flp_sha256 is not None
-        and target_mixer.flp_sha256 is not None
-        and base_mixer.flp_sha256 != target_mixer.flp_sha256
+        and base_mixer.file_sha256 is not None
+        and target_mixer.file_sha256 is not None
+        and base_mixer.file_sha256 != target_mixer.file_sha256
     ):
         changes.append(
             MixerDiffChange(
@@ -299,15 +263,15 @@ def diff_fl_mixers(
                 insert_name=None,
                 slot_index=None,
                 before={
-                    "sha256": base_mixer.flp_sha256,
-                    "size_bytes": base_mixer.flp_size_bytes,
+                    "sha256": base_mixer.file_sha256,
+                    "size_bytes": base_mixer.file_size_bytes,
                 },
                 after={
-                    "sha256": target_mixer.flp_sha256,
-                    "size_bytes": target_mixer.flp_size_bytes,
+                    "sha256": target_mixer.file_sha256,
+                    "size_bytes": target_mixer.file_size_bytes,
                 },
                 message=(
-                    "The FL Studio project file changed, but its mixer could not be read, "
+                    "The project file changed, but its mixer could not be read, "
                     "so no mixer diff is available."
                 ),
             )
@@ -322,47 +286,9 @@ def diff_fl_mixers(
     return MixerDiffResult(summary=summary, changes=tuple(changes))
 
 
-def _parse_effect_slots(insert: Any) -> tuple[FlEffectSlot, ...]:
-    slots: list[FlEffectSlot] = []
-
-    try:
-        for slot in insert:
-            name = _normalize_optional_text(_safe_model_attr(slot, "name"))
-            internal_name = _normalize_optional_text(_safe_model_attr(slot, "internal_name"))
-            plugin_name = _resolve_slot_plugin_name(slot, name=name, internal_name=internal_name)
-            if not any((name, internal_name, plugin_name)):
-                continue
-
-            slot_index = _safe_model_attr(slot, "index")
-            if slot_index is None:
-                continue
-
-            slots.append(
-                FlEffectSlot(
-                    index=int(slot_index),
-                    name=name,
-                    internal_name=internal_name,
-                    enabled=_coerce_optional_bool(_safe_model_attr(slot, "enabled")),
-                    dry_wet=_coerce_optional_int(_safe_model_attr(slot, "mix")),
-                    plugin_name=plugin_name,
-                )
-            )
-    except Exception as exc:
-        logger.warning(
-            "mixer insert slot extraction stopped early: iid=%s slots_collected=%d error=%s",
-            _safe_model_attr(insert, "iid"),
-            len(slots),
-            exc,
-        )
-        return tuple(slots)
-
-    slots.sort(key=lambda item: item.index)
-    return tuple(slots)
-
-
 def _diff_effect_slots(
-    base_insert: FlMixerInsert,
-    target_insert: FlMixerInsert,
+    base_insert: MixerInsert,
+    target_insert: MixerInsert,
 ) -> list[MixerDiffChange]:
     changes: list[MixerDiffChange] = []
     base_slots = {slot.index: slot for slot in base_insert.slots}
@@ -453,7 +379,7 @@ def _diff_effect_slots(
                     after=target_slot.dry_wet,
                     message=(
                         f'{_format_slot_label(target_insert.index, insert_name, slot_index)} dry/wet changed: '
-                        f'{_format_scalar_value(base_slot.dry_wet)} -> {_format_scalar_value(target_slot.dry_wet)}'
+                        f'{_format_percent(base_slot.dry_wet)} -> {_format_percent(target_slot.dry_wet)}'
                     ),
                 )
             )
@@ -461,53 +387,7 @@ def _diff_effect_slots(
     return changes
 
 
-def _resolve_slot_plugin_name(
-    slot: Any,
-    *,
-    name: str | None,
-    internal_name: str | None,
-) -> str | None:
-    plugin = _safe_model_attr(slot, "plugin")
-    plugin_type = type(plugin).__name__ if plugin is not None else None
-    plugin_type = _normalize_optional_text(plugin_type)
-
-    if internal_name and internal_name.lower() != "fruity wrapper":
-        return internal_name
-    if name:
-        return name
-    if internal_name:
-        return internal_name
-    return plugin_type
-
-
-def _normalize_optional_text(value: Any) -> str | None:
-    if value is None:
-        return None
-
-    text = str(value).strip()
-    return text or None
-
-
-def _safe_model_attr(obj: Any, name: str) -> Any:
-    try:
-        return getattr(obj, name, None)
-    except Exception:
-        return None
-
-
-def _coerce_optional_int(value: Any) -> int | None:
-    if value is None:
-        return None
-    return int(value)
-
-
-def _coerce_optional_bool(value: Any) -> bool | None:
-    if value is None:
-        return None
-    return bool(value)
-
-
-def _serialize_insert(insert: FlMixerInsert) -> dict[str, Any]:
+def _serialize_insert(insert: MixerInsert) -> dict[str, Any]:
     return {
         "index": insert.index,
         "name": insert.name,
@@ -518,7 +398,7 @@ def _serialize_insert(insert: FlMixerInsert) -> dict[str, Any]:
     }
 
 
-def _serialize_slot(slot: FlEffectSlot) -> dict[str, Any]:
+def _serialize_slot(slot: EffectSlot) -> dict[str, Any]:
     return {
         "index": slot.index,
         "name": slot.name,
@@ -537,7 +417,7 @@ def _format_insert_label(insert_index: int, insert_name: str | None) -> str:
 
 
 def _format_slot_label(insert_index: int, insert_name: str | None, slot_index: int) -> str:
-    # FL Studio shows effect slots from 1; slot_index is 0-based.
+    # DAWs show effect slots from 1; slot_index is 0-based.
     return f"{_format_insert_label(insert_index, insert_name)} effect slot {slot_index + 1}"
 
 
@@ -553,7 +433,15 @@ def _format_bool_value(value: bool | None) -> str:
     return "on" if value else "off"
 
 
-def _format_scalar_value(value: int | None) -> str:
+def _format_percent(value: float | None) -> str:
+    """0.859375 -> "85.94%"."""
     if value is None:
         return "None"
-    return str(value)
+    return f"{round(value * 100, 2):g}%"
+
+
+def _format_pan(value: float | None) -> str:
+    """-0.3 -> "30% left"."""
+    if not value:
+        return "None" if value is None else "center"
+    return f"{_format_percent(abs(value))} {'left' if value < 0 else 'right'}"

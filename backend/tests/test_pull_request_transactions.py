@@ -4,45 +4,20 @@ Run with STEMHUB_TEST_DATABASE_URL pointing to a disposable PostgreSQL database.
 Each test creates and removes its own schema; existing schemas are untouched.
 """
 import asyncio
-import os
-import uuid
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from pg_helpers import database as _database, requires_postgres, wait_until_locked
 from stemhub.blob_gc import sweep_orphan_blobs
-from stemhub.database import Base
 from stemhub.models import Blob, Branch, Project, PullRequest, User, Version
 from stemhub.routers import pull_requests
 from stemhub.routers.versions import delete_version
-from stemhub.storage import LocalFilesystemStorageService
+from stemhub.storage import DiskStore, StorageService
 
-DATABASE_URL = os.getenv("STEMHUB_TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="Requires STEMHUB_TEST_DATABASE_URL (PostgreSQL)")
-
-
-@asynccontextmanager
-async def _database():
-    schema = f"pr_test_{uuid.uuid4().hex}"
-    admin = create_async_engine(DATABASE_URL)
-    engine = None
-    try:
-        async with admin.begin() as conn:
-            await conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-        engine = create_async_engine(DATABASE_URL, connect_args={"server_settings": {"search_path": schema}})
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        yield engine, async_sessionmaker(engine, expire_on_commit=False)
-    finally:
-        if engine is not None:
-            await engine.dispose()
-        async with admin.begin() as conn:
-            await conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
-        await admin.dispose()
+pytestmark = requires_postgres
 
 
 async def _seed(sessions, *, manifest_version=2):
@@ -88,7 +63,7 @@ def test_promoted_files_survive_source_deletion_and_gc(tmp_path, manifest_versio
     async def scenario():
         async with _database() as (_, sessions):
             owner, project_id, target_id, source_id, pr_id = await _seed(sessions, manifest_version=manifest_version)
-            storage = LocalFilesystemStorageService(tmp_path)
+            storage = StorageService(DiskStore(tmp_path))
             for sha in ("a" * 64, "b" * 64):
                 (tmp_path / f"{sha}.bin").write_bytes(b"x")
             async with sessions() as db:
@@ -111,9 +86,36 @@ def test_promoted_files_survive_source_deletion_and_gc(tmp_path, manifest_versio
                 blobs = (await db.execute(select(Blob).where(Blob.project_id == project_id))).scalars().all()
                 assert len(blobs) == 2
                 assert all(blob.ref_count == 1 for blob in blobs)
-                assert all(storage.resolve_blob_path(blob.storage_uri).read_bytes() == b"x" for blob in blobs)
+                assert all(storage.fetch_blob(blob.storage_uri).path.read_bytes() == b"x" for blob in blobs)
                 promoted = (await db.execute(select(Version).where(Version.branch_id == target_id))).scalar_one()
                 assert not promoted.is_deleted
+    asyncio.run(scenario())
+
+
+def test_a_version_whose_files_are_gone_is_not_promoted(tmp_path, monkeypatch):
+    """The source version is deleted and its files erased while the pull
+    request is being accepted, after its version was read."""
+    async def scenario():
+        async with _database() as (_, sessions):
+            owner, project_id, target_id, source_id, pr_id = await _seed(sessions)
+            storage = StorageService(DiskStore(tmp_path))
+            lock_blobs = pull_requests.lock_blobs
+
+            async def lock_after_the_erasure(db, **kwargs):
+                async with sessions() as other:
+                    await delete_version(source_id, current_user=owner, db=other)
+                async with sessions() as other:
+                    assert (await sweep_orphan_blobs(db=other, storage=storage)).deleted == 2
+                return await lock_blobs(db, **kwargs)
+
+            monkeypatch.setattr(pull_requests, "lock_blobs", lock_after_the_erasure)
+            async with sessions() as db:
+                with pytest.raises(HTTPException) as refused:
+                    await pull_requests.accept_pull_request(pr_id, current_user=owner, db=db)
+                assert refused.value.status_code == 409
+            async with sessions() as db:
+                assert (await db.get(PullRequest, pr_id)).status == "OPEN"
+                assert (await db.execute(select(Version).where(Version.branch_id == target_id))).first() is None
     asyncio.run(scenario())
 
 
@@ -149,18 +151,7 @@ def test_concurrent_close_and_accept_have_only_one_terminal_transition(monkeypat
                 try:
                     await asyncio.wait_for(first_locked.wait(), timeout=5)
                     second_task = asyncio.create_task(transition("close" if winner == "accept" else "accept", second))
-                    # Observe a real PostgreSQL lock wait before releasing the
-                    # first transaction; no assumption about task scheduling.
-                    for _ in range(200):
-                        async with engine.connect() as conn:
-                            waiting = (await conn.execute(text(
-                                "SELECT wait_event_type = 'Lock' FROM pg_stat_activity WHERE pid = :pid"
-                            ), {"pid": second_pid})).scalar_one()
-                        if waiting:
-                            break
-                        await asyncio.sleep(0.01)
-                    else:
-                        pytest.fail("The second transition never waited for the first transaction")
+                    await wait_until_locked(engine, second_pid)
                     release_first.set()
                     results = await asyncio.wait_for(asyncio.gather(first_task, second_task), timeout=5)
                     expected_status = "MERGED" if winner == "accept" else "CLOSED"

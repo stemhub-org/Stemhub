@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ToastProvider";
 import { API_URL } from "@/lib/api";
+import { rememberAppSignIn } from "@/lib/appSignIn";
 import RegisterPage from "./page";
 
 const push = vi.fn();
@@ -57,6 +58,13 @@ describe("RegisterPage", () => {
                 body: JSON.stringify({ username: "jboshra", email: "jb@stemhub.io", password: "secret123", accept_terms: true }),
             }),
         );
+    });
+
+    it("goes back to the desktop app that sent the user here", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => json({ access_token: "tok", token_type: "bearer" })));
+        rememberAppSignIn("c".repeat(43));
+        submitRegister();
+        await waitFor(() => expect(push).toHaveBeenCalledWith(`/auth/app?challenge=${"c".repeat(43)}`));
     });
 
     it("sends a new account to the login page when signing in right after fails", async () => {

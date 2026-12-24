@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from pg_helpers import database, requires_postgres
 from sqlalchemy.dialects import postgresql
 
 from stemhub import auth, rate_limit
@@ -67,6 +68,22 @@ def test_only_hits_of_this_action_key_and_window_count() -> None:
     assert "rate_limit_hit.action = 'register'" in sql
     assert "rate_limit_hit.key = '203.0.113.7'" in sql
     assert "rate_limit_hit.created_at >" in sql
+
+
+@requires_postgres
+def test_actions_sent_together_cannot_pass_the_limit() -> None:
+    async def scenario() -> list[object]:
+        async with database() as (_, sessions):
+
+            async def act() -> None:
+                async with sessions() as db:
+                    await enforce_rate_limit(db, action="mail", key="maya", limit=3, window=WINDOW, message="Too many.")
+
+            return await asyncio.gather(*(act() for _ in range(12)), return_exceptions=True)
+
+    outcomes = asyncio.run(scenario())
+    assert outcomes.count(None) == 3
+    assert {outcome.status_code for outcome in outcomes if outcome is not None} == {429}
 
 
 # ── Sign-up ──
