@@ -77,7 +77,7 @@ async def forgot_password(
 ):
     """Always the same answer, as soon as possible: it never says whether the email has an account."""
     if not can_send_email():
-        logger.error("A password reset was asked for, but no email server is set (SMTP_HOST, EMAIL_FROM)")
+        logger.error("A password reset was asked for, but emails are not set up (EMAIL_FROM, and RESEND_API_KEY or SMTP_HOST)")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Passwords can't be reset by email yet."
         )

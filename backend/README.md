@@ -12,13 +12,20 @@ This backend depends on `PyFLP_v2` through a Git submodule, so StemHub does not 
 
 ## Emails
 
-The password reset emails go through an SMTP server, which every email provider
-has: set `SMTP_HOST`, `SMTP_PORT` (587 by default), `SMTP_USERNAME`,
-`SMTP_PASSWORD` and `EMAIL_FROM` (`StemHub <no-reply@stemhub.fr>`). The sending
-domain needs the SPF and DKIM records the provider gives. Without these
-settings, asking for a new password answers 503. The links lead to
-`FRONTEND_URL`. The connection is always encrypted, except to a test server on
-your own computer (such as Mailpit) with `ENVIRONMENT=local`.
+The password reset emails need `EMAIL_FROM` (`StemHub <no-reply@stemhub.fr>`)
+and one way to send them:
+
+- **Resend, over HTTPS**: `RESEND_API_KEY`. It is what production needs, as
+  Railway blocks SMTP below its Pro plan. A key that can only send is enough.
+- **Any provider's SMTP server**: `SMTP_HOST`, `SMTP_PORT` (587 by default),
+  `SMTP_USERNAME` and `SMTP_PASSWORD`. The connection is always encrypted,
+  except to a test server on your own computer (such as Mailpit) with
+  `ENVIRONMENT=local`.
+
+With both, Resend is used. The sending domain needs the DNS records the provider
+gives. Without these settings, asking for a new password answers 503. With wrong
+ones, the answer looks normal: the reason is only in the backend's logs. The
+links lead to `FRONTEND_URL`.
 
 ## Storage configuration
 
