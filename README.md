@@ -52,7 +52,7 @@ Comprehensive documentation is available in our [Wiki](../../wiki). In this repo
 
 **© 2026 StemHub Team. All Rights Reserved.**
 
-This repository and all its contents are the intellectual property of the StemHub Team. Unauthorized reproduction, commercial use, or derivative works are prohibited without written permission.
+This repository and all its contents, except third-party components, are the intellectual property of the StemHub Team. Unauthorized reproduction, commercial use, or derivative works are prohibited without written permission. See [LICENSE](LICENSE) for the full terms and the third-party licenses.
 
 ---
 
