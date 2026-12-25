@@ -1,0 +1,29 @@
+Copyright (c) 2026 StemHub Team. All Rights Reserved.
+
+This repository and all its contents, except the third-party components listed
+below, are the intellectual property of the StemHub Team. Unauthorized
+reproduction, commercial use, or derivative works are prohibited without
+written permission.
+
+This repository being publicly visible does not grant any license to its
+contents, beyond the rights that GitHub's Terms of Service give to GitHub and
+its users.
+
+Third-party components
+----------------------
+
+The following components belong to their respective authors and remain under
+their own licenses. Nothing in this file limits the rights those licenses
+grant:
+
+- PyFLP (backend/vendor/PyFLP_v2): GNU General Public License v3.0.
+  See the LICENSE file in https://github.com/stemhub-org/PyFLP_v2
+- Plus Jakarta Sans fonts (frontend/public/fonts,
+  plugin/stemhub/Resources/fonts): SIL Open Font License 1.1.
+  See plugin/stemhub/Resources/fonts/OFL-PlusJakartaSans.txt
+- Syne fonts (frontend/public/fonts, plugin/stemhub/Resources/fonts):
+  SIL Open Font License 1.1.
+  See plugin/stemhub/Resources/fonts/OFL-Syne.txt
+
+Dependencies installed through package managers are also covered by their own
+licenses.
